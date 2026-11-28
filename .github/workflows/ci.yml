@@ -25,13 +25,13 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/fidelity_ci
       DIRECT_URL: postgresql://postgres:postgres@localhost:5432/fidelity_ci
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 11
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: pnpm
@@ -64,9 +64,7 @@ jobs:
         run: CI=true pnpm test
 
   browser-smoke:
-    # ubuntu-latest ya es Ubuntu 26 y Playwright 1.60 no publica Chromium para
-    # esa plataforma. Volver a ubuntu-latest al subir Playwright.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     services:
       postgres:
         image: postgres:17
@@ -88,13 +86,13 @@ jobs:
       INVITE_ONLY: "false"
       AUTH_SECURITY_SECRET: ci-auth-security-secret-32-bytes-minimum
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 11
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: pnpm
@@ -138,7 +136,7 @@ jobs:
 
       - name: Upload the browser smoke evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: browser-smoke-report
           path: |
@@ -148,8 +146,7 @@ jobs:
 
   auth-e2e:
     name: auth-e2e (Supabase local + Mailpit)
-    # Mismo motivo que browser-smoke: Playwright 1.60 no tiene Chromium para Ubuntu 26.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
       group: fid-0016-auth-e2e-${{ github.workflow }}-${{ github.ref }}
@@ -178,17 +175,17 @@ jobs:
       MAILPIT_URL: http://127.0.0.1:55434
       ALLOW_DESTRUCTIVE_SEED: "true"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v2
         with:
           version: 2.108.0
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 11
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: pnpm
@@ -210,7 +207,7 @@ jobs:
 
       - name: Upload the Supabase start log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: supabase-start-log
           path: ${{ runner.temp }}/supabase-start.log
@@ -319,7 +316,7 @@ jobs:
 
       - name: Upload the end-to-end evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: auth-e2e-report
           path: |
