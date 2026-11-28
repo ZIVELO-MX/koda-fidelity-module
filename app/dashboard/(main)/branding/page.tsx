@@ -18,6 +18,7 @@ export default function BrandingPage() {
   const [brandColor, setBrandColor] = useState("#f97316")
   const [businessName, setBusinessName] = useState("")
   const [logoUrl, setLogoUrl] = useState("")
+  const [savedLogoUrl, setSavedLogoUrl] = useState("")
   const [iconName, setIconName] = useState<string | null>(null)
   const [stampIconName, setStampIconName] = useState<string | null>(null)
   const [previewMode, setPreviewMode] = useState<"normal" | "sellada">("normal")
@@ -44,6 +45,7 @@ export default function BrandingPage() {
           setBusinessName(data.business.name)
           setBrandColor(data.business.brandColor || "#f97316")
           setLogoUrl(data.business.logoUrl || "")
+          setSavedLogoUrl(data.business.logoUrl || "")
           setIconName(data.business.iconName || null)
           setStampIconName(data.business.stampIconName || null)
         }
@@ -55,6 +57,11 @@ export default function BrandingPage() {
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      setLogoError("El logo debe ser PNG, JPG o WEBP.")
+      e.target.value = ""
+      return
+    }
     if (file.size > MAX_LOGO_MB * 1024 * 1024) {
       setLogoError(`El archivo es demasiado grande. El máximo permitido es ${MAX_LOGO_MB} MB.`)
       e.target.value = ""
@@ -82,12 +89,15 @@ export default function BrandingPage() {
         body: JSON.stringify({
           name: businessName,
           brandColor,
-          logoUrl: logoUrl || null,
+          ...(logoUrl !== savedLogoUrl && { logoUrl: logoUrl || null }),
           iconName: iconName || null,
           stampIconName: stampIconName || null,
         }),
       })
       if (res.ok) {
+        const { business } = await res.json()
+        setSavedLogoUrl(business.logoUrl ?? "")
+        setLogoUrl(current => current === logoUrl ? (business.logoUrl ?? "") : current)
         setSaved(true)
         setSaveError(null)
         setTimeout(() => setSaved(false), 2000)
@@ -183,7 +193,7 @@ export default function BrandingPage() {
               id="businessLogo"
               name="businessLogo"
               type="file"
-              accept="image/*"
+              accept="image/png,image/jpeg,image/webp"
               className="hidden"
               onChange={handleLogoUpload}
             />
