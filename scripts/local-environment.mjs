@@ -69,7 +69,7 @@ async function main() {
   }
   if (mode === "test") {
     await run("pnpm", ["build"], env)
-    await run("pnpm", ["exec", "playwright", "test", "--config=playwright.auth.config.ts", "e2e/local-environment.spec.ts"], env)
+    await run("pnpm", ["exec", "playwright", "test", "--config=playwright.auth.config.ts", "e2e/local-environment.spec.ts", "e2e/local-authorization.spec.ts"], env)
   }
 }
 
