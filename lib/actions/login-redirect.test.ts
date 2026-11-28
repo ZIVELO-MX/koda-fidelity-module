@@ -53,4 +53,24 @@ describe("login destination for a QR customer", () => {
 
     expect(redirect).toHaveBeenCalledWith("/join/card-123")
   })
+  it("registra una referencia del fallo sin el mensaje del proveedor ni el correo", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
+    const data = new FormData()
+    data.set("email", "cliente@correo-prueba.invalid")
+    data.set("password", "fixture-password")
+    signIn.mockRejectedValueOnce(new Error("Detalle del proveedor con datos de prueba"))
+
+    try {
+      const result = await login({}, data)
+      expect(log).toHaveBeenCalledExactlyOnceWith("[login] Unexpected authentication failure", {
+        requestId: expect.any(String),
+        errorName: "Error",
+      })
+      expect(result.error).toContain(log.mock.calls[0][1].requestId)
+      expect(result.error).not.toContain("Detalle del proveedor")
+    } finally {
+      log.mockRestore()
+    }
+  })
+
 })
