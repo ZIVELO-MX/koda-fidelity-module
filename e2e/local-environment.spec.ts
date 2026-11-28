@@ -190,3 +190,79 @@ test("el alta pública oculta los motivos comerciales y el formulario de tarjeta
     }
   }
 })
+
+test("Marca conserva logos antiguos y sirve reemplazos desde Supabase Storage", async ({ page, request }) => {
+  const prisma = new PrismaClient()
+  const businessId = "business-local-fidelity"
+  const cardId = "card-local-fidelity"
+  const business = await prisma.business.findUniqueOrThrow({ where: { id: businessId } })
+  const card = await prisma.loyaltyCard.findUniqueOrThrow({ where: { id: cardId } })
+  const pixel = { width: 32, height: 32, channels: 3, background: "teal" } as const
+  const dataUrl = async (background: string) => {
+    const image = await sharp({ create: { ...pixel, background } }).png().toBuffer()
+    return `data:image/png;base64,${image.toString("base64")}`
+  }
+  const legacy = await dataUrl("teal")
+  let stored = ""
+  try {
+    await prisma.business.update({ where: { id: businessId }, data: { logoUrl: legacy } })
+    await prisma.loyaltyCard.update({ where: { id: cardId }, data: { iconName: "logo" } })
+    await page.goto("/login")
+    await page.getByLabel("Correo electrónico").fill("operator.local@dev.invalid")
+    await page.getByRole("button", { name: "Continuar", exact: true }).click()
+    await page.locator('input[name="password"]').fill("KodaLocal123!")
+    await page.getByRole("button", { name: "Iniciar sesión" }).click()
+    await expect(page.getByRole("heading", { name: "Panel" })).toBeVisible()
+
+    const publicCard = `/api/cards/${cardId}`
+    expect((await (await request.get(publicCard)).json()).card.businessLogoUrl).toBe(legacy)
+    const updateLogo = async (logoUrl: string) => {
+      const result = await page.request.put("/api/business", { data: { logoUrl } })
+      expect(result.ok(), await result.text()).toBeTruthy()
+      return (await result.json()).business.logoUrl as string
+    }
+    const first = await updateLogo(await dataUrl("coral"))
+    stored = first
+    expect(first).toContain("/object/public/business-logos/")
+    expect((await request.get(first)).headers()["content-type"]).toContain("image/png")
+    stored = await updateLogo(legacy)
+    expect(stored).not.toBe(first)
+    expect((await request.get(first)).ok()).toBe(false)
+    expect((await (await request.get(publicCard)).json()).card.businessLogoUrl).toBe(stored)
+
+    await page.goto(`/dashboard/qr-codes/${cardId}`)
+    const logo = page.locator(`img[src="${stored}"]`).first()
+    await expect(logo).toBeVisible()
+    await expect.poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(pixel.width)
+    await page.evaluate(() => {
+      window.open = (url) => {
+        document.body.dataset.generatedPdf = String(url)
+        return null
+      }
+    })
+    await page.getByRole("button", { name: "Media Carta", exact: true }).click()
+    await page.getByRole("button", { name: "Abrir PDF" }).click()
+    await expect(page.locator("body")).toHaveAttribute("data-generated-pdf", /^blob:/)
+    const pdf = await page.evaluate(async () => {
+      const response = await fetch(document.body.dataset.generatedPdf!)
+      return await response.text()
+    })
+    expect(pdf.slice(0, 5)).toBe("%PDF-")
+    expect(pdf.match(/<<[^>]*\/Subtype \/Image[^>]*>>/g)).toEqual(expect.arrayContaining([
+      expect.stringMatching(/\/Width 32\b[\s\S]*\/Height 32\b/),
+    ]))
+  } finally {
+    try {
+      if (stored) await page.request.put("/api/business", { data: { logoUrl: null }, timeout: 2000 })
+    } finally {
+      try {
+        await prisma.$transaction([
+          prisma.business.update({ where: { id: businessId }, data: { logoUrl: business.logoUrl } }),
+          prisma.loyaltyCard.update({ where: { id: cardId }, data: { iconName: card.iconName } }),
+        ])
+      } finally {
+        await prisma.$disconnect()
+      }
+    }
+  }
+})

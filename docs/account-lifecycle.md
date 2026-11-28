@@ -55,3 +55,13 @@ la base de datos. La identidad Auth y las filas Prisma no comparten transacción
 transacción Prisma después de crear o actualizar una identidad, una nueva ejecución reutiliza
 esa identidad y vuelve a intentar únicamente la parte de datos. El seed no debe ejecutarse
 contra producción.
+
+
+## Logos públicos del negocio
+
+Crear el bucket público `business-logos` antes de habilitar cargas en un
+entorno remoto. Solo el servidor de Koda escribe mediante su cuenta de
+servicio. Supabase local crea el bucket con `pnpm local:setup`.
+Las cargas nuevas reemplazan la URL de la ficha de marca y limpian el archivo
+anterior del mismo negocio. Los logos guardados con el formato anterior siguen
+mostrándose hasta que el negocio los reemplace o quite.

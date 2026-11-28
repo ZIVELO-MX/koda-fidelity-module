@@ -45,7 +45,7 @@ async function main() {
 
   const { data: buckets, error } = await supabase.storage.listBuckets()
   if (error) throw error
-  for (const [name, isPublic] of [["avatars", false], ["pass-images", true]] as const) {
+  for (const [name, isPublic] of [["avatars", false], ["pass-images", true], ["business-logos", true]] as const) {
     if (buckets.some(bucket => bucket.name === name && bucket.public === isPublic)) continue
     const result = buckets.some(bucket => bucket.name === name)
       ? await supabase.storage.updateBucket(name, { public: isPublic })
