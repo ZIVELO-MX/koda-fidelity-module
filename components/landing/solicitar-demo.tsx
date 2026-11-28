@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
-import { siteConfig } from "@/lib/site-config"
+import { DEMO_RECIPIENT, esContactoDemo, GIROS, PLANES, SUCURSALES } from "@/lib/demo-request-contract"
 
 /**
  * Solicitud de demo, según el diseño aprobado.
@@ -16,40 +16,10 @@ import { siteConfig } from "@/lib/site-config"
  * y no puede hacer de etiqueta. La validación corre al salir del campo, y al
  * enviar con errores el foco salta al primero que falta.
  *
- * ponytail: no hay endpoint de solicitudes, así que el envío compone un correo
- * con lo escrito. Por eso la confirmación no promete una respuesta en 24 horas
- * como el prototipo: hasta que el correo salga de verdad, eso no se sostiene.
- * Cuando backend exponga el endpoint se cambia el envío y su copy.
  */
-
-const GIROS = [
-  { valor: "cafeteria", etiqueta: "Cafetería" },
-  { valor: "restaurante", etiqueta: "Restaurante o taquería" },
-  { valor: "barberia", etiqueta: "Barbería o salón" },
-  { valor: "gimnasio", etiqueta: "Gimnasio" },
-  { valor: "panaderia", etiqueta: "Panadería o pastelería" },
-  { valor: "otro", etiqueta: "Otro" },
-]
-
-const SUCURSALES = [
-  { valor: "1", etiqueta: "1 sucursal" },
-  { valor: "2-5", etiqueta: "2 a 5 sucursales" },
-  { valor: "6-15", etiqueta: "6 a 15 sucursales" },
-  { valor: "16+", etiqueta: "Más de 15" },
-]
-
-// Lite y Pro son los planes confirmados del ciclo. El prototipo listaba
-// Gratis, Pro y Business, que es anterior a esa decisión.
-const PLANES = ["Lite", "Pro"]
-
 type Campo = "nombre" | "negocio" | "giro" | "sucursales" | "contacto" | "plan"
 
 const ORDEN: Campo[] = ["nombre", "negocio", "giro", "sucursales", "contacto"]
-
-const CORREO_CONTACTO =
-  siteConfig.footer.links
-    .find((enlace) => enlace.href.startsWith("mailto:"))
-    ?.href.replace("mailto:", "") ?? "contacto@zivelo.dev"
 
 export function validarSolicitud(valores: Record<Campo, string>): Partial<Record<Campo, string>> {
   const errores: Partial<Record<Campo, string>> = {}
@@ -59,10 +29,8 @@ export function validarSolicitud(valores: Record<Campo, string>): Partial<Record
   if (!valores.sucursales) errores.sucursales = "Selecciona una opción"
 
   const contacto = valores.contacto.trim()
-  const esCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contacto)
-  const digitos = contacto.replace(/\D/g, "")
   if (!contacto) errores.contacto = "Ingresa tu correo o WhatsApp"
-  else if (!esCorreo && digitos.length < 10) errores.contacto = "Ingresa un correo o teléfono válido"
+  else if (!esContactoDemo(contacto)) errores.contacto = "Ingresa un correo o teléfono válido"
 
   return errores
 }
@@ -76,35 +44,54 @@ export function SolicitarDemo() {
   })
   const [tocados, setTocados] = useState<Partial<Record<Campo, boolean>>>({})
   const [enviado, setEnviado] = useState(false)
+  const [enviando, setEnviando] = useState(false)
+  const [errorEnvio, setErrorEnvio] = useState<string | null>(null)
+  const intento = useRef<{ datos: string; folio: string } | null>(null)
   const formulario = useRef<HTMLFormElement>(null)
 
   const errores = validarSolicitud(valores)
   const errorDe = (campo: Campo) => (tocados[campo] ? errores[campo] : undefined)
 
-  const enviar = (evento: React.FormEvent) => {
+  const enviar = async (evento: React.FormEvent) => {
     evento.preventDefault()
+    if (enviando) return
     if (Object.keys(errores).length > 0) {
       setTocados({ nombre: true, negocio: true, giro: true, sucursales: true, contacto: true })
       const primero = ORDEN.find((campo) => errores[campo])
       if (primero) formulario.current?.querySelector<HTMLElement>(`#lp-form-${primero}`)?.focus()
       return
     }
-    const cuerpo = [
-      `Nombre: ${valores.nombre}`,
-      `Negocio: ${valores.negocio}`,
-      `Giro: ${GIROS.find((g) => g.valor === valores.giro)?.etiqueta ?? valores.giro}`,
-      `Sucursales: ${SUCURSALES.find((s) => s.valor === valores.sucursales)?.etiqueta ?? valores.sucursales}`,
-      `Contacto: ${valores.contacto}`,
-      `Plan de interés: ${valores.plan || "sin decidir"}`,
-    ].join("\n")
-    // `assign` y no `location.href =`: el compilador de React no deja asignar
-    // sobre ese valor.
-    window.location.assign(
-      `mailto:${CORREO_CONTACTO}?subject=${encodeURIComponent(
-        `Solicitud de demo de ${valores.negocio}`,
-      )}&body=${encodeURIComponent(cuerpo)}`,
-    )
-    setEnviado(true)
+    const datos = JSON.stringify(valores)
+    if (intento.current?.datos !== datos) {
+      intento.current = { datos, folio: crypto.randomUUID() }
+    }
+    const { folio } = intento.current
+
+    setErrorEnvio(null)
+    setEnviando(true)
+    try {
+      const respuesta = await fetch("/api/demo-requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Idempotency-Key": folio },
+        body: datos,
+      })
+      if (respuesta.ok) {
+        setEnviado(true)
+        return
+      }
+      const body = await respuesta.json()
+      if (respuesta.status === 429) {
+        setErrorEnvio("Espera unos minutos antes de volver a enviar la solicitud.")
+      } else if (body.code !== "KF-SYS-001" && typeof body.error === "string") {
+        setErrorEnvio(body.retryable === false ? `${body.error} Folio ${folio}.` : body.error)
+      } else {
+        setErrorEnvio("No pudimos enviar la solicitud. Intenta de nuevo.")
+      }
+    } catch {
+      setErrorEnvio("No pudimos enviar la solicitud. Intenta de nuevo.")
+    } finally {
+      setEnviando(false)
+    }
   }
 
   if (enviado) {
@@ -114,13 +101,13 @@ export function SolicitarDemo() {
           Listo, {valores.nombre.trim().split(" ")[0] || "ya casi"}
         </h3>
         <p className="mx-auto mt-3 max-w-xs text-[#736a5d] leading-relaxed">
-          Abrimos tu correo con la solicitud. Mándalo y te contestamos a {valores.contacto}. Si no
-          se abrió solo, escríbenos a {CORREO_CONTACTO}.
+          Recibimos tu solicitud de demo. Te contactaremos en {valores.contacto}.
         </p>
         <Button
           variant="outline"
           className="mt-6 min-h-11"
           onClick={() => {
+            intento.current = null
             setEnviado(false)
             setValores({ nombre: "", negocio: "", giro: "", sucursales: "", contacto: "", plan: valores.plan })
             setTocados({})
@@ -156,9 +143,14 @@ export function SolicitarDemo() {
         </div>
       </div>
 
-      <Button type="submit" size="lg" className="mt-6 min-h-11 w-full">
-        Solicitar demo
+      <Button type="submit" size="lg" disabled={enviando} className="mt-6 min-h-11 w-full">
+        {enviando ? "Enviando…" : "Solicitar demo"}
       </Button>
+      {errorEnvio && (
+        <p role="alert" className="mt-3 text-sm text-[#c0392b]">
+          {errorEnvio} También puedes escribir a <a href={`mailto:${DEMO_RECIPIENT}`} className="underline">{DEMO_RECIPIENT}</a>.
+        </p>
+      )}
       <p className="mt-3 text-center text-xs text-[#736a5d]">
         No compartimos tus datos. Al enviar aceptas nuestro aviso de privacidad.
       </p>
@@ -227,7 +219,7 @@ function Texto({ id, etiqueta, placeholder, autoComplete, error, valores, setVal
 }
 
 function Lista({ id, etiqueta, opciones, vacio = "Selecciona", opcional, error, valores, setValores, setTocados }: ComunProps & {
-  opciones: { valor: string; etiqueta: string }[]
+  opciones: readonly { valor: string; etiqueta: string }[]
   vacio?: string
   opcional?: boolean
 }) {

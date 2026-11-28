@@ -575,3 +575,18 @@ model StampLog {
   @@index([cardId, type, createdAt])
   @@index([customerId, type, createdAt])
 }
+
+enum DemoDeliveryStatus {
+  RETRYABLE
+  SENDING
+  ACCEPTED
+  UNCONFIRMED
+}
+
+model DemoDeliveryReceipt {
+  id          String             @id @db.Uuid
+  payloadHash String
+  status      DemoDeliveryStatus @default(RETRYABLE)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+}
