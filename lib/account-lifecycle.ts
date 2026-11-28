@@ -532,7 +532,7 @@ async function runCleanupTask(db: PrismaClient, task: { id: string; kind: "BUSIN
   }
 }
 
-export async function executeDueClosures(db: PrismaClient, now = new Date(), businessId?: string) {
+export async function executeDueClosure(db: PrismaClient, businessId: string, now = new Date()) {
   const eligible: Prisma.AccountClosureWhereInput = {
     businessId,
     OR: [
@@ -541,30 +541,33 @@ export async function executeDueClosures(db: PrismaClient, now = new Date(), bus
       { status: "PROCESSING", updatedAt: { lt: new Date(now.getTime() - 5 * 60 * 1000) } },
     ],
   }
-  const candidates = await db.accountClosure.findMany({
-    where: eligible, select: { id: true, businessId: true, status: true }, take: 25,
+  const closure = await db.accountClosure.findFirst({
+    where: eligible,
+    orderBy: { scheduledFor: "asc" },
+    select: { id: true, businessId: true, status: true },
   })
-  let processed = 0
-  for (const closure of candidates) {
-    const claim = await db.accountClosure.updateMany({ where: { ...eligible, id: closure.id, status: closure.status }, data: { status: "PROCESSING" } })
-    if (claim.count !== 1) continue
-    // Un cierre que falla no puede cortar el lote ni quedarse en PROCESSING:
-    // antes la excepción salía del `for` y los siguientes no se procesaban.
-    try {
-      const execution = await prepareExecution(db, closure.id, closure.businessId, now)
-      const tasks = await db.accountClosureCleanupTask.findMany({ where: { executionId: execution.id, status: { not: "COMPLETED" } } })
-      const results = await Promise.all(tasks.map((task) => runCleanupTask(db, task)))
-      if (results.some((result) => !result)) throw new Error("Una o más tareas de limpieza fallaron")
-      await db.$transaction(async (tx) => {
-        await tx.stampLog.updateMany({ where: { businessId: closure.businessId }, data: { businessId: null, cardId: null, customerId: null, cycleId: null } })
-        await tx.business.delete({ where: { id: closure.businessId } })
-        await tx.accountClosureExecution.update({ where: { id: execution.id }, data: { status: "COMPLETED", completedAt: now, leaseUntil: null, lastError: null } })
-      })
-      processed += 1
-    } catch (error) {
-      await db.accountClosure.updateMany({ where: { id: closure.id }, data: { status: "FAILED" } })
-      await db.accountClosureExecution.updateMany({ where: { closureId: closure.id }, data: { status: "FAILED", lastError: error instanceof Error ? error.message : "Error al cerrar la cuenta", leaseUntil: null } })
-    }
+  if (!closure) return 0
+
+  const claim = await db.accountClosure.updateMany({
+    where: { ...eligible, id: closure.id, status: closure.status },
+    data: { status: "PROCESSING" },
+  })
+  if (claim.count !== 1) return 0
+
+  try {
+    const execution = await prepareExecution(db, closure.id, closure.businessId, now)
+    const tasks = await db.accountClosureCleanupTask.findMany({ where: { executionId: execution.id, status: { not: "COMPLETED" } } })
+    const results = await Promise.all(tasks.map((task) => runCleanupTask(db, task)))
+    if (results.some((result) => !result)) throw new Error("Una o más tareas de limpieza fallaron")
+    await db.$transaction(async (tx) => {
+      await tx.stampLog.updateMany({ where: { businessId: closure.businessId }, data: { businessId: null, cardId: null, customerId: null, cycleId: null } })
+      await tx.business.delete({ where: { id: closure.businessId } })
+      await tx.accountClosureExecution.update({ where: { id: execution.id }, data: { status: "COMPLETED", completedAt: now, leaseUntil: null, lastError: null } })
+    })
+    return 1
+  } catch (error) {
+    await db.accountClosure.updateMany({ where: { id: closure.id }, data: { status: "FAILED" } })
+    await db.accountClosureExecution.updateMany({ where: { closureId: closure.id }, data: { status: "FAILED", lastError: error instanceof Error ? error.message : "Error al cerrar la cuenta", leaseUntil: null } })
+    return 0
   }
-  return processed
 }

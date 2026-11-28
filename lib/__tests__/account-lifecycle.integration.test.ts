@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 import { randomUUID } from "node:crypto"
 import { prisma } from "@/lib/prisma"
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/api-utils"
-import { activateManualSubscription, cancelClosure, configurePrimaryCard, createCustomerProfile, deactivateManualSubscription, executeDueClosures, getEntitlements, scheduleClosure, syncExpiredEntitlements, syncExpiredEntitlementsBatch } from "../account-lifecycle"
+import { activateManualSubscription, cancelClosure, configurePrimaryCard, createCustomerProfile, deactivateManualSubscription, executeDueClosure, getEntitlements, scheduleClosure, syncExpiredEntitlements, syncExpiredEntitlementsBatch } from "../account-lifecycle"
 import { ensureCategories, getOnboarding, saveDraft } from "../onboarding-service"
 
 const integration = describe.skipIf(process.env.CI !== "true")
@@ -122,10 +122,25 @@ integration("account lifecycle PostgreSQL integration", () => {
     expect(repeated.id).toBe(pending.id)
     expect(repeated.scheduledFor).toEqual(new Date("2026-01-31T00:00:00Z"))
 
-    expect(await executeDueClosures(prisma, due, businessId)).toBe(0)
+    expect(await executeDueClosure(prisma, businessId, due)).toBe(0)
     expect((await prisma.accountClosure.findUniqueOrThrow({ where: { id: otherClosure.id } })).status).toBe("SCHEDULED")
     await expect(cancelClosure(prisma, businessId, due)).resolves.toEqual({ count: 1 })
     expect((await prisma.accountClosure.findUniqueOrThrow({ where: { id: pending.id } })).status).toBe("CANCELED")
+
+    try {
+      expect(await executeDueClosure(prisma, observer.id, due)).toBe(1)
+      extraBusinessIds.splice(extraBusinessIds.indexOf(observer.id), 1)
+      expect(await prisma.business.findUnique({ where: { id: observer.id } })).toBeNull()
+      expect(await prisma.business.findUnique({ where: { id: businessId } })).not.toBeNull()
+      expect(await executeDueClosure(prisma, observer.id, due)).toBe(0)
+      expect(await prisma.accountClosureExecution.findUniqueOrThrow({ where: { closureId: otherClosure.id } })).toMatchObject({
+        businessId: observer.id,
+        status: "COMPLETED",
+        attempts: 1,
+      })
+    } finally {
+      await prisma.accountClosureExecution.deleteMany({ where: { closureId: otherClosure.id } })
+    }
   })
 
   it("preserves the current billing period when applying a plan change", async () => {
