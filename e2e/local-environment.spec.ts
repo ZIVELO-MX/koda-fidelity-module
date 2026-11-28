@@ -11,6 +11,11 @@ test("el cliente se inscribe y el operador sella y canjea en Supabase local", as
   const preview = await request.get("/opengraph-image")
   expect(preview.ok()).toBeTruthy()
   expect(preview.headers()["content-type"]).toContain("image/png")
+  const apiDocument = await request.get("/api/openapi")
+  expect(apiDocument.ok()).toBeTruthy()
+  const spec = await apiDocument.json()
+  expect(spec.openapi).toBe("3.1.0")
+  expect(spec.paths["/api/join"]).toHaveProperty("post")
 
   const id = randomUUID()
   const email = `cliente-${id}@example.com`
