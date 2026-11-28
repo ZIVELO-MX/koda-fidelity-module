@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { NextRequest } from "next/server"
 import { POST } from "./route"
 
-const { scheduleClosure, cancelClosure, executeDueClosures } = vi.hoisted(() => ({
+const { scheduleClosure, cancelClosure, executeDueClosure } = vi.hoisted(() => ({
   scheduleClosure: vi.fn(),
   cancelClosure: vi.fn(),
-  executeDueClosures: vi.fn(),
+  executeDueClosure: vi.fn(),
 }))
-vi.mock("@/lib/account-lifecycle", () => ({ scheduleClosure, cancelClosure, executeDueClosures }))
+vi.mock("@/lib/account-lifecycle", () => ({ scheduleClosure, cancelClosure, executeDueClosure }))
 vi.mock("@/lib/prisma", () => ({ prisma: {} }))
 
 beforeEach(() => {
@@ -29,16 +29,16 @@ describe("cierre de cuenta por soporte", () => {
     expect((await post({ action, businessId: "biz-a" })).status).toBe(401)
     expect(scheduleClosure).not.toHaveBeenCalled()
     expect(cancelClosure).not.toHaveBeenCalled()
-    expect(executeDueClosures).not.toHaveBeenCalled()
+    expect(executeDueClosure).not.toHaveBeenCalled()
   })
 
   it("solo ejecuta el cierre del negocio indicado", async () => {
     expect((await post({ action: "execute" }, "support-secret")).status).toBe(400)
-    expect(executeDueClosures).not.toHaveBeenCalled()
-    executeDueClosures.mockResolvedValue(1)
+    expect(executeDueClosure).not.toHaveBeenCalled()
+    executeDueClosure.mockResolvedValue(1)
     const response = await post({ action: "execute", businessId: "biz-a" }, "support-secret")
     expect(await response.json()).toEqual({ processed: 1 })
-    expect(executeDueClosures).toHaveBeenCalledExactlyOnceWith(expect.anything(), expect.any(Date), "biz-a")
+    expect(executeDueClosure).toHaveBeenCalledExactlyOnceWith(expect.anything(), "biz-a")
   })
 
   it("permite programar y solicitar cancelación al operador", async () => {

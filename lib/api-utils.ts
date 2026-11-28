@@ -237,13 +237,13 @@ export function handleApiError(error: unknown, requestId: string = randomUUID())
     return NextResponse.json({ error: error.message, code: "KF-ACCOUNT-ACTIVATION", action: "Continúa en el onboarding; soporte activará tu plan.", requestId, retryable: false, redirectTo: "/onboarding" }, { status: 403, headers: { "x-request-id": requestId } })
   }
   if (error instanceof AccountReadOnlyError) {
-    let action = "Cancela el cierre para volver a editar."
+    let action = "Contacta a soporte para solicitar la cancelación del cierre."
     try {
       const scheduledDate = new Intl.DateTimeFormat("es-MX", {
         dateStyle: "long",
         timeZone: error.timezone,
       }).format(error.scheduledFor)
-      action = `La cuenta se eliminará el ${scheduledDate}. ${action}`
+      action = `El periodo de gracia termina el ${scheduledDate}. ${action}`
     } catch (formatError) {
       if (!(formatError instanceof RangeError)) throw formatError
     }

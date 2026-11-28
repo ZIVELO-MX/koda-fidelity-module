@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { cuerpoJson, getBusinessFromSession, handleApiError, UnauthorizedError, ValidationError, requestIdFrom, withRequestId } from "@/lib/api-utils"
-import { cancelClosure, executeDueClosures, previewClosure, scheduleClosure } from "@/lib/account-lifecycle"
+import { cancelClosure, executeDueClosure, previewClosure, scheduleClosure } from "@/lib/account-lifecycle"
 
 /**
  * @openapi
@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
       case "cancel":
         return withRequestId(NextResponse.json({ closure: await cancelClosure(prisma, businessId) }), requestId)
       case "execute":
-        return withRequestId(NextResponse.json({ processed: await executeDueClosures(prisma, new Date(), businessId) }), requestId)
+        return withRequestId(NextResponse.json({ processed: await executeDueClosure(prisma, businessId) }), requestId)
       default:
         throw new ValidationError("Indica una acción de cierre válida")
     }

@@ -65,9 +65,9 @@ describe("api-utils error classes", () => {
 
 describe("handleApiError", () => {
   it.each([
-    ["America/Mexico_City", "La cuenta se eliminará el 30 de noviembre de 2026. "],
-    ["America/Tijuana", "La cuenta se eliminará el 30 de noviembre de 2026. "],
-    ["Europe/Madrid", "La cuenta se eliminará el 1 de diciembre de 2026. "],
+    ["America/Mexico_City", "El periodo de gracia termina el 30 de noviembre de 2026. "],
+    ["America/Tijuana", "El periodo de gracia termina el 30 de noviembre de 2026. "],
+    ["Europe/Madrid", "El periodo de gracia termina el 1 de diciembre de 2026. "],
     ["zona-invalida", ""],
   ])("mantiene el bloqueo y muestra la fecha local del cierre para %s", async (timezone, date) => {
     const error = new AccountReadOnlyError(new Date("2026-12-01T00:30:00Z"), timezone)
@@ -76,7 +76,7 @@ describe("handleApiError", () => {
     expect(response.status).toBe(423)
     expect(await response.json()).toMatchObject({
       code: "KF-ACCOUNT-READONLY",
-      action: `${date}Cancela el cierre para volver a editar.`,
+      action: `${date}Contacta a soporte para solicitar la cancelación del cierre.`,
       requestId: "request-aud-03",
       retryable: false,
     })
