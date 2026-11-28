@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -11,6 +12,7 @@ import { PerfilPersonal } from "@/components/dashboard/perfil-personal"
 import type { Role } from "@prisma/client"
 
 export function SettingsClient({ role }: { role: Role }) {
+  const router = useRouter()
   const esAdmin = role === "admin"
   const [businessName, setBusinessName] = useState("")
   const [nickname, setNickname] = useState("")
@@ -72,11 +74,13 @@ export function SettingsClient({ role }: { role: Role }) {
         }),
       })
       if (res.ok) {
+        router.refresh()
         setSaved(true)
         setSaveError(null)
         setTimeout(() => setSaved(false), 2000)
       } else {
-        throw new Error("No fue posible guardar los cambios")
+        const body = await res.json().catch(() => null)
+        throw new Error(body?.error || "No fue posible guardar los cambios")
       }
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Error al guardar")

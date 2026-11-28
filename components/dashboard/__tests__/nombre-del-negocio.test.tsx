@@ -3,6 +3,8 @@ import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/re
 import BrandingPage from "@/app/dashboard/(main)/branding/page"
 import { SettingsClient } from "@/app/dashboard/(main)/settings/settings-client"
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+
 /**
  * El nombre del negocio lo posee Marca.
  *

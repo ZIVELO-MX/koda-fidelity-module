@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { ArrowLeft, LogOut, Smartphone, type LucideIcon } from "lucide-react"
 import type { Role } from "@prisma/client"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import {
   AlertDialog,
@@ -70,12 +71,10 @@ export function MobileSettingsPanel({
         </AlertDialogContent>
       </AlertDialog>
 
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Menú de navegación"
-        className="fixed inset-0 z-50 flex flex-col overscroll-contain bg-background animate-in slide-in-from-bottom"
-      >
+      <Dialog open onOpenChange={open => { if (!open) onClose() }}>
+        <DialogContent showCloseButton={false} aria-describedby={undefined}
+          className="inset-0 flex h-full w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 p-0 overscroll-contain sm:max-w-none">
+          <DialogTitle className="sr-only">Menú de navegación</DialogTitle>
         {/* Header */}
         <div className="flex items-center gap-3 border-b border-border bg-card px-4 py-3 shrink-0" style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}>
           <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="Volver">
@@ -148,7 +147,8 @@ export function MobileSettingsPanel({
             </div>
           </div>
         </div>
-      </div>
+        </DialogContent>
+      </Dialog>
     </>
   )
 }

@@ -63,11 +63,26 @@ test("la API aplica roles, titularidad y aislamiento entre negocios", async ({ b
 
     expect((await request.get("/api/users")).status()).toBe(401)
     expect((await seller.page.request.get("/api/users")).status()).toBe(403)
+    expect(await (await seller.page.request.get("/api/me")).json()).toEqual({ hasDashboard: true })
+    expect(await (await customer.page.request.get("/api/me")).json()).toEqual({ hasDashboard: false })
+    expect((await request.get("/api/me")).status()).toBe(401)
 
     const operator = await browser.newPage()
     pages.push(operator)
     await login(operator, "operator.local@dev.invalid", "KodaLocal123!")
     expect((await operator.request.get("/api/users")).status()).toBe(200)
+    await expect(seller.page.getByRole("link", { name: /crear tarjeta/i })).toHaveCount(0)
+    await expect(operator.getByRole("link", { name: "Crear Tarjeta", exact: true })).toBeVisible()
+
+    await operator.setViewportSize({ width: 390, height: 844 })
+    const mobileMenu = operator.getByRole("button", { name: "Abrir menú", exact: true })
+    await mobileMenu.click()
+    const navigation = operator.getByRole("dialog", { name: "Menú de navegación" })
+    await expect(navigation).toBeVisible()
+    await expect(navigation.getByRole("button", { name: "Volver", exact: true })).toBeFocused()
+    await operator.keyboard.press("Escape")
+    await expect(navigation).toBeHidden()
+    await expect(mobileMenu).toBeFocused()
 
     const search = await seller.page.request.get("/api/customers", { params: { q: key } })
     expect(search.ok()).toBeTruthy()
@@ -87,6 +102,12 @@ test("la API aplica roles, titularidad y aislamiento entre negocios", async ({ b
     expect((await stamp(own.id)).status()).toBe(200)
     expect((await prisma.customer.findUniqueOrThrow({ where: { id: foreign.id } })).stamps).toBe(0)
     expect((await prisma.customer.findUniqueOrThrow({ where: { id: own.id } })).stamps).toBe(1)
+    const scan = () => seller.page.request.get("/api/join", { params: { id: own.id } })
+    expect((await scan()).status()).toBe(200)
+    await prisma.customer.update({ where: { id: own.id }, data: { isActive: false } })
+    const inactive = await scan()
+    expect(inactive.status()).toBe(409)
+    expect((await inactive.json()).error).toBe("Este cliente está dado de baja.")
   } finally {
     try {
       await Promise.all(pages.map(page => page.close()))
@@ -99,4 +120,28 @@ test("la API aplica roles, titularidad y aislamiento entre negocios", async ({ b
       await prisma.$disconnect()
     }
   }
+})
+
+test("el worker elimina la caché de datos privados y no la vuelve a crear", async ({ page }) => {
+  await page.goto("/robots.txt")
+  const cache = await page.evaluate(async () => {
+    const legacy = await caches.open("koda-v1")
+    await legacy.put("/api/customers", new Response("fixture privado"))
+    await legacy.put("/dashboard", new Response("fixture de navegación"))
+    await navigator.serviceWorker.register("/sw.js")
+    await navigator.serviceWorker.ready
+    const deadline = Date.now() + 5000
+    while (!navigator.serviceWorker.controller && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 30))
+    }
+    if (!navigator.serviceWorker.controller) throw new Error("El service worker no tomó control")
+    await fetch("/api/customers")
+    await fetch("/dashboard")
+    const names = await caches.keys()
+    const entries = (await Promise.all(names.map(async name => (await caches.open(name)).keys()))).flat()
+    return { names, paths: entries.map(entry => new URL(entry.url).pathname) }
+  })
+  expect(cache.names).not.toContain("koda-v1")
+  expect(cache.paths).not.toContain("/api/customers")
+  expect(cache.paths).not.toContain("/dashboard")
 })

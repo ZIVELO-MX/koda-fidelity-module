@@ -36,32 +36,27 @@ export function CardActions({ cardId, cardName }: CardActionsProps) {
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
-  async function handleArchive() {
-    setArchiving(true)
-    const response = await fetch(`/api/cards/${cardId}`, { method: "DELETE" })
-
-    if (!response.ok) {
-      toast.error("No fue posible archivar la tarjeta")
-      setArchiving(false)
-      return
+  async function changeCard(permanent: boolean) {
+    const setLoading = permanent ? setDeleting : setArchiving
+    const close = permanent ? setDeleteOpen : setArchiveOpen
+    const fallback = permanent ? "No fue posible eliminar la tarjeta" : "No fue posible archivar la tarjeta"
+    setLoading(true)
+    try {
+      const path = `/api/cards/${cardId}${permanent ? "?permanent=true" : ""}`
+      const response = await fetch(path, { method: "DELETE" })
+      if (!response.ok) {
+        const body = await response.json().catch(() => null)
+        toast.error(response.status < 500 && typeof body?.error === "string" ? body.error : fallback)
+        return
+      }
+      close(false)
+      router.push("/dashboard/cards")
+      router.refresh()
+    } catch {
+      toast.error("No fue posible conectar con el servidor. Intenta de nuevo.")
+    } finally {
+      setLoading(false)
     }
-
-    router.push("/dashboard/cards")
-    router.refresh()
-  }
-
-  async function handleDelete() {
-    setDeleting(true)
-    const response = await fetch(`/api/cards/${cardId}?permanent=true`, { method: "DELETE" })
-
-    if (!response.ok) {
-      toast.error("No fue posible eliminar la tarjeta")
-      setDeleting(false)
-      return
-    }
-
-    router.push("/dashboard/cards")
-    router.refresh()
   }
 
   return (
@@ -117,7 +112,7 @@ export function CardActions({ cardId, cardName }: CardActionsProps) {
         </DropdownMenu>
       </div>
 
-      <AlertDialog open={archiveOpen} onOpenChange={setArchiveOpen}>
+      <AlertDialog open={archiveOpen} onOpenChange={open => { if (!archiving) setArchiveOpen(open) }}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>¿Archivar tarjeta?</AlertDialogTitle>
@@ -127,7 +122,7 @@ export function CardActions({ cardId, cardName }: CardActionsProps) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={archiving}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleArchive} disabled={archiving} className="gap-2">
+            <AlertDialogAction onClick={event => { event.preventDefault(); void changeCard(false) }} disabled={archiving} className="gap-2">
               {archiving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               <Archive className="h-4 w-4" aria-hidden="true" />
               Archivar
@@ -136,7 +131,7 @@ export function CardActions({ cardId, cardName }: CardActionsProps) {
         </AlertDialogContent>
       </AlertDialog>
 
-      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+      <AlertDialog open={deleteOpen} onOpenChange={open => { if (!deleting) setDeleteOpen(open) }}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>¿Eliminar tarjeta permanentemente?</AlertDialogTitle>
@@ -146,7 +141,7 @@ export function CardActions({ cardId, cardName }: CardActionsProps) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={deleting}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} disabled={deleting} className="gap-2 bg-destructive hover:bg-destructive/90">
+            <AlertDialogAction onClick={event => { event.preventDefault(); void changeCard(true) }} disabled={deleting} className="gap-2 bg-destructive hover:bg-destructive/90">
               {deleting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               <Trash2 className="h-4 w-4" aria-hidden="true" />
               Eliminar permanentemente

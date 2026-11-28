@@ -46,6 +46,7 @@ describe("OpenAPI spec", () => {
       "/api/dashboard/stats",
       "/api/demo-requests",
       "/api/join",
+      "/api/me",
       "/api/my-cards/{customerId}",
       "/api/onboarding",
       "/api/openapi",

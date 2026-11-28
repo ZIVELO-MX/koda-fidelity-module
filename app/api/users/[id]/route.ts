@@ -49,21 +49,21 @@ export async function PUT(
     const { id } = await params
 
     if (user.id === id) {
-      throw new ForbiddenError("You cannot change your own role")
+      throw new ForbiddenError("No puedes cambiar tu propio rol")
     }
 
     const body = await cuerpoJson(request)
     const { role } = body
 
     if (role !== "admin" && role !== "sellador") {
-      throw new ValidationError("Role must be 'admin' or 'sellador'")
+      throw new ValidationError("Selecciona Administrador o Sellador")
     }
 
     const updated = await prisma.$transaction(async (tx) => {
       await lockAdminMutation(tx, business.id, user.id)
       const target = await tx.user.findUnique({ where: { id } })
       if (!target || target.businessId !== business.id) {
-        throw new NotFoundError("User not found")
+        throw new NotFoundError("No encontramos a esa persona en el equipo")
       }
       if (target.role === "admin" && role === "sellador") {
         await assertAnotherAdminRemains(tx, business.id)
@@ -92,14 +92,14 @@ export async function DELETE(
     const { id } = await params
 
     if (user.id === id) {
-      throw new ForbiddenError("You cannot remove yourself from the team")
+      throw new ForbiddenError("No puedes eliminarte del equipo")
     }
 
     await prisma.$transaction(async (tx) => {
       await lockAdminMutation(tx, business.id, user.id)
       const target = await tx.user.findUnique({ where: { id } })
       if (!target || target.businessId !== business.id) {
-        throw new NotFoundError("User not found")
+        throw new NotFoundError("No encontramos a esa persona en el equipo")
       }
       if (target.role === "admin") await assertAnotherAdminRemains(tx, business.id)
 

@@ -23,7 +23,7 @@ type OperationResult = {
 }
 
 const customerInclude = {
-  card: { select: { id: true, businessId: true, name: true, stampsRequired: true, reward: true, expiresAt: true, status: true, milestoneRewards: { select: { id: true, stampNumber: true, label: true, iconName: true, probability: true } } } },
+  card: { select: { id: true, businessId: true, name: true, stampsRequired: true, reward: true, expiresAt: true, isActive: true, status: true, milestoneRewards: { select: { id: true, stampNumber: true, label: true, iconName: true, probability: true } } } },
   currentCycle: { include: { configuration: true } },
 } as const
 
@@ -56,10 +56,13 @@ export async function executeLoyaltyOperation(db: Db, input: OperationInput): Pr
       if (existing) return repetida(existing, input)
 
       const customer = await tx.customer.findUnique({ where: { id: input.customerId }, include: customerInclude })
-      if (!customer || customer.card.businessId !== input.businessId || !customer.isActive) {
-        throw new NotFoundError("Customer not found")
+      if (!customer || customer.card.businessId !== input.businessId) {
+        throw new NotFoundError("Cliente no encontrado")
       }
-      if (customer.card.status !== "ACTIVE") throw new NotFoundError("Customer not found")
+      if (!customer.isActive) throw new NotFoundError("Este cliente está dado de baja.")
+      if (customer.card.status !== "ACTIVE" || customer.card.isActive === false) {
+        throw new NotFoundError("Esta tarjeta no está disponible para sellar o canjear.")
+      }
       if (isExpired(customer.card.expiresAt)) throw new ValidationError("Esta tarjeta ya venció.")
 
       const now = new Date()

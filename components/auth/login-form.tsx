@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Mail, Loader2, ArrowLeft, Eye, EyeOff } from "lucide-react"
 
-type LoginStep = "email" | "password" | "recover" | "recover-sent"
+type LoginStep = "email" | "password" | "recover"
 
 const initialState: AuthResult = {}
 
@@ -25,6 +25,8 @@ export function LoginForm() {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [showPassword, setShowPassword] = useState(false)
+  const [loginRequested, setLoginRequested] = useState(false)
+  const [resetRequested, setResetRequested] = useState(false)
   const [loginState, loginAction, loginPending] = useActionState(login, initialState)
   const [resetState, resetAction, resetPending] = useActionState(sendPasswordReset, initialState)
 
@@ -35,10 +37,13 @@ export function LoginForm() {
       setError("Ingresa un correo electrónico válido")
       return
     }
+    setLoginRequested(false)
     setStep("password")
   }
 
-  if (step === "recover" && !resetState?.success) {
+  const recoverySent = resetRequested && !resetPending && resetState?.success
+
+  if (step === "recover" && !recoverySent) {
     return (
       <Card className="w-full max-w-md auth-card-enter rounded-[14px] border-border/60 shadow-[0_12px_32px_rgba(28,27,23,0.12),0_2px_4px_rgba(28,27,23,0.04)]">
         <CardHeader className="text-center">
@@ -53,9 +58,9 @@ export function LoginForm() {
             código y pedía que alguien restableciera la contraseña a mano. El
             enlace de recuperación lo manda Supabase, sirve una sola vez y
             termina en /dashboard/update-password. */}
-        <form action={resetAction}>
+        <form action={resetAction} onSubmit={() => setResetRequested(true)}>
           <CardContent className="space-y-4">
-            {resetState?.error && (
+            {resetRequested && !resetPending && resetState?.error && (
               <div
                 role="alert"
                 className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive"
@@ -89,7 +94,7 @@ export function LoginForm() {
         </form>
         <CardFooter className="flex-col gap-2 text-sm text-muted-foreground">
           <button
-            onClick={() => { setStep("email"); setError(null) }}
+            onClick={() => { setStep("email"); setResetRequested(false); setLoginRequested(false); setError(null) }}
             className="inline-flex min-h-11 items-center gap-1 text-primary hover:underline"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -100,7 +105,7 @@ export function LoginForm() {
     )
   }
 
-  if (step === "recover-sent" || resetState?.success) {
+  if (step === "recover" && recoverySent) {
     return (
       <Card className="w-full max-w-md auth-card-enter rounded-[14px] border-border/60 shadow-[0_12px_32px_rgba(28,27,23,0.12),0_2px_4px_rgba(28,27,23,0.04)]">
         <CardHeader className="text-center">
@@ -122,7 +127,7 @@ export function LoginForm() {
         </CardContent>
         <CardFooter className="flex-col gap-2 text-sm text-muted-foreground">
           <button
-            onClick={() => { setStep("email"); setError(null) }}
+            onClick={() => { setStep("email"); setResetRequested(false); setLoginRequested(false); setError(null) }}
             className="inline-flex min-h-11 items-center gap-1 text-primary hover:underline"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -132,6 +137,8 @@ export function LoginForm() {
       </Card>
     )
   }
+
+  const loginError = step === "password" && loginRequested && !loginPending ? loginState.error : null
 
   return (
     <Card className="w-full max-w-md auth-card-enter rounded-[14px] border-border/60 shadow-[0_12px_32px_rgba(28,27,23,0.12),0_2px_4px_rgba(28,27,23,0.04)]">
@@ -150,12 +157,12 @@ export function LoginForm() {
         </CardHeader>
 
         <CardContent className={step === "password" ? "pt-4" : undefined}>
-          {(error || loginState?.error) && (
+          {(error || loginError) && (
             <div
               role="alert"
               className="rounded-lg bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive mb-4"
             >
-              {error || loginState.error}
+              {error || loginError}
             </div>
           )}
 
@@ -195,8 +202,8 @@ export function LoginForm() {
               </form>
             </div>
           ) : (
-            <form action={loginAction} className="space-y-4">
-              <input type="hidden" name="email" value={email} />
+            <form action={loginAction} onSubmit={() => setLoginRequested(true)} className="space-y-4">
+              <input className="sr-only" type="email" name="email" value={email} autoComplete="username" tabIndex={-1} aria-hidden="true" readOnly />
               <input type="hidden" name="next" value={searchParams.get("next") ?? ""} />
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
@@ -239,7 +246,7 @@ export function LoginForm() {
               </Button>
               <button
                 type="button"
-                onClick={() => { setStep("email"); setError(null) }}
+                onClick={() => { setStep("email"); setResetRequested(false); setLoginRequested(false); setError(null) }}
                 className="min-h-10 w-full text-sm text-muted-foreground transition-colors hover:text-foreground"
               >
                 Usar otro correo

@@ -61,3 +61,8 @@ Las decisiones, las brechas abiertas y el criterio de cierre están en el regist
 
 [Ideas iniciales](./1.3.0-propuestas.md): selección visual de temas y escenarios
 para desarrollo local. Pendientes de especificar; no representan alcance aprobado.
+
+
+- [Auditoría de interfaz de Raúl](./1.3.0-auditoria.md).
+- [Alta y confirmación de correo](./1.3.0-alta-y-correo.md).
+- [Revisión de las ramas conservadas](./1.3.0-ramas-conservadas.md).
