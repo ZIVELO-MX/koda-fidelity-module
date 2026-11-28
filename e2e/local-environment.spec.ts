@@ -31,7 +31,9 @@ test("el cliente se inscribe y el operador sella y canjea en Supabase local", as
     const response = await lookup()
     return response.ok() ? (await response.json()).customers.length : response.status()
   }, { timeout: 15000 }).toBe(1)
-  const { customers: [customer] } = await (await lookup()).json()
+  const ownMembership = await lookup()
+  expect(ownMembership.headers()["cache-control"]).toContain("no-store")
+  const { customers: [customer] } = await ownMembership.json()
   expect(customer.stamps).toBe(0)
   const inbox = await request.get(`${process.env.MAILPIT_URL}/api/v1/search`, {
     params: { query: `to:${email}` },
@@ -54,7 +56,9 @@ test("el cliente se inscribe y el operador sella y canjea en Supabase local", as
   await expect(page.getByRole("heading", { name: "No pudimos cargar la tarjeta" })).toBeHidden()
 
   const stamp = { headers: { "Idempotency-Key": randomUUID() }, data: { customerId: customer.id, type: "stamp" } }
-  expect((await request.post("/api/stamps", stamp)).status()).toBe(401)
+  const anonymousStamp = await request.post("/api/stamps", stamp)
+  expect(anonymousStamp.status()).toBe(401)
+  expect(anonymousStamp.headers()["cache-control"]).toContain("no-store")
   expect((await page.request.post("/api/stamps", stamp)).status()).toBe(404)
   expect((await (await lookup()).json()).customers[0].stamps).toBe(0)
 

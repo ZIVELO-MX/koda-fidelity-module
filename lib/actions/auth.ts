@@ -40,13 +40,9 @@ export async function login(_prev: AuthResult, formData: FormData): Promise<Auth
       return { error: DEMASIADOS_INTENTOS }
     }
 
-    const error = err instanceof Error ? err : new Error("Unknown login error")
-    const domain = email.includes("@") ? email.slice(email.indexOf("@") + 1).toLowerCase() : "unknown"
     console.error("[login] Unexpected authentication failure", {
       requestId,
-      errorName: error.name,
-      errorMessage: error.message,
-      emailDomain: domain,
+      errorName: err instanceof Error ? err.name : "UnknownError",
     })
     return { error: `No fue posible iniciar sesión temporalmente. Código de referencia: ${requestId}` }
   }
@@ -91,7 +87,7 @@ export async function updatePassword(_prev: AuthResult, formData: FormData): Pro
   })
 
   if (error) {
-    console.error("[updatePassword] Error:", error)
+    console.error("[updatePassword] Error", { requestId: randomUUID(), errorName: error.name })
     return { error: "No fue posible actualizar la contraseña. Intenta de nuevo." }
   }
 
@@ -239,7 +235,10 @@ export async function sendPasswordReset(_prev: AuthResult, formData: FormData): 
     return { success: true }
   } catch (err) {
     if (err instanceof RateLimitError) return { error: DEMASIADOS_INTENTOS }
-    console.error("[sendPasswordReset] Error:", err)
+    console.error("[sendPasswordReset] Error", {
+      requestId: randomUUID(),
+      errorName: err instanceof Error ? err.name : "UnknownError",
+    })
     return { error: "No fue posible enviar el correo. Verifica el correo e intenta de nuevo." }
   }
 }
