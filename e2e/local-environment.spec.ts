@@ -167,6 +167,42 @@ test("Auth entrega el correo de recuperación en Mailpit local", async ({ page, 
   }).toBe(true)
 })
 
+test("la solicitud de demo llega a Mailpit y un reintento conserva el folio", async ({ page, request }) => {
+  const business = `Demo local ${randomUUID()}`
+  const keys: string[] = []
+  await page.route("**/api/demo-requests", async route => {
+    keys.push(route.request().headers()["idempotency-key"])
+    if (keys.length !== 1) return route.continue()
+    const sent = await route.fetch()
+    expect(sent.status()).toBe(201)
+    await route.fulfill({ status: 502, body: "" })
+  })
+  await page.goto("/#demo")
+  const form = page.locator("#demo form")
+  await form.getByLabel("Nombre completo").fill("Cliente de pruebas")
+  await form.getByLabel("Negocio", { exact: true }).fill(business)
+  await form.getByLabel("Giro de negocio").selectOption("cafeteria")
+  await form.getByLabel("Sucursales").selectOption("1")
+  await form.getByLabel("Correo o WhatsApp").fill("demostracion@example.com")
+  const submit = form.getByRole("button", { name: "Solicitar demo", exact: true })
+  await submit.click()
+  await expect(form.getByRole("alert")).toContainText("No pudimos enviar la solicitud")
+  await expect(form.getByLabel("Negocio", { exact: true })).toHaveValue(business)
+  await submit.click()
+  await expect(page.getByText("Recibimos tu solicitud de demo.", { exact: false })).toBeVisible()
+
+  expect(keys).toHaveLength(2)
+  expect(keys[0]).toBe(keys[1])
+  const result = await request.get(`${process.env.MAILPIT_URL}/api/v1/search`, {
+    params: { query: `to:contacto@zivelo.dev message-id:demo-${keys[0]}@zivelo.dev` },
+  })
+  expect(result.ok()).toBeTruthy()
+  const messages = (await result.json()).messages as { ID: string }[]
+  expect(messages).toHaveLength(1)
+  const details = await request.get(`${process.env.MAILPIT_URL}/api/v1/message/${messages[0].ID}`)
+  expect((await details.json()).Text).toContain(business)
+})
+
 test("el alta pública oculta los motivos comerciales y el formulario de tarjetas no disponibles", async ({ page, request }) => {
   const prisma = new PrismaClient()
   const cardIds: string[] = []
