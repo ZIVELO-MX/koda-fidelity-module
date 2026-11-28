@@ -107,6 +107,21 @@ describe("Escáner, una sola acción primaria", () => {
     expect(screen.queryByText("Ana García")).not.toBeInTheDocument()
   })
 
+  it("bloquea acciones cuando la tarjeta deja de operar después de seleccionarla", async () => {
+    await seleccionar(3)
+    fetchMock.mockResolvedValueOnce(Response.json({ error: "Esta tarjeta ya venció." }, { status: 400 }))
+    fireEvent.click(screen.getByRole("button", { name: /agregar sello/i }))
+    expect(await screen.findByText("Esta tarjeta ya venció.")).toBeVisible()
+    expect(screen.getByRole("button", { name: /agregar sello/i })).toBeDisabled()
+  })
+
+  it("muestra en español que expiró la sesión al sellar", async () => {
+    await seleccionar(3)
+    fetchMock.mockResolvedValueOnce(Response.json({ error: "Unauthorized" }, { status: 401 }))
+    fireEvent.click(screen.getByRole("button", { name: /agregar sello/i }))
+    expect(await screen.findByText("Tu sesión expiró. Vuelve a iniciar sesión.")).toBeVisible()
+  })
+
   it("manda el tipo explícito al sellar, sin dejar que el servidor lo adivine", async () => {
     await seleccionar(3)
     fetchMock.mockResolvedValueOnce({ ok: true, status: 200, headers: new Headers(), json: async () => ({ event: "stamp" }) })

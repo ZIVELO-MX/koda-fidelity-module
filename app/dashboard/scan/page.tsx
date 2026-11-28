@@ -189,11 +189,19 @@ function ScanPageInner() {
         setScanState("stamped")
       }
     } catch (err) {
-      if (err instanceof SelladoRechazado && (err.status === 404 || err.status === 423)) {
-        setSelectedCustomer({ ...selectedCustomer, operationUnavailable: err.message })
-      } else {
-        setActionError(err instanceof Error ? err.message : "No fue posible procesar la operación.")
+      if (err instanceof SelladoRechazado) {
+        if (err.status === 401 || err.status === 403) {
+          setActionError(err.status === 401
+            ? "Tu sesión expiró. Vuelve a iniciar sesión."
+            : "Tu cuenta no tiene permiso para realizar esta operación.")
+          return
+        }
+        if (err.status === 404 || err.status === 423 || (err.status === 400 && err.message === "Esta tarjeta ya venció.")) {
+          setSelectedCustomer({ ...selectedCustomer, operationUnavailable: err.message })
+          return
+        }
       }
+      setActionError(err instanceof Error ? err.message : "No fue posible procesar la operación.")
     } finally {
       setActionLoading(false)
     }
