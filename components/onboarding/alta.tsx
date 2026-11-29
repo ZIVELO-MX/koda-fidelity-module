@@ -831,7 +831,7 @@ export function Tarjeta({
           iconName={estado.tarjeta.iconName} textColor={estado.tarjeta.textColor ?? "LIGHT"} />
         {proSinPlan && (
           <p className="text-xs text-muted-foreground">
-            Con Lite se publica con tu color de marca. El patrón y el acabado elegidos se aplican al pasar a Pro.
+            Con Lite se publica con las opciones incluidas en tu plan. Las opciones Pro quedan guardadas para cuando cambies de plan.
           </p>
         )}
       </div>
@@ -905,7 +905,7 @@ export function TarjetaLista({ estado, soloTarjeta = false }: { estado: EstadoDe
 
       {temaProSinPlan && (
         <p className="text-center text-sm text-muted-foreground">
-          Estás viendo el acabado Pro que elegiste. Se aplicará al contratar Pro; con Lite, la tarjeta se publica con el color de tu negocio.
+          Estás viendo las opciones Pro que elegiste. Con Lite, la tarjeta se publica con las opciones incluidas en tu plan.
         </p>
       )}
 

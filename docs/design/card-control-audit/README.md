@@ -14,7 +14,7 @@ Código revisado en 1.3.0 y capturas de la rama temporal del PR #180. Se usaron 
 
 Las capturas son de Chromium con datos sintéticos. En el después, los tres flujos comparten meta de sellos, color de marca con campo HEX y cuentagotas, y selector de patrón y acabado. Crear y editar muestran estos controles en el formulario principal.
 
-El patrón y el acabado se guardan por separado. Las miniaturas de patrón mantienen su aspecto al cambiar de acabado. Se puede usar el color de marca sin patrón o repetir el ícono de la tarjeta. Los patrones de íconos y los acabados especiales requieren Pro. En Lite se conserva la selección y se publica con el color base.
+El patrón y el acabado se guardan por separado. Las miniaturas de patrón mantienen su aspecto al cambiar de acabado. Se puede usar el color de marca sin patrón o repetir el ícono de la tarjeta. «Ícono de la tarjeta» está disponible en Lite. Los patrones del catálogo y los acabados especiales requieren Pro. En Lite se conservan las elecciones Pro guardadas y se aplica lo que el plan permite. Las capturas se tomaron antes de retirar la etiqueta Pro de «Ícono de la tarjeta».
 
 ## Trazabilidad de controles de tarjeta
 

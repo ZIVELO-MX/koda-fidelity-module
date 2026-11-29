@@ -31,12 +31,12 @@ describe("Temas Pro en el alta", () => {
     const estadoLite = { ...estado, step: "CARD_READY" as const }
     const html = renderToStaticMarkup(<TarjetaLista estado={estadoLite} />)
     expect(hayGradiente(html)).toBe(true)
-    expect(html).toContain("Estás viendo el acabado Pro que elegiste.")
-    expect(html).toContain("con Lite, la tarjeta se publica con el color de tu negocio.")
+    expect(html).toContain("Estás viendo las opciones Pro que elegiste.")
+    expect(html).toContain("Con Lite, la tarjeta se publica con las opciones incluidas en tu plan.")
 
     const htmlEnPaywall = renderToStaticMarkup(<TarjetaLista estado={estadoLite} soloTarjeta />)
     expect(hayGradiente(htmlEnPaywall)).toBe(true)
-    expect(htmlEnPaywall).toContain("Estás viendo el acabado Pro que elegiste.")
+    expect(htmlEnPaywall).toContain("Estás viendo las opciones Pro que elegiste.")
   })
   it("«Tarjeta lista» con Pro sí lo pinta", () => {
     expect(hayGradiente(renderToStaticMarkup(<TarjetaLista estado={{ ...estado, step: "CARD_READY", plan: "PRO" }} />))).toBe(true)

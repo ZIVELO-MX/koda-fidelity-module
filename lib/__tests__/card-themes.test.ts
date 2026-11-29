@@ -24,6 +24,13 @@ describe("card theme contract", () => {
     await expect(resolveTheme(dbWith({ id: "theme-cafe", code: "cafeteria", plan: "LITE", isActive: true }), "cafeteria", "LITE")).resolves.toEqual({ selectedThemeId: "theme-cafe", effectiveThemeId: "theme-cafe", themeLocked: false })
   })
 
+  it("allows a Lite card to repeat its own icon", async () => {
+    const theme = { id: "theme-icono-tarjeta", code: "icono-tarjeta", plan: "LITE", isActive: true }
+    await expect(resolveTheme(dbWith(theme), theme.code, "LITE")).resolves.toMatchObject({
+      selectedThemeId: theme.id, effectiveThemeId: theme.id, themeLocked: false,
+    })
+  })
+
   it("keeps a Pro selection while falling back to the business color for Lite", async () => {
     const findFirst = vi.fn().mockResolvedValue({ id: "theme-pro", code: "pro", plan: "PRO", isActive: true })
     await expect(resolveTheme({ loyaltyTheme: { findFirst } } as never, "pro", "LITE")).rejects.toThrow("no puede guardarse con el plan Lite")
