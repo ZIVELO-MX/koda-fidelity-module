@@ -23,6 +23,8 @@ export type CardSummary = {
   expiresAt?: string | Date | null
   customers?: number
   totalStamps?: number
+  selectedFinishCode?: string | null
+  effectiveFinishCode?: string | null
   selectedTheme?: { id: string; code: string; plan: "LITE" | "PRO" } | null
   effectiveTheme?: { id: string; code: string; plan: "LITE" | "PRO" } | null
   themeLocked?: boolean

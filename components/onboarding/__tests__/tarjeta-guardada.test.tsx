@@ -9,13 +9,13 @@ const ESTADO: EstadoDelAlta = {
   status: "AWAITING_PAYMENT",
   draftVersion: 3,
   negocio: { name: "Café Aurora", categoryId: "cat-1" },
-  tarjeta: { name: "Club Café Aurora", reward: "Décimo gratis", stampsRequired: 10, brandColor: "#c2410c", themeId: "theme-pro-foil" },
+  tarjeta: { name: "Club Café Aurora", reward: "Décimo gratis", stampsRequired: 10, brandColor: "#c2410c", finishCode: "foil" },
   acquisitionSource: null,
   selectedBillingInterval: "ANNUAL",
   primeraTarjetaId: "card-1",
   categorias: [],
   temas: [
-    { id: "theme-cafeteria", code: "cafeteria", plan: "LITE" },
+    { id: "theme-cafeteria", code: "cafeteria", plan: "PRO" },
     { id: "theme-pro-foil", code: "foil", plan: "PRO" },
   ],
   modo: "live",
@@ -65,13 +65,13 @@ describe("TarjetaGuardada, detrás del muro de pago", () => {
     }
 
     const conLite = pintar(ESTADO)
-    const sinTema = pintar({ ...ESTADO, tarjeta: { ...ESTADO.tarjeta, themeId: undefined } })
+    const sinTema = pintar({ ...ESTADO, tarjeta: { ...ESTADO.tarjeta, finishCode: undefined } })
     const conPro = pintar({ ...ESTADO, plan: "PRO" })
 
     expect(conLite).toBe(sinTema)
     expect(conPro).not.toBe(conLite)
     // Y la selección sigue intacta en el borrador: no se aplica, no se borra.
-    expect(ESTADO.tarjeta.themeId).toBe("theme-pro-foil")
+    expect(ESTADO.tarjeta.finishCode).toBe("foil")
   })
 
   it("nombra el negocio de la cuenta cuando el borrador no trae nombre", () => {

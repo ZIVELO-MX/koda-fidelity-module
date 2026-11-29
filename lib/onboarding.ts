@@ -27,7 +27,6 @@ export const ORIGENES = [
 export type AcquisitionSource = (typeof ORIGENES)[number]["valor"]
 
 /** Las opciones de sellos del diseño. Ni un campo libre ni un número al azar. */
-export const SELLOS_POSIBLES = [5, 8, 10, 12] as const
 
 export type Categoria = { id: string; name: string }
 
@@ -48,7 +47,8 @@ export type BorradorDeTarjeta = {
   stampsRequired?: number
   brandColor?: string
   /** El tema **elegido**. No se toca al degradar: lo que cambia es el efectivo. */
-  themeId?: string
+  themeId?: string | null
+  finishCode?: string | null
   textColor?: "AUTO" | "DARK" | "LIGHT"
   iconName?: string | null
   stampIconName?: string | null
@@ -117,6 +117,7 @@ function normalizar(cuerpo: unknown): EstadoDelAlta {
       stampsRequired: typeof tarjeta.stampsRequired === "number" ? tarjeta.stampsRequired : undefined,
       brandColor: texto(tarjeta.brandColor),
       themeId: texto(tarjeta.themeId),
+      finishCode: texto(tarjeta.finishCode),
       textColor: tarjeta.textColor === "DARK" || tarjeta.textColor === "AUTO" || tarjeta.textColor === "LIGHT" ? tarjeta.textColor : "LIGHT",
       iconName: typeof tarjeta.iconName === "string" ? tarjeta.iconName : tarjeta.iconName === null ? null : undefined,
       stampIconName: typeof tarjeta.stampIconName === "string" ? tarjeta.stampIconName : tarjeta.stampIconName === null ? null : undefined,

@@ -33,6 +33,7 @@ interface LoyaltyCardPreviewProps {
    * que es lo que pide el diseño. La selección no se pierde, solo no se aplica.
    */
   themeCode?: string | null
+  finishCode?: string | null
   textColor?: "AUTO" | "DARK" | "LIGHT"
 }
 
@@ -53,18 +54,16 @@ export function LoyaltyCardPreview({
   onMemberClick,
   milestoneClaims = [],
   themeCode = null,
+  finishCode,
   textColor = "LIGHT",
 }: LoyaltyCardPreviewProps) {
   const stamps = Array.from({ length: maxStamps }, (_, i) => i < currentStamps)
   const milestonePositions = new Map(milestoneClaims.map(c => [c.stampNumber, c]))
 
   // La piel sale del tema efectivo. Sin tema, el color del negocio.
-  const piel = pielDeTarjeta(themeCode, brandColor, textColor)
+  const piel = pielDeTarjeta(finishCode ?? themeCode, brandColor, textColor)
 
-  // El patrón: el del giro cuando el tema lo define, y si no el ícono del
-  // negocio. Sin ninguno de los dos, la tarjeta va limpia.
-  const iconoDelNegocio = getCardIcon(iconName)?.Icon
-  const patron = iconosDelTema(themeCode) ?? (iconoDelNegocio ? [iconoDelNegocio] : null)
+  const patron = iconosDelTema(themeCode, iconName)
 
   // La piel mantiene el fondo y la decoración constantes. Solo cambia la tinta;
   // el aviso del selector informa si la combinación queda con poco contraste.
@@ -92,7 +91,7 @@ export function LoyaltyCardPreview({
 
       {/* El patrón. Sin él la tarjeta es un color plano, y era la pieza que
           separaba la landing del producto. */}
-      {patron && <PatronDeIconos iconos={patron} opacidad={piel.opacidadDelPatron} columnas={4} filas={5} />}
+      {patron && <PatronDeIconos iconos={patron} opacidad={0.12} columnas={4} filas={5} />}
 
       {/* Hero section */}
       <div className="relative px-6 pt-6 pb-4">

@@ -2,14 +2,19 @@
 
 El paso «Tu primera tarjeta», «Crear tarjeta» y «Editar tarjeta» deben usar el mismo componente para cada operación compartida. Cada pantalla conserva sus reglas de guardado, plan y publicación. Esta propuesta cubre los controles de los formularios y todos los botones propios del recorrido de onboarding. La barra de navegación global y las páginas ajenas a estos flujos quedan para otra auditoría.
 
-Código revisado en 1.3.0 y capturas de la rama temporal del PR #180. Se usaron cuentas, tarjetas y datos sintéticos en Supabase local y Chromium. Las propuestas siguientes están pendientes de implementación.
+Código revisado en 1.3.0 y capturas de la rama temporal del PR #180. Se usaron cuentas, tarjetas y datos sintéticos en Supabase local y Chromium. La matriz conserva el estado de la auditoría original. La comparación muestra la implementación de esta rama.
 
-## Capturas
+## Antes y después
 
-| Onboarding | Creación | Edición |
+| Flujo | Antes | Después |
 | --- | --- | --- |
-| [Primera tarjeta](./01-onboarding.jpg) | [Opciones de creación](./02-crear.jpg) | [Opciones de edición](./03-editar.jpg) |
-| Temas a la vista y opciones Pro marcadas. | Lista nativa y controles de color ampliados. | Lista nativa con acciones de guardado. |
+| Onboarding | [Primera tarjeta](./01-onboarding.jpg) | [Patrón propio, acabado y color](./04-onboarding-despues.jpg) |
+| Creación | [Opciones de creación](./02-crear.jpg) | [Crear tarjeta con los controles compartidos](./05-crear-despues.jpg) |
+| Edición | [Opciones de edición](./03-editar.jpg) | [Editar tarjeta con los controles compartidos](./06-editar-despues.jpg) |
+
+Las capturas son de Chromium con datos sintéticos. En el después, los tres flujos comparten meta de sellos, color de marca con campo HEX y cuentagotas, y selector de patrón y acabado. Crear y editar muestran estos controles en el formulario principal.
+
+El patrón y el acabado se guardan por separado. Las miniaturas de patrón mantienen su aspecto al cambiar de acabado. Se puede usar el color de marca sin patrón o repetir el ícono de la tarjeta. Los patrones de íconos y los acabados especiales requieren Pro. En Lite se conserva la selección y se publica con el color base.
 
 ## Trazabilidad de controles de tarjeta
 

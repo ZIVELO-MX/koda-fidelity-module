@@ -56,6 +56,7 @@ interface MyCard {
     iconName: string | null
     stampIconName: string | null
     effectiveTheme?: { code: string } | null
+    effectiveFinishCode?: string | null
     isActive: boolean
     expiresAt: string | null
     business: {
@@ -180,6 +181,7 @@ function ArchivedSection({
                         brandColor={c.card.brandColor}
                         textColor={c.card.textColor}
                         themeCode={c.card.effectiveTheme?.code}
+                        finishCode={c.card.effectiveFinishCode}
                         showQR={true}
                         qrValue={c.id}
                       />
@@ -443,6 +445,7 @@ export default function DashboardMyCardsPage() {
                               brandColor={c.card.brandColor}
                               textColor={c.card.textColor}
                               themeCode={c.card.effectiveTheme?.code}
+                              finishCode={c.card.effectiveFinishCode}
                               showQR={true}
                               qrValue={c.id}
                               milestoneClaims={c.milestoneClaims.map(cl => ({ stampNumber: cl.stampNumberSnapshot, iconName: cl.iconName }))}

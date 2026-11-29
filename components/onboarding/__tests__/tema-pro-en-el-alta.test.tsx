@@ -14,7 +14,7 @@ import type { EstadoDelAlta } from "@/lib/onboarding"
 const estado: EstadoDelAlta = {
   step: "CARD", status: "IN_PROGRESS", draftVersion: 3,
   negocio: { name: "Café Aurora", categoryId: "cat-1" },
-  tarjeta: { name: "Club", reward: "Décimo gratis", stampsRequired: 10, brandColor: "#c2410c", themeId: "theme-gradiente", textColor: "AUTO" },
+  tarjeta: { name: "Club", reward: "Décimo gratis", stampsRequired: 10, brandColor: "#c2410c", finishCode: "gradiente", textColor: "AUTO" },
   acquisitionSource: null, selectedBillingInterval: null, primeraTarjetaId: "card-1", categorias: [],
   temas: [{ id: "theme-gradiente", code: "gradiente", plan: "PRO" }],
   modo: "live", plan: "LITE", nombreDeLaCuenta: "Café Aurora", correoDeLaCuenta: "raul@cafeaurora.mx",

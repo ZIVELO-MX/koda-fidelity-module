@@ -24,7 +24,7 @@ async function main() {
 
   const roleBusiness = await prisma.$transaction(async tx => {
     for (const { code, plan } of [
-      ...fidelityThemeCodes.map(code => ({ code, plan: "LITE" as const })),
+      ...fidelityThemeCodes.map(code => ({ code, plan: "PRO" as const })),
       ...fidelityProThemeCodes.map(code => ({ code, plan: "PRO" as const })),
     ]) {
       await tx.loyaltyTheme.upsert({

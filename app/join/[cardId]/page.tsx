@@ -29,6 +29,7 @@ interface JoinCustomer {
     /** El tema que de verdad se pinta. Null cuando un acabado Pro no tiene
      *  plan que lo sostenga: entonces manda el color del negocio. */
     effectiveTheme?: { code: string } | null
+    effectiveFinishCode?: string | null
     expiresAt: string | null
     business: {
       name: string
@@ -65,6 +66,7 @@ export default function JoinCardPage() {
     /** El tema que de verdad se pinta. Null cuando un acabado Pro no tiene plan
      *  que lo sostenga: entonces manda el color del negocio. */
     effectiveTheme?: { code: string } | null
+    effectiveFinishCode?: string | null
   } | null>(null)
   const [motivo, setMotivo] = useState<MotivoAlta>("no-encontrada")
   const [name, setName] = useState("")
@@ -218,12 +220,10 @@ export default function JoinCardPage() {
         businessBrandColor: customer.card.business.brandColor,
         businessLogoUrl: customer.card.business.logoUrl,
         businessIconName: customer.card.business.iconName,
-        // El código del tema efectivo lo trae la consulta pública de la
-        // tarjeta; `/api/join` solo manda los identificadores.
-        temaEfectivo: cardData?.effectiveTheme?.code ?? null,
-        themeCode: cardData?.effectiveTheme?.code ?? null,
+        themeCode: customer.card.effectiveTheme?.code ?? cardData?.effectiveTheme?.code ?? null,
+        finishCode: customer.card.effectiveFinishCode ?? cardData?.effectiveFinishCode,
       }
-    : cardData && { ...cardData, temaEfectivo: cardData.effectiveTheme?.code ?? null, themeCode: cardData.effectiveTheme?.code ?? null }
+    : cardData && { ...cardData, themeCode: cardData.effectiveTheme?.code ?? null, finishCode: cardData.effectiveFinishCode }
 
   if (step === "loading") {
     return (
@@ -315,7 +315,8 @@ export default function JoinCardPage() {
                 expirationDate={cardInfo.expiresAt ? formatExpiryDate(cardInfo.expiresAt) : undefined}
                 brandColor={cardInfo.brandColor}
                 textColor={cardInfo.textColor}
-                themeCode={cardInfo.temaEfectivo}
+                themeCode={cardInfo.themeCode}
+                finishCode={cardInfo.finishCode}
                 showQR={true}
                 qrValue={customer.id}
               />

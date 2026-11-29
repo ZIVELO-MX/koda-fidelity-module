@@ -18,6 +18,7 @@ export interface JoinCardData {
   iconName: string | null
   stampIconName?: string | null
   themeCode?: string | null
+  finishCode?: string | null
   expiresAt: string | null
   businessName: string
   businessBrandColor: string
@@ -108,6 +109,7 @@ export function JoinCardLayout({
                 brandColor={cardInfo.brandColor}
                 textColor={cardInfo.textColor}
                 themeCode={cardInfo.themeCode}
+                finishCode={cardInfo.finishCode}
                 showQR={false}
                 onMemberClick={preview ? undefined : onMemberClick}
               />

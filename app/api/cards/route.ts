@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { cuerpoJson, ForbiddenError, getBusinessFromSession, handleApiError, requestIdFrom, requireActivatedBusiness, requireRole, requireWritableBusinessPrincipal, ValidationError, withRequestId } from "@/lib/api-utils"
 import { persistPrimaryCardPreference, resolveEffectiveEntitlements, resolveNewCardPrimarySelection, resolvePrimaryCard, syncExpiredEntitlements } from "@/lib/account-lifecycle"
-import { resolveTheme } from "@/lib/card-themes"
+import { resolveFinish, resolveTheme } from "@/lib/card-themes"
 import { validarCamposDeTarjeta } from "@/lib/campos-de-tarjeta"
 import type { CardSummary } from "@/lib/fidelity-contracts"
 
@@ -144,11 +144,13 @@ export async function GET(request: NextRequest) {
       stampIconName: card.stampIconName,
       isActive: card.isActive,
       status: card.status,
+      selectedFinishCode: card.selectedFinishCode,
+      effectiveFinishCode: card.effectiveFinishCode,
       selectedThemeId: card.selectedThemeId,
       effectiveThemeId: card.effectiveThemeId,
       selectedTheme: card.selectedTheme,
       effectiveTheme: card.effectiveTheme,
-      themeLocked: Boolean(card.selectedTheme && card.selectedTheme.plan === "PRO" && card.selectedThemeId !== card.effectiveThemeId),
+      themeLocked: Boolean((card.selectedTheme && card.selectedTheme.plan === "PRO" && card.selectedThemeId !== card.effectiveThemeId) || card.selectedFinishCode !== card.effectiveFinishCode),
       expiresAt: card.expiresAt,
       createdAt: card.createdAt,
       updatedAt: card.updatedAt,
@@ -229,6 +231,7 @@ export async function POST(request: NextRequest) {
       if (plan === "LITE" && primarySelection.isPrimary) {
         requireCardChangeConfirmation(request.headers.get("X-Confirm-Card-Change"), primaryReplacement(currentPrimary))
       }
+      const finish = resolveFinish(body.finishCode, plan)
       const theme = await resolveTheme(tx, typeof body.themeId === "string" ? body.themeId : undefined, plan)
       const created = await tx.loyaltyCard.create({
         data: {
@@ -244,6 +247,7 @@ export async function POST(request: NextRequest) {
           expiresAt: body.expiresAt ? new Date(body.expiresAt) : null,
           selectedThemeId: theme.selectedThemeId,
           effectiveThemeId: theme.effectiveThemeId,
+          ...finish,
           isActive: primarySelection.status === "ACTIVE",
           isLite: plan === "LITE" && primarySelection.isPrimary,
           status: primarySelection.status,

@@ -21,13 +21,15 @@ import {
   solicitudVigente, SOPORTE, type IntervaloSolicitado, type PlanSolicitado, type Solicitud,
 } from "@/lib/solicitudes-de-activacion"
 import {
-  ErrorDelAlta, ORIGENES, SELLOS_POSIBLES, avanzar, guardarBorrador, leerAlta,
+  ErrorDelAlta, ORIGENES, avanzar, guardarBorrador, leerAlta,
   type AccionDelAlta, type AcquisitionSource, type BillingInterval, type EstadoDelAlta,
 } from "@/lib/onboarding"
 import { conservarContexto } from "@/lib/onboarding"
 import { enumerar, hayQueReanudar, loGuardado } from "@/lib/alta-reanudacion"
 import { crearColaDeBorrador, fusionarCambios, type ColaDeBorrador } from "@/lib/cola-de-borrador"
-import { esAcabadoPro, nombreDeTema } from "@/lib/temas-de-tarjeta"
+import { CardBrandColorPicker } from "@/components/card-brand-color-picker"
+import { CardThemePicker } from "@/components/card-theme-picker"
+import { CardStampGoalPicker } from "@/components/card-stamp-goal-picker"
 import { siteConfig } from "@/lib/site-config"
 import { type Fallo } from "@/lib/fallos-de-api"
 import { cn } from "@/lib/utils"
@@ -426,7 +428,7 @@ export function Alta({ allowPlanSelectionWhileAwaitingActivation = false }: { al
   const enPaywall = paso === "PAYWALL" || estado.status === "AWAITING_PAYMENT"
 
   return (
-    <div className="landing min-h-screen bg-background forced-light">
+    <div className={cn("landing min-h-screen forced-light", paso === "CARD" ? "bg-muted/40" : "bg-background")}>
       <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-4 py-8 sm:px-6 lg:px-8">
         <header className="space-y-5">
           {estado.modo === "mock" && (
@@ -723,7 +725,7 @@ export function Tarjeta({
   estado, onCambio, onCambioLocal, errorRecompensa, recompensaRef, onRecompensaCorregida,
 }: {
   estado: EstadoDelAlta
-  onCambio: (c: { card?: { reward?: string; stampsRequired?: number; brandColor?: string; themeId?: string; textColor?: "AUTO" | "DARK" | "LIGHT"; iconName?: string | null; stampIconName?: string | null } }) => void
+  onCambio: (c: { card?: { reward?: string; stampsRequired?: number; brandColor?: string; themeId?: string | null; finishCode?: string | null; textColor?: "AUTO" | "DARK" | "LIGHT"; iconName?: string | null; stampIconName?: string | null } }) => void
   onCambioLocal: (e: EstadoDelAlta) => void
   errorRecompensa: boolean
   recompensaRef: RefObject<HTMLInputElement | null>
@@ -733,11 +735,11 @@ export function Tarjeta({
   const color = colorDeRespaldo(estado)
 
   const elegido = estado.temas.find((t) => t.id === estado.tarjeta.themeId)
-  const proSinPlan = Boolean(elegido && elegido.plan === "PRO" && estado.plan !== "PRO")
+  const proSinPlan = Boolean((elegido?.plan === "PRO" || estado.tarjeta.finishCode) && estado.plan !== "PRO")
 
   const elegirTema = (idDelTema: string) => {
-    onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, themeId: idDelTema } })
-    onCambio({ card: { themeId: idDelTema } })
+    onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, themeId: idDelTema || null } })
+    onCambio({ card: { themeId: idDelTema || null } })
   }
 
   return (
@@ -750,30 +752,10 @@ export function Tarjeta({
           </p>
         </div>
 
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-medium text-foreground">Sellos para la recompensa</legend>
-          <div className="flex flex-wrap gap-2">
-            {SELLOS_POSIBLES.map((n) => (
-              <button
-                key={n}
-                type="button"
-                aria-pressed={sellos === n}
-                onClick={() => {
-                  onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, stampsRequired: n } })
-                  onCambio({ card: { stampsRequired: n } })
-                }}
-                className={cn(
-                  "min-h-10 min-w-12 rounded-xl border px-4 text-sm font-semibold transition-colors",
-                  sellos === n
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground",
-                )}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
-        </fieldset>
+        <CardStampGoalPicker value={sellos} onChange={(stampsRequired) => {
+          onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, stampsRequired } })
+          onCambio({ card: { stampsRequired } })
+        }} />
 
         <div className="space-y-2">
           <Label htmlFor="recompensa">Recompensa</Label>
@@ -796,35 +778,23 @@ export function Tarjeta({
           {errorRecompensa && <span id="error-recompensa" className="sr-only">Escribe la recompensa para continuar.</span>}
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="color">Color de tu marca</Label>
-          <div className="flex items-center gap-3">
-            <input
-              id="color"
-              type="color"
-              value={color}
-              onChange={(e) => {
-                onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, brandColor: e.target.value } })
-                onCambio({ card: { brandColor: e.target.value } })
-              }}
-              className="h-10 w-16 cursor-pointer rounded-lg border border-border bg-card p-1"
-            />
-            <span className="font-mono text-sm text-muted-foreground">{color}</span>
-          </div>
-        </div>
+        <CardBrandColorPicker value={color} onChange={(brandColor) => {
+          onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, brandColor } })
+          onCambio({ card: { brandColor } })
+        }} />
 
         <div className="space-y-2">
           <Label>Color del texto</Label>
           <TextColorPicker
             value={estado.tarjeta.textColor ?? "LIGHT"}
             brandColor={color}
-            themeCode={elegido?.code ?? null}
+            themeCode={estado.tarjeta.finishCode ?? elegido?.code ?? null}
             onChange={(textColor) => {
               onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, textColor } })
               onCambio({ card: { textColor } })
             }}
           />
-          <AvisoDeColorDeTexto brandColor={color} themeCode={elegido?.code ?? null} textColor={estado.tarjeta.textColor ?? "LIGHT"} />
+          <AvisoDeColorDeTexto brandColor={color} themeCode={estado.tarjeta.finishCode ?? elegido?.code ?? null} textColor={estado.tarjeta.textColor ?? "LIGHT"} />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -850,50 +820,19 @@ export function Tarjeta({
           </div>
         </div>
 
-        {estado.temas.length > 0 && (
-          <fieldset className="space-y-3">
-            <legend className="text-sm font-medium text-foreground">Tema de la tarjeta</legend>
-            <p className="text-xs text-muted-foreground">
-              Los acabados Pro se pueden elegir desde ahora. Se marcan, pero no se bloquean.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {estado.temas.map((tema) => {
-                const activo = estado.tarjeta.themeId === tema.id
-                return (
-                  <button
-                    key={tema.id}
-                    type="button"
-                    aria-pressed={activo}
-                    onClick={() => elegirTema(tema.id)}
-                    className={cn(
-                      "inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm transition-colors",
-                      activo
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground",
-                    )}
-                  >
-                    {nombreDeTema(tema.code)}
-                    {esAcabadoPro(tema.code) && (
-                      <span
-                        className={cn(
-                          "rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em]",
-                          activo ? "bg-white/20" : "bg-primary/15 text-primary",
-                        )}
-                      >
-                        Pro
-                      </span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-            {proSinPlan && (
-              <p className="text-xs text-muted-foreground">
-                Tu plan es Lite, así que la tarjeta se publica con tu color. El acabado queda
-                guardado y se aplica en cuanto pases a Pro.
-              </p>
-            )}
-          </fieldset>
+        <CardThemePicker themes={estado.temas} value={estado.tarjeta.themeId ?? ""}
+          finishCode={estado.tarjeta.finishCode ?? ""}
+          onFinishChange={(code) => {
+            const finishCode = code || null
+            onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, finishCode } })
+            onCambio({ card: { finishCode } })
+          }}
+          onChange={elegirTema} brandColor={color}
+          iconName={estado.tarjeta.iconName} textColor={estado.tarjeta.textColor ?? "LIGHT"} />
+        {proSinPlan && (
+          <p className="text-xs text-muted-foreground">
+            Con Lite se publica con tu color de marca. El patrón y el acabado elegidos se aplican al pasar a Pro.
+          </p>
         )}
       </div>
 
@@ -912,6 +851,7 @@ export function Tarjeta({
           // se publica con el color del negocio. Cómo queda publicada lo enseña
           // «Tarjeta lista», con el tema efectivo.
           themeCode={elegido?.code ?? null}
+          finishCode={estado.tarjeta.finishCode}
           textColor={estado.tarjeta.textColor ?? "LIGHT"}
           iconName={estado.tarjeta.iconName}
           stampIconName={estado.tarjeta.stampIconName}
@@ -926,7 +866,7 @@ export function Tarjeta({
 export function TarjetaLista({ estado, soloTarjeta = false }: { estado: EstadoDelAlta; soloTarjeta?: boolean }) {
   const nombre = estado.negocio.name || estado.nombreDeLaCuenta || "Tu negocio"
   const temaElegido = estado.temas.find((t) => t.id === estado.tarjeta.themeId)
-  const temaProSinPlan = temaElegido?.plan === "PRO" && estado.plan !== "PRO"
+  const temaProSinPlan = (temaElegido?.plan === "PRO" || estado.tarjeta.finishCode) && estado.plan !== "PRO"
 
   return (
     <section className="mx-auto w-full max-w-2xl space-y-6">
@@ -953,6 +893,7 @@ export function TarjetaLista({ estado, soloTarjeta = false }: { estado: EstadoDe
           reward={estado.tarjeta.reward || "Tu recompensa"}
           brandColor={colorDeRespaldo(estado)}
           themeCode={temaElegido?.code ?? null}
+          finishCode={estado.tarjeta.finishCode}
           textColor={estado.tarjeta.textColor ?? "LIGHT"}
           iconName={estado.tarjeta.iconName}
           stampIconName={estado.tarjeta.stampIconName}
@@ -1181,6 +1122,7 @@ export function TarjetaGuardada({ estado }: { estado: EstadoDelAlta }) {
           reward={estado.tarjeta.reward || "Tu recompensa"}
           brandColor={colorDeRespaldo(estado)}
           themeCode={temaEfectivo}
+          finishCode={estado.plan === "PRO" ? estado.tarjeta.finishCode : null}
           textColor={estado.tarjeta.textColor ?? "LIGHT"}
           iconName={estado.tarjeta.iconName}
           stampIconName={estado.tarjeta.stampIconName}

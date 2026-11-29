@@ -47,7 +47,7 @@ describe("account lifecycle", () => {
 
   it("keeps the chosen Lite card active, falls Pro themes back, and leaves archives and drafts untouched", async () => {
     const cards = [
-      { id: "chosen", status: "LOCKED_BY_PLAN", isLite: false, selectedThemeId: "pro-theme" },
+      { id: "chosen", status: "LOCKED_BY_PLAN", isLite: false, selectedThemeId: "pro-theme", selectedFinishCode: "foil" },
       { id: "other", status: "ACTIVE", isLite: true, selectedThemeId: "lite-theme" },
       { id: "archived", status: "ARCHIVED", isLite: false, selectedThemeId: null },
       { id: "draft", status: "DRAFT", isLite: false, selectedThemeId: null },
@@ -70,9 +70,16 @@ describe("account lifecycle", () => {
 
     expect(entitled.map(({ id }) => id)).toEqual(["chosen"])
     expect(updates).toEqual([
-      { id: "chosen", data: { isActive: true, isLite: true, status: "ACTIVE", effectiveThemeId: null } },
-      { id: "other", data: { isActive: false, isLite: false, status: "LOCKED_BY_PLAN", effectiveThemeId: "lite-theme" } },
+      { id: "chosen", data: { isActive: true, isLite: true, status: "ACTIVE", effectiveThemeId: null, effectiveFinishCode: null } },
+      { id: "other", data: { isActive: false, isLite: false, status: "LOCKED_BY_PLAN", effectiveThemeId: "lite-theme", effectiveFinishCode: null } },
     ])
+
+    updates.length = 0
+    await applyEntitlements(db, "business", "PRO")
+    expect(updates).toContainEqual({
+      id: "chosen",
+      data: { isActive: true, isLite: false, status: "ACTIVE", effectiveThemeId: "pro-theme", effectiveFinishCode: "foil" },
+    })
   })
 
   it("defaults the first Lite card to primary and saves later unselected cards as plan-locked", () => {
@@ -110,11 +117,11 @@ describe("account lifecycle", () => {
     expect(subscriptionUpdate).toHaveBeenCalledWith({ where: { id: "subscription" }, data: { liteCardId: "chosen" } })
     expect(cardUpdate).toHaveBeenCalledWith({
       where: { id: "chosen" },
-      data: { isActive: true, isLite: true, status: "ACTIVE", effectiveThemeId: null },
+      data: { isActive: true, isLite: true, status: "ACTIVE", effectiveThemeId: null, effectiveFinishCode: null },
     })
     expect(cardUpdate).toHaveBeenCalledWith({
       where: { id: "other" },
-      data: { isActive: false, isLite: false, status: "LOCKED_BY_PLAN", effectiveThemeId: null },
+      data: { isActive: false, isLite: false, status: "LOCKED_BY_PLAN", effectiveThemeId: null, effectiveFinishCode: null },
     })
   })
 

@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma"
 import { cuerpoJson, ForbiddenError, getBusinessFromSession, handleApiError, NotFoundError, requestIdFrom, requireActivatedBusiness, requireRole, requireWritableBusinessPrincipal, ValidationError, withRequestId } from "@/lib/api-utils"
 import { getEntitlements, persistPrimaryCardPreference, resolveEffectiveEntitlements, resolvePrimaryCard, syncExpiredEntitlements } from "@/lib/account-lifecycle"
 import { isEmailConfirmationRequired } from "@/lib/config"
-import { resolveTheme } from "@/lib/card-themes"
+import { resolveFinish, resolveTheme } from "@/lib/card-themes"
 import { validarCamposDeTarjeta } from "@/lib/campos-de-tarjeta"
 
 /**
@@ -241,6 +241,7 @@ export async function GET(
         brandColor: card.brandColor,
         iconName: card.iconName,
         textColor: card.textColor,
+        effectiveFinishCode: card.effectiveFinishCode,
         effectiveTheme: card.effectiveTheme ? { code: card.effectiveTheme.code } : null,
         stampIconName: card.stampIconName,
         expiresAt: card.expiresAt,
@@ -327,6 +328,7 @@ export async function PUT(
         } : null,
         primaryReplacement(currentPrimary, id),
       )
+      const finish = body.finishCode === undefined ? undefined : resolveFinish(body.finishCode, plan)
       const theme = body.themeId !== undefined
         ? await resolveTheme(tx, typeof body.themeId === "string" ? body.themeId : undefined, plan)
         : null
@@ -391,6 +393,7 @@ export async function PUT(
           ...(body.stampIconName !== undefined && { stampIconName: body.stampIconName || null }),
           ...(body.description !== undefined && { description: body.description?.trim() || null }),
           ...(body.expiresAt !== undefined && { expiresAt: body.expiresAt ? new Date(body.expiresAt) : null }),
+          ...finish,
           ...(theme && { selectedThemeId: theme.selectedThemeId, effectiveThemeId: theme.effectiveThemeId }),
         },
         include: { milestoneRewards: { orderBy: { stampNumber: "asc" } } },
@@ -429,7 +432,7 @@ export async function PUT(
       return updatedCard
     }, { isolationLevel: "Serializable" }))
 
-    return withRequestId(NextResponse.json({ card: { ...card, themeLocked: Boolean(card.selectedThemeId && card.selectedThemeId !== card.effectiveThemeId) }, milestoneRewards: card.milestoneRewards }), requestId)
+    return withRequestId(NextResponse.json({ card: { ...card, themeLocked: Boolean((card.selectedThemeId && card.selectedThemeId !== card.effectiveThemeId) || card.selectedFinishCode !== card.effectiveFinishCode) }, milestoneRewards: card.milestoneRewards }), requestId)
   } catch (error) {
     return withRequestId(handleApiError(error, requestId), requestId)
   }

@@ -50,6 +50,7 @@ export default async function CardsPage({
       where,
       include: {
         _count: { select: { customers: { where: { isActive: true } } } },
+        effectiveFinishCode: true,
         effectiveTheme: { select: { code: true } },
       },
       orderBy: { createdAt: "desc" },
@@ -187,6 +188,7 @@ export default async function CardsPage({
                     brandColor={card.brandColor}
                     textColor={card.textColor}
                     themeCode={card.effectiveTheme?.code}
+                    finishCode={card.effectiveFinishCode}
                   />
                 </div>
 

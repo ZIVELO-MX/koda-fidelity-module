@@ -138,7 +138,7 @@ export async function deactivateManualSubscription(db: PrismaClient, input: {
     })
     const locked = await tx.loyaltyCard.updateMany({
       where: { businessId: input.businessId, status: { not: "ARCHIVED" } },
-      data: { isActive: false, isLite: false, status: "LOCKED_BY_PLAN", effectiveThemeId: null },
+      data: { isActive: false, isLite: false, status: "LOCKED_BY_PLAN", effectiveThemeId: null, effectiveFinishCode: null },
     })
     if (users.length) {
       await tx.onboardingProgress.updateMany({
@@ -184,7 +184,7 @@ export async function applyEntitlements(db: PrismaClient | Prisma.TransactionCli
   const cards = await db.loyaltyCard.findMany({ where: { businessId }, orderBy: { createdAt: "asc" } })
   if (plan === "PRO") {
     for (const card of cards.filter((candidate) => candidate.status !== "ARCHIVED")) {
-      await db.loyaltyCard.update({ where: { id: card.id }, data: { isActive: true, isLite: false, status: "ACTIVE", effectiveThemeId: card.selectedThemeId } })
+      await db.loyaltyCard.update({ where: { id: card.id }, data: { isActive: true, isLite: false, status: "ACTIVE", effectiveThemeId: card.selectedThemeId, effectiveFinishCode: card.selectedFinishCode } })
     }
     return cards.filter((candidate) => candidate.status !== "ARCHIVED")
   }
@@ -194,7 +194,7 @@ export async function applyEntitlements(db: PrismaClient | Prisma.TransactionCli
   const managedCards = cards.filter((card) => card.status !== "ARCHIVED" && !(options.preserveDrafts && card.status === "DRAFT"))
   const candidates = managedCards
   const keep = candidates.find((card) => card.id === options.preferredCardId)
-    ?? (options.preferProTheme ? candidates.find((card) => card.selectedThemeId && proThemeIds?.has(card.selectedThemeId)) : undefined)
+    ?? (options.preferProTheme ? candidates.find((card) => card.selectedFinishCode || (card.selectedThemeId && proThemeIds?.has(card.selectedThemeId))) : undefined)
     ?? candidates.find((card) => card.isLite)
     ?? candidates[0]
   if (!keep) return []
@@ -205,9 +205,9 @@ export async function applyEntitlements(db: PrismaClient | Prisma.TransactionCli
         : card.selectedThemeId
       : null
     if (card.id === keep.id) {
-      await db.loyaltyCard.update({ where: { id: card.id }, data: { isActive: true, isLite: true, status: "ACTIVE", effectiveThemeId } })
+      await db.loyaltyCard.update({ where: { id: card.id }, data: { isActive: true, isLite: true, status: "ACTIVE", effectiveThemeId, effectiveFinishCode: null } })
     } else {
-      await db.loyaltyCard.update({ where: { id: card.id }, data: { isActive: false, isLite: false, status: "LOCKED_BY_PLAN", effectiveThemeId } })
+      await db.loyaltyCard.update({ where: { id: card.id }, data: { isActive: false, isLite: false, status: "LOCKED_BY_PLAN", effectiveThemeId, effectiveFinishCode: null } })
     }
   }
   return [keep]
@@ -239,7 +239,7 @@ export async function configurePrimaryCard(db: PrismaClient, businessId: string,
     } else if (card.status === "LOCKED_BY_PLAN") {
       await tx.loyaltyCard.update({
         where: { id: card.id },
-        data: { isActive: true, isLite: false, status: "ACTIVE", effectiveThemeId: card.selectedThemeId },
+        data: { isActive: true, isLite: false, status: "ACTIVE", effectiveThemeId: card.selectedThemeId, effectiveFinishCode: card.selectedFinishCode },
       })
     }
 

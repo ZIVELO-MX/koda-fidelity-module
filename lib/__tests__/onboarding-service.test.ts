@@ -6,7 +6,7 @@ function firstCardDb(subscription: unknown, hasBusiness = true) {
   const progress = {
     id: "progress-1", status: "IN_PROGRESS", step: "CARD", draftVersion: 3, firstCardId: null,
     businessDraft: { name: "Café", categoryId: "category-1" },
-    cardDraft: { reward: "Café gratis", stampsRequired: 10, themeId: "theme-pro", textColor: "LIGHT", iconName: "coffee", stampIconName: "star" },
+    cardDraft: { reward: "Café gratis", stampsRequired: 10, themeId: "theme-pro", finishCode: "gradiente", textColor: "LIGHT", iconName: "coffee", stampIconName: "star" },
   }
   const user = {
     id: "user-1", authUserId: "auth-1", email: "test@invalid.dev", role: "admin",
@@ -49,7 +49,7 @@ describe("first onboarding card theme entitlements", () => {
     await advanceOnboarding(db, "auth-1", "complete_card", 3)
 
     expect(tx.loyaltyCard.create).toHaveBeenCalledWith({ data: expect.objectContaining({
-      selectedThemeId: "theme-pro", effectiveThemeId: "theme-pro", status: "DRAFT", isActive: false,
+      selectedThemeId: "theme-pro", effectiveThemeId: "theme-pro", selectedFinishCode: "gradiente", effectiveFinishCode: "gradiente", status: "DRAFT", isActive: false,
       textColor: "LIGHT", iconName: "coffee", stampIconName: "star",
     }) })
   })

@@ -15,8 +15,8 @@ describe("onboarding contracts", () => {
   it("accepts and preserves first card appearance choices in the draft", () => {
     const result = onboardingDraftSchema.parse({
       draftVersion: 2,
-      card: { textColor: "LIGHT", themeId: "foil", iconName: "coffee", stampIconName: null },
+      card: { textColor: "LIGHT", finishCode: "foil", iconName: "coffee", stampIconName: null },
     })
-    expect(result.card).toEqual({ textColor: "LIGHT", themeId: "foil", iconName: "coffee", stampIconName: null })
+    expect(result.card).toEqual({ textColor: "LIGHT", finishCode: "foil", iconName: "coffee", stampIconName: null })
   })
 })

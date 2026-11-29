@@ -51,7 +51,7 @@ describe("POST /api/subscription cancel y past_due", () => {
     expect(tx.subscription.updateMany).toHaveBeenCalledWith({ where: { businessId: "biz1", status: "ACTIVE" }, data: { status } })
     expect(tx.loyaltyCard.updateMany).toHaveBeenCalledWith({
       where: { businessId: "biz1", status: { not: "ARCHIVED" } },
-      data: { isActive: false, isLite: false, status: "LOCKED_BY_PLAN", effectiveThemeId: null },
+      data: { isActive: false, isLite: false, status: "LOCKED_BY_PLAN", effectiveThemeId: null, effectiveFinishCode: null },
     })
   })
 })

@@ -20,6 +20,7 @@ export default async function ArchivedCardsPage() {
     where: { businessId: business.id, status: "ARCHIVED" },
     include: {
       _count: { select: { customers: true } },
+      effectiveFinishCode: true,
       effectiveTheme: { select: { code: true } },
     },
     orderBy: { updatedAt: "desc" },
@@ -81,6 +82,7 @@ export default async function ArchivedCardsPage() {
                   brandColor={card.brandColor}
                   textColor={card.textColor}
                   themeCode={card.effectiveTheme?.code}
+                  finishCode={card.effectiveFinishCode}
                 />
               </div>
 

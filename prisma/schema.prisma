@@ -420,6 +420,8 @@ model LoyaltyCard {
   status              CardStatus           @default(ACTIVE)
   selectedThemeId     String?
   effectiveThemeId    String?
+  selectedFinishCode  String?
+  effectiveFinishCode String?
   expiresAt           DateTime?
   description         String?
   createdAt           DateTime             @default(now())

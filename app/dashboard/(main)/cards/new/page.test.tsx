@@ -50,10 +50,14 @@ describe("CreateCardPage primary card selection", () => {
 
     fireEvent.change(screen.getByLabelText("¿Qué se lleva el cliente?"), { target: { value: "Café gratis" } })
     fireEvent.change(screen.getByLabelText("¿Cómo se llama la tarjeta?"), { target: { value: "Tarjeta nueva" } })
+    const color = screen.getByRole("textbox", { name: "Color en hexadecimal" })
+    fireEvent.change(color, { target: { value: "#315E86" } })
+    fireEvent.keyDown(color, { key: "Enter" })
+    expect(screen.getByRole("button", { name: "Cuentagotas" })).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Guardar bloqueada" }))
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard/cards"))
     const postCall = vi.mocked(fetch).mock.calls.find(([url, init]) => url === "/api/cards" && init?.method === "POST")
-    expect(JSON.parse(String(postCall?.[1]?.body))).toMatchObject({ name: "Tarjeta nueva", isPrimary: false })
+    expect(JSON.parse(String(postCall?.[1]?.body))).toMatchObject({ name: "Tarjeta nueva", isPrimary: false, brandColor: "#315e86" })
   })
 })

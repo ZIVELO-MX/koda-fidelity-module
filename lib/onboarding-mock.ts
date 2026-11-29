@@ -1,6 +1,6 @@
 import type { PrismaClient, Role, ThemePlan } from "@prisma/client"
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/api-utils"
-import { resolveTheme } from "@/lib/card-themes"
+import { resolveFinish, resolveTheme } from "@/lib/card-themes"
 import type { AccountContext } from "@/lib/fidelity-contracts"
 import { advanceSchema, onboardingDraftSchema, type AdvanceInput, type OnboardingDraftInput } from "@/lib/onboarding-contracts"
 import { config } from "@/lib/config"
@@ -127,7 +127,8 @@ export async function advanceMockOnboarding(db: PrismaClient, principal: { id: s
     if (!cardDraft.reward || !cardDraft.stampsRequired) throw new ValidationError("Completa recompensa y sellos de la tarjeta")
     const stamps = Number(cardDraft.stampsRequired)
     if (!Number.isInteger(stamps) || stamps < 1 || stamps > 100) throw new ValidationError("La tarjeta debe tener entre 1 y 100 sellos")
-    if (cardDraft.themeId !== undefined) await resolveTheme(db, String(cardDraft.themeId), "PRO")
+    resolveFinish(cardDraft.finishCode, "PRO")
+    if (typeof cardDraft.themeId === "string") await resolveTheme(db, cardDraft.themeId, "PRO")
   }
   if (input.action === "select_billing_interval" && !input.billingInterval) throw new ValidationError("Selecciona una modalidad de cobro")
   if (input.action === "open_paywall" && state.progress.step !== "PAYWALL") throw new ValidationError("Primero llega al paso de selección del plan")
