@@ -50,7 +50,6 @@ export default async function CardsPage({
       where,
       include: {
         _count: { select: { customers: { where: { isActive: true } } } },
-        effectiveFinishCode: true,
         effectiveTheme: { select: { code: true } },
       },
       orderBy: { createdAt: "desc" },

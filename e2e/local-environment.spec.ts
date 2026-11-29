@@ -7,6 +7,27 @@ test.skip(process.env.KODA_LOCAL_ENVIRONMENT !== "true", "Ejecutar con pnpm loca
 // Permite simular fallos de red con page.route, sin que el worker los intercepte.
 test.use({ serviceWorkers: "block" })
 
+test("abre el listado, el detalle, las archivadas y la edición de tarjetas", async ({ page }) => {
+  await page.goto("/login")
+  await page.getByLabel("Correo electrónico").fill("operator.local@dev.invalid")
+  await page.getByRole("button", { name: "Continuar", exact: true }).click()
+  await page.locator('input[name="password"]').fill("KodaLocal123!")
+  await page.getByRole("button", { name: "Iniciar sesión" }).click()
+  await expect(page.getByRole("heading", { name: "Panel" })).toBeVisible()
+
+  const screens = [
+    ["/dashboard/cards", "Tarjetas de Lealtad"],
+    ["/dashboard/cards/card-local-fidelity", "Café local"],
+    ["/dashboard/cards/archived", "Tarjetas Archivadas"],
+    ["/dashboard/cards/card-local-fidelity/edit", "Editar tarjeta"],
+  ]
+  for (const [path, heading] of screens) {
+    const response = await page.goto(path)
+    expect(response?.ok(), path).toBeTruthy()
+    await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible()
+  }
+})
+
 test("el cliente se inscribe y el operador sella y canjea en Supabase local", async ({ page, browser, request }) => {
   const preview = await request.get("/opengraph-image")
   expect(preview.ok()).toBeTruthy()
