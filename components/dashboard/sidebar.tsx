@@ -47,7 +47,7 @@ import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip
 import { logout } from "@/lib/actions/auth"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { MobileSettingsPanel } from "./mobile-settings-panel"
-import { useEffect, useState } from "react"
+import { useRef, useState, useSyncExternalStore } from "react"
 import type { Role } from "@prisma/client"
 import type { AccountPlan } from "@/lib/plan-change-notice"
 import { AccountPlanChangeNotice } from "./account-plan-change-notice"
@@ -102,6 +102,35 @@ const BOTTOM_NAV_HREFS = new Set([
 const SIDEBAR_GROUPS_STORAGE_KEY = "dashboard-sidebar-groups"
 
 const GRUPOS_ABIERTOS = navGroups.map((g) => g.label)
+function subscribeGroups(callback: () => void) {
+  window.addEventListener("storage", callback)
+  window.addEventListener(SIDEBAR_GROUPS_STORAGE_KEY, callback)
+  return () => {
+    window.removeEventListener("storage", callback)
+    window.removeEventListener(SIDEBAR_GROUPS_STORAGE_KEY, callback)
+  }
+}
+
+function readGroups() {
+  try {
+    return window.localStorage.getItem(SIDEBAR_GROUPS_STORAGE_KEY)
+  } catch {
+    return null
+  }
+}
+
+function visibleOpenGroups(value: string | null) {
+  if (value === null) return GRUPOS_ABIERTOS
+  try {
+    const parsed = JSON.parse(value)
+    if (!Array.isArray(parsed)) return GRUPOS_ABIERTOS
+    const current = parsed.filter((label): label is string => typeof label === "string" && GRUPOS_ABIERTOS.includes(label))
+    return current.length || parsed.length === 0 ? current : GRUPOS_ABIERTOS
+  } catch {
+    return GRUPOS_ABIERTOS
+  }
+}
+
 
 function NavLink({
   href,
@@ -184,26 +213,16 @@ export function DashboardSidebar({
   const pathname = usePathname()
   const [moreOpen, setMoreOpen] = useState(false)
   const [logoutOpen, setLogoutOpen] = useState(false)
-  const [openGroups, setOpenGroups] = useState<string[]>(() => {
-    if (typeof window === "undefined") return GRUPOS_ABIERTOS
-    try {
-      const raw = window.localStorage.getItem(SIDEBAR_GROUPS_STORAGE_KEY)
-      if (!raw) return GRUPOS_ABIERTOS
-      const parsed = JSON.parse(raw) as string[]
-      if (!Array.isArray(parsed)) return GRUPOS_ABIERTOS
-      // Una preferencia guardada con las etiquetas anteriores dejaría todos los
-      // grupos cerrados, así que se descarta. Haberlos cerrado a propósito sí
-      // se respeta.
-      const vigentes = parsed.filter((label) => GRUPOS_ABIERTOS.includes(label))
-      return vigentes.length > 0 || parsed.length === 0 ? vigentes : GRUPOS_ABIERTOS
-    } catch {
-      return GRUPOS_ABIERTOS
-    }
-  })
+  const menuTrigger = useRef<HTMLButtonElement>(null)
+  const savedGroups = useSyncExternalStore(subscribeGroups, readGroups, () => null)
+  const openGroups = visibleOpenGroups(savedGroups)
 
-  useEffect(() => {
-    window.localStorage.setItem(SIDEBAR_GROUPS_STORAGE_KEY, JSON.stringify(openGroups))
-  }, [openGroups])
+  const setOpenGroups = (value: string[]) => {
+    try {
+      window.localStorage.setItem(SIDEBAR_GROUPS_STORAGE_KEY, JSON.stringify(value))
+      window.dispatchEvent(new Event(SIDEBAR_GROUPS_STORAGE_KEY))
+    } catch { /* El almacenamiento puede no estar disponible. */ }
+  }
 
   const visibleGroups = navGroups.filter((g) => g.roles.includes(role))
   const accountPlanLabel = accountPlan === "PRO" ? "Pro" : accountPlan === "LITE" ? "Lite" : "Sin plan"
@@ -509,6 +528,7 @@ export function DashboardSidebar({
 
           {/* Menú button */}
           <button
+            ref={menuTrigger}
             onClick={() => setMoreOpen(true)}
             className="flex flex-col items-center justify-center gap-0.5 min-h-11 min-w-0 px-2 py-1 rounded-lg transition-colors"
             aria-label="Abrir menú"
@@ -534,7 +554,10 @@ export function DashboardSidebar({
           brandColor={brandColor}
           role={role}
           navGroups={moreNavGroups}
-          onClose={() => setMoreOpen(false)}
+          onClose={() => {
+            setMoreOpen(false)
+            requestAnimationFrame(() => menuTrigger.current?.focus())
+          }}
         />
       )}
     </>

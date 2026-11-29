@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { render, screen, waitFor, fireEvent, cleanup } from "@testing-library/react"
 import BrandingPage from "@/app/dashboard/(main)/branding/page"
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+
 vi.mock("@/components/dashboard/icon-picker", () => ({
   IconPicker: () => <div data-testid="icon-picker" />,
 }))

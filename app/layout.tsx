@@ -121,8 +121,8 @@ export default function RootLayout({
       <body className={`${switzer.variable} ${jetbrains.variable} ${playfair.variable} font-sans antialiased`}>
         <ThemeProvider attribute="class" defaultTheme="light" disableTransitionOnChange>
           {children}
+          <Toaster richColors closeButton position="bottom-right" />
         </ThemeProvider>
-        <Toaster richColors closeButton position="bottom-right" />
         <ServiceWorkerRegister />
         {process.env.NODE_ENV === 'production' && process.env.KODA_LOCAL_ENVIRONMENT !== 'true' && <Analytics />}
       </body>

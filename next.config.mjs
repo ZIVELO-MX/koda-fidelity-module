@@ -8,7 +8,7 @@ const nextConfig = {
     // Estas rutas pueden incluir datos de la sesión, del negocio o del titular.
     const privateEndpoints = [
       "account", "billing", "business", "cards", "customer-profile", "customer",
-      "customers", "dashboard", "join", "my-cards", "onboarding", "passes",
+      "customers", "dashboard", "join", "me", "my-cards", "onboarding", "passes",
       "stamps", "subscription", "subscription-requests", "users",
     ]
     return privateEndpoints.map(endpoint => ({

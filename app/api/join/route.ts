@@ -1,8 +1,9 @@
+import { motivoOperacion } from "@/lib/operacion-de-tarjeta"
 import { mensajeDeAlta, motivoNoDisponible } from "@/lib/alta-estados"
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { createClient } from "@/lib/supabase-server"
-import { cuerpoJson, ForbiddenError, getBusinessFromSession, handleApiError, NotFoundError, requestIdFrom, UnauthorizedError, ValidationError, withRequestId } from "@/lib/api-utils"
+import { ConflictError, cuerpoJson, ForbiddenError, getBusinessFromSession, handleApiError, NotFoundError, requestIdFrom, UnauthorizedError, ValidationError, withRequestId } from "@/lib/api-utils"
 import { isExpired } from "@/lib/card-utils"
 import { assertBusinessWritable, syncExpiredEntitlements } from "@/lib/account-lifecycle"
 import { normalizeEmail } from "@/lib/auth-security"
@@ -301,15 +302,20 @@ export async function GET(request: NextRequest) {
         where: { id },
         include: customerInclude,
       })
-      if (!customer) throw new NotFoundError("Customer not found")
+      if (!customer) throw new NotFoundError("Cliente no encontrado")
 
       const card = await prisma.loyaltyCard.findUnique({
         where: { id: customer.cardId },
         select: { businessId: true },
       })
       if (!card || card.businessId !== business.id) {
-        throw new NotFoundError("Customer not found")
+        throw new NotFoundError("Cliente no encontrado")
       }
+
+      const unavailable = customer.isActive === false
+        ? "Este cliente está dado de baja."
+        : motivoOperacion(customer.card)
+      if (unavailable) throw new ConflictError(unavailable)
 
       return withRequestId(NextResponse.json({ customer: withCurrentCycleMilestoneClaims(conMetaDelCiclo(customer)) }), requestId)
     }

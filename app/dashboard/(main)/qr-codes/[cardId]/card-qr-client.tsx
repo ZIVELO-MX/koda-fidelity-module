@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect, useRef } from "react"
 import NextImage from "next/image"
 import Link from "next/link"
+import { toast } from "sonner"
 import { QRCodeSVG } from "qrcode.react"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -262,37 +263,43 @@ export function CardQRClient({
   }, [joinUrl])
 
   const downloadPNG = useCallback(async () => {
-    let qrImg = qrImageRef.current
-    if (!qrImg || !qrImg.complete) {
-      qrImg = new Image()
-      qrImg.src = qrDataUrl
-      await new Promise<void>((resolve, reject) => {
-        qrImg!.onload = () => resolve()
-        qrImg!.onerror = reject
-      })
+    try {
+      let qrImg = qrImageRef.current
+      if (!qrImg || !qrImg.complete) {
+        qrImg = new Image()
+        await new Promise<void>((resolve, reject) => {
+          qrImg!.onload = () => resolve()
+          qrImg!.onerror = reject
+          qrImg!.src = qrDataUrl
+        })
+      }
+
+      const { width: pw, height: ph } = PDF_SIZES[pdfSize]
+      const exportScale = 2
+      const cw = Math.round(pw * exportScale)
+      const ch = Math.round(ph * exportScale)
+
+      const canvas = document.createElement("canvas")
+      canvas.width = cw
+      canvas.height = ch
+      const ctx = canvas.getContext("2d")
+      if (!ctx) throw new Error("Canvas no disponible")
+
+      drawLayout(ctx, cw, ch, qrImg)
+
+      const link = document.createElement("a")
+      link.download = `koda-${card.id}-qr.png`
+      link.href = canvas.toDataURL("image/png")
+      link.click()
+    } catch {
+      toast.error("No fue posible generar el PNG. Intenta de nuevo.")
     }
-
-    const { width: pw, height: ph } = PDF_SIZES[pdfSize]
-    const exportScale = 2
-    const cw = Math.round(pw * exportScale)
-    const ch = Math.round(ph * exportScale)
-
-    const canvas = document.createElement("canvas")
-    canvas.width = cw
-    canvas.height = ch
-    const ctx = canvas.getContext("2d")
-    if (!ctx) return
-
-    drawLayout(ctx, cw, ch, qrImg)
-
-    const link = document.createElement("a")
-    link.download = `koda-${card.id}-qr.png`
-    link.href = canvas.toDataURL("image/png")
-    link.click()
   }, [card, pdfSize, drawLayout, qrDataUrl])
 
   const generateAndOpenPDF = useCallback(async () => {
     if (!qrDataUrl) return
+    const popup = window.open("about:blank", "_blank")
+    if (popup) popup.opener = null
     setLoading(true)
     try {
       const { pdf } = await import("@react-pdf/renderer")
@@ -309,7 +316,18 @@ export function CardQRClient({
       )
       const blob = await pdf(doc).toBlob()
       const url = URL.createObjectURL(blob)
-      window.open(url, "_blank")
+      if (popup && !popup.closed) {
+        popup.location.replace(url)
+      } else {
+        const link = document.createElement("a")
+        link.href = url
+        link.download = `koda-${card.id}-qr.pdf`
+        link.click()
+      }
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    } catch {
+      popup?.close()
+      toast.error("No fue posible generar el PDF. Intenta de nuevo.")
     } finally {
       setLoading(false)
     }
@@ -332,8 +350,10 @@ export function CardQRClient({
     const blob = new Blob([svgData], { type: "image/svg+xml;charset=utf-8" })
     const link = document.createElement("a")
     link.download = `koda-${card.id}-qr-code.svg`
-    link.href = URL.createObjectURL(blob)
+    const url = URL.createObjectURL(blob)
+    link.href = url
     link.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
   }, [card.id])
 
   const handleCTAPreset = useCallback(

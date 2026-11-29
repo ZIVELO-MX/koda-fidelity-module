@@ -30,13 +30,13 @@ describe("Idempotency-Key repetida", () => {
 
 // El escáner muestra el mensaje del motor tal cual, y salía en inglés.
 describe("mensajes que ve quien sella", () => {
-  function dbConCliente(balance: number, stampsRequired: number, expiresAt: Date | null = null) {
+  function dbConCliente(balance: number, stampsRequired: number, expiresAt: Date | null = null, { card = {}, isActive = true } = {}) {
     const configuration = { id: "conf1", version: 1, stampsRequired, reward: "Café", milestones: [] }
     const tx = {
       loyaltyOperation: { findUnique: vi.fn().mockResolvedValue(null) },
       customer: { findUnique: vi.fn().mockResolvedValue({
-        id: "cust1", name: "Ana", isActive: true, stamps: balance,
-        card: { id: "card1", businessId: "biz1", status: "ACTIVE", expiresAt, stampsRequired, reward: "Café", milestoneRewards: [] },
+        id: "cust1", name: "Ana", isActive, stamps: balance,
+        card: { id: "card1", businessId: "biz1", status: "ACTIVE", isActive: true, expiresAt, stampsRequired, reward: "Café", milestoneRewards: [], ...card },
         currentCycle: { id: "cycle1", balance, configuration },
       }) },
     }
@@ -53,5 +53,19 @@ describe("mensajes que ve quien sella", () => {
 
   it("avisa que la tarjeta venció", async () => {
     await expect(executeLoyaltyOperation(dbConCliente(1, 10, new Date("2020-01-01T00:00:00Z")), entrada)).rejects.toThrow("Esta tarjeta ya venció.")
+  })
+
+  // AUD-01: si el estado cambia después de la búsqueda, el motor rechaza con un
+  // motivo que el escáner puede mostrar.
+  it.each([
+    ["archivada", { status: "ARCHIVED", isActive: false }],
+    ["bloqueada por plan", { status: "LOCKED_BY_PLAN", isActive: false }],
+    ["desactivada con estado activo", { isActive: false }],
+  ])("rechaza en español una tarjeta %s", async (_, card) => {
+    await expect(executeLoyaltyOperation(dbConCliente(1, 10, null, { card }), entrada)).rejects.toThrow("Esta tarjeta no está disponible para sellar o canjear.")
+  })
+
+  it("rechaza en español a un cliente dado de baja", async () => {
+    await expect(executeLoyaltyOperation(dbConCliente(1, 10, null, { isActive: false }), entrada)).rejects.toThrow("Este cliente está dado de baja.")
   })
 })

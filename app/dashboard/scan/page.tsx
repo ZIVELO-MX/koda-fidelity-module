@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, Suspense, useCallback } from "react"
+import { useState, useEffect, Suspense, useCallback, useRef } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
@@ -23,7 +23,8 @@ import {
 import { daysUntilExpiry } from "@/lib/card-utils"
 import { getCardIcon } from "@/lib/card-icons"
 import { clienteEscaneado, parseClientesResponse, type ClienteBuscado } from "@/lib/clientes-buscados"
-import { ejecutarSellado } from "@/lib/sellado"
+import { derivarMarca } from "@/lib/color-marca"
+import { ejecutarSellado, SelladoRechazado } from "@/lib/sellado"
 
 type SearchCustomer = ClienteBuscado
 
@@ -57,8 +58,13 @@ function ScanPageInner() {
   const [useCamera, setUseCamera] = useState(true)
   const [cameraError, setCameraError] = useState<string | null>(null)
 
+  const requestInFlight = useRef<AbortController | null>(null)
+
   const buscar = useCallback(
     async (pagina: number, acumular: boolean) => {
+      requestInFlight.current?.abort()
+      const request = new AbortController()
+      requestInFlight.current = request
       setSearching(true)
       setSearchError(null)
       try {
@@ -67,13 +73,15 @@ function ScanPageInner() {
 
         let res: Response
         try {
-          res = await fetch(`/api/customers?${params}`)
+          res = await fetch(`/api/customers?${params}`, { signal: request.signal })
         } catch {
+          if (request.signal.aborted) return
           setSearchError({ mensaje: "No hay conexión con el servidor.", reintentable: true })
           return
         }
 
         const cuerpo = await res.json().catch(() => null)
+        if (request.signal.aborted) return
 
         if (!res.ok) {
           const sobre = (cuerpo ?? {}) as { error?: string; action?: string; requestId?: string; retryable?: boolean }
@@ -83,7 +91,9 @@ function ScanPageInner() {
                 ? "Tu sesión expiró."
                 : res.status === 403
                   ? "Tu cuenta no tiene permiso para ver los clientes."
-                  : sobre.error || "El servidor no pudo completar la búsqueda.",
+                  : res.status >= 500
+                    ? "El servidor no pudo completar la búsqueda."
+                    : sobre.error || "No pudimos buscar clientes.",
             accion:
               res.status === 401
                 ? "Vuelve a entrar y repite la búsqueda."
@@ -109,7 +119,7 @@ function ScanPageInner() {
           reintentable: false,
         })
       } finally {
-        setSearching(false)
+        if (!request.signal.aborted) setSearching(false)
       }
     },
     [searchQuery, cardIdFilter],
@@ -119,6 +129,7 @@ function ScanPageInner() {
     if (!searchQuery.trim()) {
       queueMicrotask(() => {
         setSearchResults([])
+        setSearching(false)
         setSearchError(null)
         setSearchTotal(0)
       })
@@ -129,17 +140,27 @@ function ScanPageInner() {
       void buscar(1, false)
     }, 300)
 
-    return () => clearTimeout(timer)
+    return () => {
+      clearTimeout(timer)
+      requestInFlight.current?.abort()
+    }
   }, [searchQuery, cardIdFilter, buscar])
 
   const handleScanResult = async (customerId: string) => {
     setScanState("scanning")
     setCameraError(null)
+    setActionError(null)
     setUseCamera(false)
 
     try {
       const res = await fetch(`/api/join?id=${encodeURIComponent(customerId)}`)
-      if (!res.ok) throw new Error("Cliente no encontrado")
+      if (!res.ok) {
+        const details = await res.json().catch(() => null)
+        if (res.status === 409 && typeof details?.error === "string") throw new Error(details.error)
+        if (res.status === 401) throw new Error("Tu sesión expiró. Vuelve a iniciar sesión.")
+        if (res.status === 404) throw new Error("Este QR no corresponde a un cliente de tu negocio.")
+        throw new Error("No pudimos consultar el QR. Intenta de nuevo o busca por nombre.")
+      }
       const data = await res.json()
       setSelectedCustomer(clienteEscaneado(data.customer))
       setScanState("found")
@@ -152,7 +173,7 @@ function ScanPageInner() {
   // La acción se pide, no se adivina: la pantalla ofrece sellar y canjear, y
   // quien sella elige. El tipo viaja explícito al servidor.
   const ejecutar = async (type: "stamp" | "redeem") => {
-    if (!selectedCustomer) return
+    if (!selectedCustomer || selectedCustomer.operationUnavailable) return
     setActionLoading(true)
     setActionError(null)
 
@@ -168,7 +189,19 @@ function ScanPageInner() {
         setScanState("stamped")
       }
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Error al procesar")
+      if (err instanceof SelladoRechazado) {
+        if (err.status === 401 || err.status === 403) {
+          setActionError(err.status === 401
+            ? "Tu sesión expiró. Vuelve a iniciar sesión."
+            : "Tu cuenta no tiene permiso para realizar esta operación.")
+          return
+        }
+        if (err.status === 404 || err.status === 423 || (err.status === 400 && err.message === "Esta tarjeta ya venció.")) {
+          setSelectedCustomer({ ...selectedCustomer, operationUnavailable: err.message })
+          return
+        }
+      }
+      setActionError(err instanceof Error ? err.message : "No fue posible procesar la operación.")
     } finally {
       setActionLoading(false)
     }
@@ -186,9 +219,12 @@ function ScanPageInner() {
   }
 
   const selectCustomer = (customer: SearchCustomer) => {
+    setActionError(null)
     setSelectedCustomer(customer)
     setScanState("found")
   }
+
+  const marca = selectedCustomer ? derivarMarca(selectedCustomer.cardBrandColor) : null
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -234,6 +270,7 @@ function ScanPageInner() {
 
                 {/* No poder abrir la cámara no es un error de quien sella: es un
                     estado con salida, y la salida es buscar por nombre. */}
+                {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
                 {cameraError && (
                   <div
                     role="status"
@@ -306,6 +343,9 @@ function ScanPageInner() {
                             <div>
                               <p className="font-medium text-foreground">{customer.name}</p>
                               <p className="text-xs text-muted-foreground">{customer.cardName}</p>
+                              {customer.operationUnavailable && (
+                                <p className="text-xs text-destructive">{customer.operationUnavailable}</p>
+                              )}
                             </div>
                           </div>
                           <div className="text-right">
@@ -420,17 +460,20 @@ function ScanPageInner() {
                   </div>
                 </div>
 
-                {selectedCustomer.stamps >= selectedCustomer.maxStamps ? (
-                  <div className="bg-green-50 border border-green-200 rounded-xl p-4 flex items-center gap-3">
-                    <Gift className="h-6 w-6 text-green-600" />
+                {selectedCustomer.operationUnavailable ? (
+                  <p role="status" className="text-sm text-destructive">{selectedCustomer.operationUnavailable}</p>
+                ) : selectedCustomer.stamps >= selectedCustomer.maxStamps ? (
+                  <div className="bg-green-50 border border-green-200 rounded-xl p-4 flex items-center gap-3 dark:bg-green-950/30 dark:border-green-800">
+                    <Gift className="h-6 w-6 text-green-600 dark:text-green-400" />
                     <div>
-                      <p className="font-medium text-green-800">¡Recompensa Lista!</p>
-                      <p className="text-sm text-green-600">El cliente puede canjear su recompensa</p>
+                      <p className="font-medium text-green-800 dark:text-green-300">¡Recompensa Lista!</p>
+                      {/* green-600 sobre green-50 daba 3.15:1; green-700 da 4.79:1. */}
+                      <p className="text-sm text-green-700 dark:text-green-400">El cliente puede canjear su recompensa</p>
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-xl p-4 flex items-center gap-3" style={{ backgroundColor: `${selectedCustomer.cardBrandColor}1a` }}>
-                    <Stamp className="h-6 w-6" style={{ color: selectedCustomer.cardBrandColor }} />
+                  <div className="rounded-xl p-4 flex items-center gap-3" style={{ backgroundColor: marca?.soft }}>
+                    <Stamp className="h-6 w-6" style={{ color: marca?.ink }} />
                     <div>
                       <p className="font-medium text-foreground">
                         {selectedCustomer.maxStamps - selectedCustomer.stamps} más para la meta
@@ -453,11 +496,11 @@ function ScanPageInner() {
                   <div className="space-y-3">
                     <Button
                       onClick={() => ejecutar("stamp")}
-                      disabled={actionLoading || completa}
+                      disabled={actionLoading || completa || Boolean(selectedCustomer.operationUnavailable)}
                       size="lg"
                       variant={completa ? "outline" : "default"}
                       className="w-full h-16 text-lg"
-                      style={completa ? undefined : { backgroundColor: selectedCustomer.cardBrandColor, color: "#FFFFFF" }}
+                      style={completa ? undefined : { backgroundColor: marca?.base, color: marca?.texto }}
                     >
                       {actionLoading ? (
                         <Loader2 className="h-6 w-6 mr-3 animate-spin" />
@@ -475,11 +518,11 @@ function ScanPageInner() {
 
                     <Button
                       onClick={() => ejecutar("redeem")}
-                      disabled={actionLoading || !completa}
+                      disabled={actionLoading || !completa || Boolean(selectedCustomer.operationUnavailable)}
                       size="lg"
                       variant={completa ? "default" : "outline"}
                       className="w-full h-12 text-base"
-                      style={completa ? { backgroundColor: "#16a34a", color: "#FFFFFF" } : undefined}
+                      style={completa ? { backgroundColor: "#15803d", color: "#FFFFFF" } : undefined}
                     >
                       <Gift className="h-5 w-5 mr-3" />
                       Canjear Recompensa
@@ -502,13 +545,13 @@ function ScanPageInner() {
                 className="w-24 h-24 rounded-full flex items-center justify-center mx-auto"
                 style={scanState === "redeemed"
                   ? { backgroundColor: "#dcfce7" }
-                  : { backgroundColor: `${selectedCustomer.cardBrandColor}1a` }
+                  : { backgroundColor: marca?.soft }
                 }
               >
                 {scanState === "redeemed" ? (
                   <Gift className="h-12 w-12 text-green-600" />
                 ) : (
-                  <Check className="h-12 w-12" style={{ color: selectedCustomer.cardBrandColor }} />
+                  <Check className="h-12 w-12" style={{ color: marca?.ink }} />
                 )}
               </div>
 

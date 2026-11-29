@@ -1,5 +1,6 @@
 "use client"
 
+import { useRouter } from "next/navigation"
 import { useState, useEffect, useRef } from "react"
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
@@ -15,6 +16,7 @@ const colorPresets = [
 ]
 
 export default function BrandingPage() {
+  const router = useRouter()
   const [brandColor, setBrandColor] = useState("#f97316")
   const [businessName, setBusinessName] = useState("")
   const [logoUrl, setLogoUrl] = useState("")
@@ -95,6 +97,7 @@ export default function BrandingPage() {
         }),
       })
       if (res.ok) {
+        router.refresh()
         const { business } = await res.json()
         setSavedLogoUrl(business.logoUrl ?? "")
         setLogoUrl(current => current === logoUrl ? (business.logoUrl ?? "") : current)
