@@ -293,3 +293,58 @@ describe("GET /api/join con la meta del ciclo en curso", () => {
     expect((await res.json()).customers[0]).toMatchObject({ stamps: 9, card: { stampsRequired: 10, reward: "Pan" } })
   })
 })
+
+// AUD-01: la consulta por QR del escáner no ofrece una membresía que el motor
+// rechazaría, y explica el motivo en español.
+describe("GET /api/join?id= desde el escáner", () => {
+  const operador = { id: "u1", email: "op@b.com", name: "Op", role: "sellador", passwordSetupRequired: false, business: { id: "business1" } }
+
+  function miembro(card: Record<string, unknown> = {}, isActive = true, businessId = "business1") {
+    mockPrisma.user.findUnique.mockResolvedValue(operador)
+    mockPrisma.customer.findUnique.mockResolvedValue({
+      id: "c1", cardId: "card1", isActive, stamps: 2, milestoneClaims: [], stampsLog: [],
+      card: { stampsRequired: 8, reward: "Café", isActive: true, status: "ACTIVE", expiresAt: null, milestoneRewards: [], ...card },
+    })
+    mockPrisma.loyaltyCard.findUnique.mockResolvedValue({ businessId })
+  }
+  const consultar = () => GET({ url: "http://x/api/join?id=c1" } as never)
+
+  it.each([
+    ["archivada", { status: "ARCHIVED", isActive: false }, "Esta tarjeta no está disponible para sellar o canjear."],
+    ["bloqueada por plan", { status: "LOCKED_BY_PLAN", isActive: false }, "Esta tarjeta no está disponible para sellar o canjear."],
+    ["vencida", { expiresAt: new Date("2020-01-01T00:00:00Z") }, "Esta tarjeta ya venció."],
+  ])("rechaza el miembro activo de una tarjeta %s", async (_, card, mensaje) => {
+    miembro(card)
+    const res = await consultar()
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toBe(mensaje)
+  })
+
+  it("rechaza a un cliente dado de baja", async () => {
+    miembro({}, false)
+    const res = await consultar()
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toBe("Este cliente está dado de baja.")
+  })
+
+  it("entrega al miembro activo de una tarjeta disponible", async () => {
+    miembro({ expiresAt: new Date(Date.now() + 86_400_000) })
+    const res = await consultar()
+    expect(res.status).toBe(200)
+    expect((await res.json()).customer).toMatchObject({ id: "c1" })
+  })
+
+  it("no revela el estado de un cliente de otro negocio", async () => {
+    miembro({ status: "ARCHIVED", isActive: false }, true, "otro")
+    const res = await consultar()
+    expect(res.status).toBe(404)
+    expect((await res.json()).error).toBe("Cliente no encontrado")
+  })
+
+  it("explica en español que la cuenta ya no tiene acceso al negocio", async () => {
+    mockPrisma.user.findUnique.mockResolvedValue(null)
+    const res = await consultar()
+    expect(res.status).toBe(404)
+    expect((await res.json()).error).toBe("Tu cuenta no tiene acceso al panel de un negocio.")
+  })
+})

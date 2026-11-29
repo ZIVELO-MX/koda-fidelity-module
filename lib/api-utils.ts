@@ -139,7 +139,8 @@ export async function getBusinessFromSession(): Promise<SessionBusiness> {
   })
 
   if (!userRecord || !userRecord.business || !userRecord.business.id) {
-    throw new NotFoundError("User not found")
+    // Lo ve en el escáner y en Equipo quien fue retirado con la sesión abierta.
+    throw new NotFoundError("Tu cuenta no tiene acceso al panel de un negocio.")
   }
 
   return {
