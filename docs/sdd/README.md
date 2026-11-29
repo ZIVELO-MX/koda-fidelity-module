@@ -66,3 +66,4 @@ para desarrollo local. Pendientes de especificar; no representan alcance aprobad
 - [Auditoría de interfaz de Raúl](./1.3.0-auditoria.md).
 - [Alta y confirmación de correo](./1.3.0-alta-y-correo.md).
 - [Revisión de las ramas conservadas](./1.3.0-ramas-conservadas.md).
+- [Métricas para el negocio](./1.3.0-metricas-del-negocio.md): propuesta de indicadores.
