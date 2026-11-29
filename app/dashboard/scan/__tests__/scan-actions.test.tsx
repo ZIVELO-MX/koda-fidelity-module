@@ -78,6 +78,13 @@ describe("Escáner, una sola acción primaria", () => {
     expect(screen.getByText(/la tarjeta está llena/i)).toBeVisible()
   })
 
+  // CAM-05: el aviso de recompensa lista se lee en claro (4.5:1) y en oscuro.
+  it("el aviso de recompensa lista conserva contraste en ambos temas", async () => {
+    await seleccionar(10)
+    expect(screen.getByText("El cliente puede canjear su recompensa")).toHaveClass("text-green-700", "dark:text-green-400")
+    expect(screen.getByText("¡Recompensa Lista!")).toHaveClass("dark:text-green-300")
+  })
+
   it("impide sellar o canjear una tarjeta no disponible encontrada por nombre", async () => {
     await seleccionar(3, { operationUnavailable: "Esta tarjeta ya venció." })
     expect(screen.getByText("Esta tarjeta ya venció.")).toBeVisible()

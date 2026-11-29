@@ -463,11 +463,12 @@ function ScanPageInner() {
                 {selectedCustomer.operationUnavailable ? (
                   <p role="status" className="text-sm text-destructive">{selectedCustomer.operationUnavailable}</p>
                 ) : selectedCustomer.stamps >= selectedCustomer.maxStamps ? (
-                  <div className="bg-green-50 border border-green-200 rounded-xl p-4 flex items-center gap-3">
-                    <Gift className="h-6 w-6 text-green-600" />
+                  <div className="bg-green-50 border border-green-200 rounded-xl p-4 flex items-center gap-3 dark:bg-green-950/30 dark:border-green-800">
+                    <Gift className="h-6 w-6 text-green-600 dark:text-green-400" />
                     <div>
-                      <p className="font-medium text-green-800">¡Recompensa Lista!</p>
-                      <p className="text-sm text-green-600">El cliente puede canjear su recompensa</p>
+                      <p className="font-medium text-green-800 dark:text-green-300">¡Recompensa Lista!</p>
+                      {/* green-600 sobre green-50 daba 3.15:1; green-700 da 4.79:1. */}
+                      <p className="text-sm text-green-700 dark:text-green-400">El cliente puede canjear su recompensa</p>
                     </div>
                   </div>
                 ) : (
