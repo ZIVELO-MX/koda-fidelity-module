@@ -64,6 +64,7 @@ export default async function EditCardPage({
       initialIcon={card.iconName}
       initialStampIcon={card.stampIconName}
       initialThemeId={card.selectedThemeId}
+      initialFinishCode={card.selectedFinishCode}
       initialTextColor={card.textColor}
       initialDescription={card.description}
       initialExpiresAt={card.expiresAt ? expiryInputValue(card.expiresAt) : null}

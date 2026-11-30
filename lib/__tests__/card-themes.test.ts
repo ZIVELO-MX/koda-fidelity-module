@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { listActiveThemes, resolveTheme } from "../card-themes"
+import { listActiveThemes, resolveFinish, resolveTheme } from "../card-themes"
 
 function dbWith(theme: unknown) {
   return { loyaltyTheme: { findFirst: vi.fn().mockResolvedValue(theme) } } as never
@@ -24,9 +24,27 @@ describe("card theme contract", () => {
     await expect(resolveTheme(dbWith({ id: "theme-cafe", code: "cafeteria", plan: "LITE", isActive: true }), "cafeteria", "LITE")).resolves.toEqual({ selectedThemeId: "theme-cafe", effectiveThemeId: "theme-cafe", themeLocked: false })
   })
 
+  it("allows a Lite card to repeat its own icon", async () => {
+    const theme = { id: "theme-icono-tarjeta", code: "icono-tarjeta", plan: "LITE", isActive: true }
+    await expect(resolveTheme(dbWith(theme), theme.code, "LITE")).resolves.toMatchObject({
+      selectedThemeId: theme.id, effectiveThemeId: theme.id, themeLocked: false,
+    })
+  })
+
   it("keeps a Pro selection while falling back to the business color for Lite", async () => {
     const findFirst = vi.fn().mockResolvedValue({ id: "theme-pro", code: "pro", plan: "PRO", isActive: true })
     await expect(resolveTheme({ loyaltyTheme: { findFirst } } as never, "pro", "LITE")).rejects.toThrow("no puede guardarse con el plan Lite")
     expect(findFirst).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("card finish", () => {
+  it("resolves the finish independently, with standard available for Lite", () => {
+    expect(resolveFinish("gradiente", "PRO")).toEqual({
+      selectedFinishCode: "gradiente", effectiveFinishCode: "gradiente",
+    })
+    expect(resolveFinish(null, "LITE")).toEqual({ selectedFinishCode: null, effectiveFinishCode: null })
+    expect(() => resolveFinish("gradiente", "LITE")).toThrow(/plan Lite/)
+    expect(() => resolveFinish("sushi", "PRO")).toThrow(/inválido/)
   })
 })

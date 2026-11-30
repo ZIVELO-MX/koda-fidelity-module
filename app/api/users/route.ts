@@ -20,7 +20,7 @@ import { createAdminClient } from "@/lib/supabase-admin"
 import { createInvitationToken, enforceRateLimit, normalizeEmail } from "@/lib/auth-security"
 import { sendSecureInviteEmail } from "@/lib/invite-email"
 
-export async function GET(request?: NextRequest) {
+export async function GET(request: NextRequest) {
   const requestId = requestIdFrom(request)
   try {
     const { business, user } = await getBusinessFromSession()

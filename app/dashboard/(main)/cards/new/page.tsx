@@ -17,23 +17,17 @@ import { toast } from "sonner"
 import { getRarityColor, getRarityLabel, getRarityDescription, getRarityRange } from "@/lib/card-utils"
 import { sorpresasQueViajan, validarBorrador, type Sorpresa } from "@/lib/tarjeta-borrador"
 import { ExpirationPicker } from "@/components/dashboard/expiration-picker"
-import { nombreDeTema } from "@/lib/temas-de-tarjeta"
+import { CardIconFields } from "@/components/card-icon-fields"
+import { CardBrandColorPicker } from "@/components/card-brand-color-picker"
+import { CardThemePicker } from "@/components/card-theme-picker"
+import { CardStampGoalPicker } from "@/components/card-stamp-goal-picker"
 import { AvisoDeColorDeTexto } from "@/components/aviso-de-color-de-texto"
 import { TemaProRequiereProAlert } from "@/components/dashboard/tema-pro-requiere-pro-alert"
 import { PrimaryCardCheckbox } from "@/components/dashboard/primary-card-checkbox"
 
 type TemaDisponible = { id: string; code: string; plan: "LITE" | "PRO" }
 
-const colorPresets = [
-  { name: "Naranja", value: "#f97316" },
-  { name: "Azul", value: "#3b82f6" },
-  { name: "Verde", value: "#10b981" },
-  { name: "Púrpura", value: "#8b5cf6" },
-  { name: "Rosa", value: "#ec4899" },
-  { name: "Ámbar", value: "#f59e0b" },
-]
 
-const SELLOS_SUGERIDOS = [5, 8, 10, 12, 15]
 
 export default function CreateCardPage() {
   const router = useRouter()
@@ -51,6 +45,7 @@ export default function CreateCardPage() {
   const [stampIconName, setStampIconName] = useState<string | null>(null)
   const [textColor, setTextColor] = useState<"AUTO" | "DARK" | "LIGHT">("LIGHT")
   const [themeId, setThemeId] = useState("")
+  const [finishCode, setFinishCode] = useState("")
   const [themes, setThemes] = useState<TemaDisponible[]>([])
   const [accountPlan, setAccountPlan] = useState<"LITE" | "PRO">("LITE")
   const [isPrimary, setIsPrimary] = useState(true)
@@ -112,7 +107,7 @@ export default function CreateCardPage() {
 
   const handleCreate = async () => {
     const chosenTheme = themes.find((theme) => theme.id === themeId)
-    if (chosenTheme?.plan === "PRO" && accountPlan !== "PRO") {
+    if (accountPlan !== "PRO" && (chosenTheme?.plan === "PRO" || finishCode)) {
       setProThemeBlocked(true)
       return
     }
@@ -143,6 +138,7 @@ export default function CreateCardPage() {
           stampIconName,
           textColor,
           themeId: themeId || undefined,
+          finishCode: finishCode || undefined,
           isPrimary,
           description: description || undefined,
           expiresAt: expirationDate || undefined,
@@ -196,9 +192,10 @@ export default function CreateCardPage() {
   // donde se decide, y el aviso de debajo dice que con Lite se guarda y se
   // activa al pasar a Pro. La tarjeta publicada usa el tema efectivo.
   const themeCode = temaElegido?.code ?? null
+  const warnsOfPro = accountPlan === "LITE" && (temaElegido?.plan === "PRO" || finishCode)
 
   return (
-    <div className="min-h-[calc(100vh-100px)]">
+    <div className="min-h-[calc(100vh-100px)] rounded-2xl bg-muted/40 p-3 sm:p-6">
       <div className="mb-8">
         <Link
           href="/dashboard/cards"
@@ -217,7 +214,7 @@ export default function CreateCardPage() {
         <div className="space-y-6">
           <div className="space-y-5 rounded-2xl border border-border bg-card p-6">
             <div className="space-y-2">
-              <Label htmlFor="recompensa">¿Qué se lleva el cliente?</Label>
+              <Label htmlFor="recompensa">Recompensa</Label>
               <Input
                 id="recompensa"
                 name="reward"
@@ -234,27 +231,7 @@ export default function CreateCardPage() {
               )}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="sellosRequeridos">¿Cuántos sellos hacen falta?</Label>
-              <div className="grid grid-cols-5 gap-2 sm:flex sm:items-center sm:gap-3">
-                {SELLOS_SUGERIDOS.map((num, i) => (
-                  <button
-                    key={num}
-                    id={i === 0 ? "sellosRequeridos" : undefined}
-                    type="button"
-                    aria-pressed={maxStamps === num}
-                    onClick={() => setMaxStamps(num)}
-                    className={`min-h-11 rounded-xl font-semibold transition-[background-color,color,box-shadow] focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:w-12 ${
-                      maxStamps === num
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted text-foreground hover:bg-muted/80"
-                    }`}
-                  >
-                    {num}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <CardStampGoalPicker value={maxStamps} onChange={setMaxStamps} />
 
             <div className="space-y-2">
               <Label htmlFor="nombre">¿Cómo se llama la tarjeta?</Label>
@@ -290,6 +267,32 @@ export default function CreateCardPage() {
             disabled={accountPlan === "LITE" && primaryCardId === null}
           />
 
+          <section className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-6">
+            <CardBrandColorPicker value={brandColor} onChange={(value) => {
+              setBrandColor(value)
+              setMarcaHeredada(false)
+            }} />
+
+            <div className="space-y-2">
+              <Label>Color del texto</Label>
+              <TextColorPicker value={textColor} onChange={setTextColor} brandColor={brandColor} themeCode={finishCode || themeCode} />
+              <AvisoDeColorDeTexto brandColor={brandColor} themeCode={finishCode || themeCode} textColor={textColor} />
+            </div>
+
+            <CardIconFields
+              iconName={iconName}
+              stampIconName={stampIconName}
+              onIconChange={(value) => { setIconName(value); setMarcaHeredada(false) }}
+              onStampIconChange={(value) => { setStampIconName(value); setMarcaHeredada(false) }}
+              businessLogoUrl={businessLogo}
+            />
+
+            <CardThemePicker themes={themes} value={themeId} finishCode={finishCode}
+              onFinishChange={(value) => { setFinishCode(value); setProThemeBlocked(false) }} brandColor={brandColor}
+              iconName={iconName} textColor={textColor} onChange={(value) => { setThemeId(value); setProThemeBlocked(false) }} />
+            {(proThemeBlocked || warnsOfPro) && <TemaProRequiereProAlert />}
+          </section>
+
           {/* Todo lo que ya tiene un valor que sirve vive aquí, y el resumen dice
               cuál se está aplicando sin obligar a abrirlo. */}
           <details className="group rounded-2xl border border-border bg-card">
@@ -317,100 +320,6 @@ export default function CreateCardPage() {
               <div className="space-y-2">
                 <Label>Vencimiento</Label>
                 <ExpirationPicker value={expirationDate} onChange={setExpirationDate} />
-              </div>
-
-              <div className="space-y-3">
-                <Label>Color de marca</Label>
-                <div className="grid grid-cols-6 gap-3">
-                  {colorPresets.map((color) => (
-                    <Tooltip key={color.value}>
-                      <TooltipTrigger asChild>
-                        <button
-                          type="button"
-                          onClick={() => { setBrandColor(color.value); setMarcaHeredada(false) }}
-                          aria-label={color.name}
-                          aria-pressed={brandColor === color.value}
-                          className={`aspect-square w-full rounded-xl transition-transform focus-visible:ring-[3px] focus-visible:ring-ring/50 ${
-                            brandColor === color.value
-                              ? "ring-2 ring-offset-2 ring-foreground scale-110"
-                              : "hover:scale-105"
-                          }`}
-                          style={{ backgroundColor: color.value }}
-                        />
-                      </TooltipTrigger>
-                      <TooltipContent side="top">{color.name}</TooltipContent>
-                    </Tooltip>
-                  ))}
-                </div>
-                <div className="mt-4 grid gap-3 sm:flex sm:items-center">
-                  <Label htmlFor="customColor" className="text-sm text-muted-foreground">
-                    Personalizado:
-                  </Label>
-                  <input
-                    type="color"
-                    id="customColor"
-                    name="customColor"
-                    value={brandColor}
-                    onChange={(e) => { setBrandColor(e.target.value); setMarcaHeredada(false) }}
-                    className="h-10 w-10 cursor-pointer rounded-lg border-0"
-                  />
-                  <Input
-                    name="brandColor"
-                    aria-label="Color de marca en hexadecimal"
-                    value={brandColor}
-                    onChange={(e) => { setBrandColor(e.target.value); setMarcaHeredada(false) }}
-                    className="w-28 font-mono text-sm"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <Label>Ícono de la tarjeta</Label>
-                {/* El logo es una opción del selector, no un campo aparte, y la
-                    etiqueta nunca lo decía: había que abrirlo para descubrirlo. */}
-                <p className="text-xs text-muted-foreground">
-                  {businessLogo
-                    ? "Ábrelo para elegir el logo de tu negocio o un ícono."
-                    : "Sube el logo en Marca para poder usarlo aquí."}
-                </p>
-                <IconPicker value={iconName} onChange={(v) => { setIconName(v); setMarcaHeredada(false) }} businessLogoUrl={businessLogo} />
-              </div>
-
-              <div className="space-y-3">
-                <Label>Ícono del sello</Label>
-                <p className="text-xs text-muted-foreground">
-                  Si no eliges uno, se usa un sello.
-                </p>
-                <IconPicker value={stampIconName} onChange={(v) => { setStampIconName(v); setMarcaHeredada(false) }} businessLogoUrl={businessLogo} />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="themeId">Tema de la tarjeta</Label>
-                <select
-                  id="themeId"
-                  value={themeId}
-                  onChange={(e) => { setThemeId(e.target.value); setProThemeBlocked(false) }}
-                  className="min-h-11 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                >
-                  <option value="">Color de marca</option>
-                  {themes.map((theme) => (
-                    <option key={theme.id} value={theme.id}>
-                      {nombreDeTema(theme.code)}{theme.plan === "PRO" ? " · Pro" : ""}
-                    </option>
-                  ))}
-                </select>
-                {proThemeBlocked && <TemaProRequiereProAlert />}
-              </div>
-
-              <div className="space-y-2">
-                <Label>Color del texto</Label>
-                <TextColorPicker
-                  value={textColor}
-                  onChange={setTextColor}
-                  brandColor={brandColor}
-                  themeCode={themeCode}
-                />
-                <AvisoDeColorDeTexto brandColor={brandColor} themeCode={themeCode} textColor={textColor} />
               </div>
 
               {/* Lista de las sorpresas configuradas. Antes había una fila por
@@ -572,6 +481,7 @@ export default function CreateCardPage() {
               brandColor={brandColor}
               textColor={textColor}
               themeCode={themeCode}
+              finishCode={finishCode || null}
             />
 
             <Button

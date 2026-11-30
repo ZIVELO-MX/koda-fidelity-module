@@ -1,3 +1,4 @@
+import { NextRequest } from "next/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const { getBusinessFromSession, requireWritableBusinessPrincipal, prisma, inviteUserByEmail } = vi.hoisted(() => ({
@@ -40,7 +41,7 @@ describe("GET /api/users authorization", () => {
   it("returns 401 when there is no authenticated session", async () => {
     getBusinessFromSession.mockRejectedValue(new UnauthorizedError())
 
-    const response = await GET()
+    const response = await GET(new NextRequest("http://localhost/api/users"))
 
     expect(response.status).toBe(401)
     expect(prisma.user.findMany).not.toHaveBeenCalled()
@@ -49,7 +50,7 @@ describe("GET /api/users authorization", () => {
   it("allows an admin to list users and invitations", async () => {
     getBusinessFromSession.mockResolvedValue({ business, user: { id: "user-admin", role: "admin" } })
 
-    const response = await GET()
+    const response = await GET(new NextRequest("http://localhost/api/users"))
 
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({
@@ -62,7 +63,7 @@ describe("GET /api/users authorization", () => {
   it("returns 403 when a sellador tries to list users", async () => {
     getBusinessFromSession.mockResolvedValue({ business, user: { id: "user-sellador", role: "sellador" } })
 
-    const response = await GET()
+    const response = await GET(new NextRequest("http://localhost/api/users"))
     const body = await response.json()
 
     expect(response.status).toBe(403)

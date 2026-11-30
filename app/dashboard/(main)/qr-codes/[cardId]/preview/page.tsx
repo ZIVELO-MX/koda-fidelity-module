@@ -43,6 +43,7 @@ export default async function QRJoinPreviewPage({
     iconName: card.iconName,
     stampIconName: card.stampIconName,
     themeCode: card.effectiveTheme?.code,
+    finishCode: card.effectiveFinishCode,
     expiresAt: card.expiresAt?.toISOString() ?? null,
     businessName: card.business.name,
     businessBrandColor: card.business.brandColor,

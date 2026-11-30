@@ -240,12 +240,11 @@ integration("account lifecycle PostgreSQL integration", () => {
   })
 
   it("keeps a Pro theme selected while clearing the effective theme on Lite", async () => {
-    const liteTheme = await prisma.loyaltyTheme.findFirstOrThrow({ where: { plan: "LITE", isActive: true }, orderBy: { code: "asc" } })
     const proTheme = await prisma.loyaltyTheme.findFirstOrThrow({ where: { plan: "PRO", isActive: true }, orderBy: { code: "asc" } })
     const cards = await prisma.loyaltyCard.createManyAndReturn({ data: [
-      { businessId, name: "Existing Lite card", reward: "R0", selectedThemeId: liteTheme.id, effectiveThemeId: liteTheme.id, isLite: true },
-      { businessId, name: "Themed one", reward: "R1", selectedThemeId: proTheme.id, effectiveThemeId: proTheme.id },
-      { businessId, name: "Themed two", reward: "R2", selectedThemeId: liteTheme.id, effectiveThemeId: liteTheme.id },
+      { businessId, name: "Existing Lite card", reward: "R0", isLite: true },
+      { businessId, name: "Themed one", reward: "R1", selectedThemeId: proTheme.id, effectiveThemeId: proTheme.id, selectedFinishCode: "gradiente", effectiveFinishCode: "gradiente" },
+      { businessId, name: "Themed two", reward: "R2" },
     ] })
 
     const firstProKey = randomUUID()
@@ -262,8 +261,8 @@ integration("account lifecycle PostgreSQL integration", () => {
     expect(lite.liteCardId).toBeTruthy()
     expect(refreshed.filter((card) => card.status === "ACTIVE")).toHaveLength(1)
     const downgraded = refreshed.find((card) => card.selectedThemeId === proTheme.id)
-    expect(refreshed.find((card) => card.id === cards[2].id)).toMatchObject({ status: "ACTIVE", isActive: true, isLite: true, effectiveThemeId: liteTheme.id })
-    expect(downgraded).toMatchObject({ status: "LOCKED_BY_PLAN", isActive: false, selectedThemeId: proTheme.id, effectiveThemeId: null, brandColor: "#ff6b35" })
+    expect(refreshed.find((card) => card.id === cards[2].id)).toMatchObject({ status: "ACTIVE", isActive: true, isLite: true, effectiveThemeId: null })
+    expect(downgraded).toMatchObject({ status: "LOCKED_BY_PLAN", isActive: false, selectedThemeId: proTheme.id, effectiveThemeId: null, selectedFinishCode: "gradiente", effectiveFinishCode: null, brandColor: "#ff6b35" })
     expect(refreshed.filter((card) => card.status === "LOCKED_BY_PLAN")).toHaveLength(2)
 
     const restoredProKey = randomUUID()
@@ -273,7 +272,7 @@ integration("account lifecycle PostgreSQL integration", () => {
     })
     const upgraded = await prisma.loyaltyCard.findMany({ where: { businessId }, orderBy: { createdAt: "asc" } })
     const restored = upgraded.find((card) => card.id === cards[1].id)
-    expect(restored).toMatchObject({ selectedThemeId: proTheme.id, effectiveThemeId: proTheme.id, status: "ACTIVE", isActive: true, isLite: false })
+    expect(restored).toMatchObject({ selectedThemeId: proTheme.id, effectiveThemeId: proTheme.id, effectiveFinishCode: "gradiente", status: "ACTIVE", isActive: true, isLite: false })
     expect(upgraded.every((card) => card.status === "ACTIVE" && card.isActive)).toBe(true)
     expect((await prisma.subscription.findFirstOrThrow({ where: { businessId, status: "ACTIVE" } })).liteCardId).toBe(cards[2].id)
 
@@ -325,9 +324,9 @@ integration("account lifecycle PostgreSQL integration", () => {
     await expect(prisma.onboardingProgress.findFirstOrThrow({ where: { businessId } })).resolves.toMatchObject({ status: "ACTIVE", step: "PAYWALL" })
   })
 
-  it("seeds the real Lite and Pro theme catalog", async () => {
-    expect(await prisma.loyaltyTheme.count({ where: { plan: "LITE", isActive: true } })).toBe(13)
-    expect(await prisma.loyaltyTheme.count({ where: { plan: "PRO", isActive: true } })).toBe(4)
+  it("offers the card icon pattern on Lite and reserves catalog patterns and finishes for Pro", async () => {
+    expect(await prisma.loyaltyTheme.findMany({ where: { plan: "LITE", isActive: true }, select: { code: true } })).toEqual([{ code: "icono-tarjeta" }])
+    expect(await prisma.loyaltyTheme.count({ where: { plan: "PRO", isActive: true } })).toBe(17)
   })
 
   it("creates resumable onboarding state with the exact persisted version", async () => {

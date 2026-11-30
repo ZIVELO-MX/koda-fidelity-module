@@ -107,6 +107,7 @@ export default async function CardDetailPage({
           brandColor={card.brandColor}
           textColor={card.textColor}
           themeCode={card.effectiveTheme?.code}
+          finishCode={card.effectiveFinishCode}
         />
 
         <div className="space-y-4">

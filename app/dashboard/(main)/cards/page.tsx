@@ -187,6 +187,7 @@ export default async function CardsPage({
                     brandColor={card.brandColor}
                     textColor={card.textColor}
                     themeCode={card.effectiveTheme?.code}
+                    finishCode={card.effectiveFinishCode}
                   />
                 </div>
 

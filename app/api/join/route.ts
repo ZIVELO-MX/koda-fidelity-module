@@ -1,3 +1,4 @@
+import { withCurrentCycleMilestoneClaims } from "@/lib/milestone-cycle"
 import { motivoOperacion } from "@/lib/operacion-de-tarjeta"
 import { mensajeDeAlta, motivoNoDisponible } from "@/lib/alta-estados"
 import { NextRequest, NextResponse } from "next/server"
@@ -155,6 +156,7 @@ const customerInclude = {
       status: true,
       selectedThemeId: true,
       effectiveThemeId: true,
+      effectiveFinishCode: true,
       effectiveTheme: { select: { code: true } },
       expiresAt: true,
       business: { select: { name: true, brandColor: true, logoUrl: true, iconName: true, website: true, instagram: true } },
@@ -181,23 +183,6 @@ const customerInclude = {
   // El escáner muestra la meta del ciclo en curso, con la que canjea el motor.
   currentCycle: { select: { balance: true, configuration: { select: { stampsRequired: true, reward: true } } } },
 } as const
-
-export function withCurrentCycleMilestoneClaims<
-  T extends {
-    milestoneClaims: Array<{ createdAt: Date }>
-    stampsLog: Array<{ createdAt: Date }>
-  },
->(customer: T) {
-  const { stampsLog, ...customerData } = customer
-  const lastRedeemedAt = stampsLog[0]?.createdAt
-
-  return {
-    ...customerData,
-    milestoneClaims: lastRedeemedAt
-      ? customer.milestoneClaims.filter((claim) => claim.createdAt > lastRedeemedAt)
-      : customer.milestoneClaims,
-  }
-}
 
 // La meta, el saldo y la recompensa que valen para el cliente son los del ciclo
 // en curso, con los que canjea el motor. Las pantallas del cliente y el escáner

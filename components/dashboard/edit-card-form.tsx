@@ -18,16 +18,17 @@ import { toast } from "sonner"
 import { getRarityColor, getRarityDescription, getRarityLabel, getRarityRange } from "@/lib/card-utils"
 import { sorpresasQueViajan, validarBorrador } from "@/lib/tarjeta-borrador"
 import { cn } from "@/lib/utils"
-import { nombreDeTema } from "@/lib/temas-de-tarjeta"
+import { CardIconFields } from "@/components/card-icon-fields"
+import { CardBrandColorPicker } from "@/components/card-brand-color-picker"
+import { CardThemePicker } from "@/components/card-theme-picker"
+import { CardStampGoalPicker } from "@/components/card-stamp-goal-picker"
 import { AvisoDeColorDeTexto } from "@/components/aviso-de-color-de-texto"
 import { TemaProRequiereProAlert } from "@/components/dashboard/tema-pro-requiere-pro-alert"
 import { PrimaryCardCheckbox } from "@/components/dashboard/primary-card-checkbox"
 
 type TemaDisponible = { id: string; code: string; plan: "LITE" | "PRO" }
 
-const colorPresets = ["#f97316", "#3b82f6", "#10b981", "#8b5cf6", "#ec4899", "#f59e0b"]
 
-const SELLOS_SUGERIDOS = [5, 8, 10, 12, 15]
 
 type MilestoneEdit = {
   id?: string
@@ -48,6 +49,7 @@ interface EditCardFormProps {
   initialIcon?: string | null
   initialStampIcon?: string | null
   initialThemeId?: string | null
+  initialFinishCode?: string | null
   initialTextColor?: "AUTO" | "DARK" | "LIGHT"
   initialDescription?: string | null
   initialExpiresAt?: string | null
@@ -68,6 +70,7 @@ export function EditCardForm({
   initialIcon = null,
   initialStampIcon = null,
   initialThemeId = null,
+  initialFinishCode = null,
   initialTextColor = "LIGHT",
   initialDescription = null,
   initialExpiresAt = null,
@@ -84,6 +87,7 @@ export function EditCardForm({
   const [iconName, setIconName] = useState<string | null>(initialIcon)
   const [stampIconName, setStampIconName] = useState<string | null>(initialStampIcon)
   const [themeId, setThemeId] = useState(initialThemeId ?? "")
+  const [finishCode, setFinishCode] = useState(initialFinishCode ?? "")
   const [textColor, setTextColor] = useState<"AUTO" | "DARK" | "LIGHT">(initialTextColor)
   const [themes, setThemes] = useState<TemaDisponible[]>([])
   const [accountPlan, setAccountPlan] = useState<"LITE" | "PRO">("LITE")
@@ -136,7 +140,8 @@ export function EditCardForm({
   async function handleSave() {
     const chosenTheme = themes.find((theme) => theme.id === themeId)
     const themeChanged = themeId !== (initialThemeId ?? "")
-    if (chosenTheme?.plan === "PRO" && accountPlan !== "PRO" && themeChanged) {
+    const finishChanged = finishCode !== (initialFinishCode ?? "")
+    if (accountPlan !== "PRO" && ((themeChanged && chosenTheme?.plan === "PRO") || (finishChanged && finishCode))) {
       setProThemeBlocked(true)
       return
     }
@@ -168,6 +173,7 @@ export function EditCardForm({
         iconName,
         stampIconName,
         themeId: themeChanged ? themeId || null : undefined,
+        finishCode: finishChanged ? finishCode || null : undefined,
         isPrimary,
         textColor,
         description: description.trim() || null,
@@ -215,9 +221,10 @@ export function EditCardForm({
   // donde se decide, y el aviso de debajo dice que con Lite se guarda y se
   // activa al pasar a Pro. La tarjeta publicada usa el tema efectivo.
   const themeCode = temaElegido?.code ?? null
+  const warnsOfPro = accountPlan === "LITE" && ((themeId !== (initialThemeId ?? "") && temaElegido?.plan === "PRO") || (finishCode && finishCode !== (initialFinishCode ?? "")))
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 rounded-2xl bg-muted/40 p-3 sm:p-6">
       <div className="space-y-3">
         <Button asChild variant="ghost" className="-ml-2 min-h-11 w-fit gap-2 text-muted-foreground">
           <Link href={`/dashboard/cards/${cardId}`}>
@@ -237,7 +244,7 @@ export function EditCardForm({
         <div className="space-y-6">
           <section className="space-y-5 rounded-2xl border border-border bg-card p-6">
             <div className="space-y-2">
-              <Label htmlFor="edit-recompensa">¿Qué se lleva el cliente?</Label>
+              <Label htmlFor="edit-recompensa">Recompensa</Label>
               <Input
                 id="edit-recompensa"
                 name="edit-reward"
@@ -252,26 +259,7 @@ export function EditCardForm({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="edit-sellosRequeridos">¿Cuántos sellos hacen falta?</Label>
-              <div className="grid grid-cols-5 gap-2 sm:flex sm:items-center sm:gap-3">
-                {SELLOS_SUGERIDOS.map((num, i) => (
-                  <button
-                    key={num}
-                    id={i === 0 ? "edit-sellosRequeridos" : undefined}
-                    type="button"
-                    aria-pressed={stampsRequired === num}
-                    onClick={() => setStampsRequired(num)}
-                    className={cn(
-                      "min-h-11 rounded-xl font-semibold transition-[background-color,color,box-shadow] focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:w-12",
-                      stampsRequired === num
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted text-foreground hover:bg-muted/80",
-                    )}
-                  >
-                    {num}
-                  </button>
-                ))}
-              </div>
+              <CardStampGoalPicker value={stampsRequired} onChange={setStampsRequired} />
               {/* La tarjeta pudo publicarse con un número que no está entre los
                   sugeridos, así que se puede escribir. */}
               <div className="flex items-center gap-2">
@@ -324,6 +312,29 @@ export function EditCardForm({
             disabled={accountPlan === "LITE" && isPrimary}
           />
 
+          <section className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-6">
+            <CardBrandColorPicker value={color} onChange={setColor} />
+
+            <div className="space-y-2">
+              <Label>Color del texto</Label>
+              <TextColorPicker value={textColor} onChange={setTextColor} brandColor={color} themeCode={finishCode || themeCode} />
+              <AvisoDeColorDeTexto brandColor={color} themeCode={finishCode || themeCode} textColor={textColor} />
+            </div>
+
+            <CardIconFields
+              iconName={iconName}
+              stampIconName={stampIconName}
+              onIconChange={setIconName}
+              onStampIconChange={setStampIconName}
+              businessLogoUrl={businessLogo}
+            />
+
+            <CardThemePicker themes={themes} value={themeId} finishCode={finishCode}
+              onFinishChange={(value) => { setFinishCode(value); setProThemeBlocked(false) }} brandColor={color}
+              iconName={iconName} textColor={textColor} onChange={(value) => { setThemeId(value); setProThemeBlocked(false) }} />
+            {(proThemeBlocked || warnsOfPro) && <TemaProRequiereProAlert />}
+          </section>
+
           <details className="group rounded-2xl border border-border bg-card">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 p-6 [&::-webkit-details-marker]:hidden">
               <span className="min-w-0">
@@ -351,82 +362,6 @@ export function EditCardForm({
               <div className="space-y-2">
                 <Label>Vencimiento</Label>
                 <ExpirationPicker value={expiresAt} onChange={setExpiresAt} />
-              </div>
-
-              <div className="space-y-3">
-                <Label>Color</Label>
-                <div className="flex flex-wrap gap-2">
-                  {colorPresets.map((presetColor) => (
-                    <button
-                      key={presetColor}
-                      type="button"
-                      onClick={() => setColor(presetColor)}
-                      aria-label={`Usar color ${presetColor}`}
-                      aria-pressed={color === presetColor}
-                      className={cn(
-                        "h-10 w-10 rounded-xl transition-transform focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                        color === presetColor ? "scale-110 ring-2 ring-foreground ring-offset-2" : "hover:scale-105",
-                      )}
-                      style={{ backgroundColor: presetColor }}
-                    />
-                  ))}
-                  <input
-                    type="color"
-                    name="edit-color"
-                    aria-label="Color personalizado"
-                    value={color}
-                    onChange={(e) => setColor(e.target.value)}
-                    className="h-10 w-10 cursor-pointer rounded-xl border border-border"
-                  />
-                  <Input
-                    name="edit-color-text"
-                    aria-label="Color en hexadecimal"
-                    value={color}
-                    onChange={(e) => setColor(e.target.value)}
-                    className="w-28 font-mono text-sm"
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-6 lg:grid-cols-2">
-                <div className="space-y-3">
-                  <Label>Ícono de la tarjeta</Label>
-                  <IconPicker value={iconName} onChange={setIconName} businessLogoUrl={businessLogo} />
-                </div>
-                <div className="space-y-3">
-                  <Label>Ícono del sello</Label>
-                  <IconPicker value={stampIconName} onChange={setStampIconName} businessLogoUrl={businessLogo} />
-                </div>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="edit-theme">Tema de la tarjeta</Label>
-                  <select
-                    id="edit-theme"
-                    value={themeId}
-                    onChange={(e) => { setThemeId(e.target.value); setProThemeBlocked(false) }}
-                    className="min-h-11 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                  >
-                    <option value="">Color de marca</option>
-                    {themes.map((theme) => (
-                      <option key={theme.id} value={theme.id}>
-                        {nombreDeTema(theme.code)}{theme.plan === "PRO" ? " · Pro" : ""}
-                      </option>
-                    ))}
-                  </select>
-                  {proThemeBlocked && <TemaProRequiereProAlert />}
-                </div>
-                <div className="space-y-2">
-                  <Label>Color del texto</Label>
-                  <TextColorPicker
-                    value={textColor}
-                    onChange={setTextColor}
-                    brandColor={color}
-                    themeCode={themeCode}
-                  />
-                  <AvisoDeColorDeTexto brandColor={color} themeCode={themeCode} textColor={textColor} />
-                </div>
               </div>
 
               <div className="space-y-3">
@@ -582,6 +517,7 @@ export function EditCardForm({
               }
               brandColor={color}
               themeCode={themeCode}
+              finishCode={finishCode || null}
               textColor={textColor}
             />
 

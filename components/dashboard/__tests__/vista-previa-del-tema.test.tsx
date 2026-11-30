@@ -8,7 +8,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 // jsdom descarta los degradados al leer el CSS: se captura qué tema recibe la
 // vista previa en lugar de mirar cómo se pinta.
 vi.mock("@/components/loyalty-card-preview", () => ({
-  LoyaltyCardPreview: ({ themeCode }: { themeCode?: string | null }) => <div data-testid="vista-previa" data-tema={themeCode ?? ""} />,
+  LoyaltyCardPreview: ({ themeCode, finishCode }: { themeCode?: string | null; finishCode?: string | null }) => <div data-testid="vista-previa" data-tema={finishCode ?? themeCode ?? ""} />,
 }))
 
 beforeEach(() => {
@@ -22,11 +22,10 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 describe("Editar una tarjeta con plan Lite", () => {
   it("previsualiza Pro, pero bloquea el guardado Lite y ofrece contactar a soporte", async () => {
     render(<EditCardForm cardId="c1" businessName="Café Aurora" initialName="Club" initialReward="Un café" initialColor="#c2410c" initialStampsRequired={10} />)
-    await waitFor(() => expect(screen.getByRole("option", { name: /Gradiente vivo/ })).toBeInTheDocument())
-    fireEvent.change(document.getElementById("edit-theme")!, { target: { value: "theme-gradiente" } })
+    fireEvent.click(await screen.findByRole("radio", { name: /Gradiente vivo/ }))
     expect(screen.getByTestId("vista-previa")).toHaveAttribute("data-tema", "gradiente")
-    fireEvent.click(screen.getByRole("button", { name: /guardar/i }))
     expect(await screen.findByRole("alert")).toHaveTextContent(/no puede guardarse con el plan Lite/i)
+    fireEvent.click(screen.getByRole("button", { name: /guardar/i }))
     expect(screen.getByRole("link", { name: /escribir a soporte/i })).toHaveAttribute("href", expect.stringContaining("mailto:soporte@zivelo.dev"))
     expect(fetch).not.toHaveBeenCalledWith(expect.stringContaining("/api/cards/c1"), expect.objectContaining({ method: "PUT" }))
   })
@@ -46,11 +45,13 @@ describe("Editar una tarjeta con plan Lite", () => {
     const checkbox = await screen.findByRole("checkbox", { name: "Marcar como tarjeta principal" })
     expect(checkbox).toBeChecked()
     fireEvent.click(checkbox)
+    fireEvent.click(screen.getByRole("button", { name: "Azul" }))
+    expect(screen.getByRole("textbox", { name: "Color en hexadecimal" })).toHaveValue("#3B82F6")
     fireEvent.click(screen.getByRole("button", { name: /guardar cambios/i }))
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard/cards/c1"))
     const putCall = vi.mocked(fetch).mock.calls.find(([url, init]) => url === "/api/cards/c1" && init?.method === "PUT")
-    expect(JSON.parse(String(putCall?.[1]?.body))).toMatchObject({ isPrimary: false })
+    expect(JSON.parse(String(putCall?.[1]?.body))).toMatchObject({ isPrimary: false, brandColor: "#3b82f6" })
   })
 
   it("allows editing a Lite card whose selected Pro theme is already using its Lite fallback", async () => {
@@ -68,14 +69,14 @@ describe("Editar una tarjeta con plan Lite", () => {
       }
       throw new Error(`Unexpected fetch: ${String(input)}`)
     }))
-    render(<EditCardForm cardId="c1" businessName="Café Aurora" initialName="Club" initialReward="Un café" initialColor="#c2410c" initialStampsRequired={10} initialThemeId="theme-gradiente" initialIsPrimary initialPrimaryCardName="Club" />)
+    render(<EditCardForm cardId="c1" businessName="Café Aurora" initialName="Club" initialReward="Un café" initialColor="#c2410c" initialStampsRequired={10} initialFinishCode="gradiente" initialIsPrimary initialPrimaryCardName="Club" />)
 
-    await screen.findByRole("option", { name: /Gradiente vivo/ })
+    expect(await screen.findByRole("radio", { name: /Gradiente vivo/ })).toBeChecked()
     fireEvent.click(screen.getByRole("button", { name: /guardar cambios/i }))
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard/cards/c1"))
     const putCall = vi.mocked(fetch).mock.calls.find(([url, init]) => url === "/api/cards/c1" && init?.method === "PUT")
     expect(JSON.parse(String(putCall?.[1]?.body))).toMatchObject({ isPrimary: true })
-    expect(JSON.parse(String(putCall?.[1]?.body))).not.toHaveProperty("themeId")
+    expect(JSON.parse(String(putCall?.[1]?.body))).not.toHaveProperty("finishCode")
   })
 })

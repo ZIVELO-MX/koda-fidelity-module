@@ -33,6 +33,7 @@ export function PatronDeIconos({
   color = "#ffffff",
   columnas = 4,
   filas = 5,
+  escala = 1,
 }: {
   iconos: LucideIcon[]
   opacidad?: number
@@ -40,10 +41,11 @@ export function PatronDeIconos({
   /** Mosaicos a lo ancho y a lo alto. Deben sobrar: lo que asome se recorta. */
   columnas?: number
   filas?: number
+  escala?: number
 }) {
   if (iconos.length === 0) return null
   return (
-    <div
+    <span
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 overflow-hidden"
       style={{ opacity: opacidad, color }}
@@ -51,35 +53,35 @@ export function PatronDeIconos({
       {/* Rejilla explícita y `max-content`: con `auto-fill` una tarjeta de 232px
           solo cabía una columna de 150 y el patrón dejaba desnudo el tercio
           derecho. Aquí sobran mosaicos a propósito y el recorte hace el resto. */}
-      <div
+      <span
         className="grid w-max"
         style={{
-          gridTemplateColumns: `repeat(${columnas}, ${LADO}px)`,
-          gridAutoRows: `${LADO}px`,
+          gridTemplateColumns: `repeat(${columnas}, ${LADO * escala}px)`,
+          gridAutoRows: LADO * escala,
         }}
       >
         {Array.from({ length: columnas * filas }).map((_, mosaico) => (
-          <div key={mosaico} className="relative">
+          <span key={mosaico} className="relative block">
             {POSICIONES.map((posicion, i) => {
               const Icono = iconos[i % iconos.length]
               return (
                 <Icono
                   key={i}
-                  strokeWidth={grosor(posicion.tamano)}
+                  strokeWidth={grosor(posicion.tamano * escala)}
                   style={{
                     position: "absolute",
-                    left: posicion.x,
-                    top: posicion.y,
-                    width: posicion.tamano,
-                    height: posicion.tamano,
+                    left: posicion.x * escala,
+                    top: posicion.y * escala,
+                    width: posicion.tamano * escala,
+                    height: posicion.tamano * escala,
                     transform: `translate(-50%, -50%) rotate(${posicion.giro}deg)`,
                   }}
                 />
               )
             })}
-          </div>
+          </span>
         ))}
-      </div>
-    </div>
+      </span>
+    </span>
   )
 }

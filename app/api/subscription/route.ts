@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
         const result = await tx.subscription.updateMany({ where: { businessId, status: "ACTIVE" }, data: { status } })
         await tx.loyaltyCard.updateMany({
           where: { businessId, status: { not: "ARCHIVED" } },
-          data: { isActive: false, isLite: false, status: "LOCKED_BY_PLAN", effectiveThemeId: null },
+          data: { isActive: false, isLite: false, status: "LOCKED_BY_PLAN", effectiveThemeId: null, effectiveFinishCode: null },
         })
         return result
       })
