@@ -4,6 +4,8 @@ import BrandingPage from "@/app/dashboard/(main)/branding/page"
 import { SettingsClient } from "@/app/dashboard/(main)/settings/settings-client"
 import QRCodesPage from "@/app/dashboard/(main)/qr-codes/page"
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+
 vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }))
 
 /**

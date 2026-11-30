@@ -160,6 +160,7 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
   // Role change state
   const [roleChangeId, setRoleChangeId] = useState<string | null>(null)
   const [equipoError, setEquipoError] = useState<string | null>(null)
+  const [removeError, setRemoveError] = useState<string | null>(null)
 
   const isAtLimit = users.length >= memberLimit
 
@@ -181,11 +182,11 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: inviteEmail, name: inviteName, role: inviteRole }),
       })
-      const data = await res.json()
       if (!res.ok) {
-        setInviteError(data.error ?? "No fue posible invitar al usuario")
+        setInviteError(await motivoDelRechazo(res, "No fue posible invitar al usuario."))
         return
       }
+      const data = await res.json().catch(() => null)
       // Un 2xx no basta: si el cuerpo no trae ni la invitación ni el alta, no
       // sabemos si se mandó nada, y anunciar "invitación enviada" sería
       // inventarlo. Tampoco se enseña una contraseña temporal aunque llegue:
@@ -219,6 +220,9 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
    * y la pantalla parecía rota en vez de estar defendiendo una regla.
    */
   const motivoDelRechazo = async (res: Response, porDefecto: string) => {
+    if (res.status >= 500) return porDefecto
+    if (res.status === 401) return "Tu sesión expiró. Vuelve a iniciar sesión."
+    if (res.status === 403) return "Tu cuenta no tiene permiso para realizar este cambio."
     const sobre = (await res.json().catch(() => null)) as { error?: string; action?: string } | null
     return [sobre?.error || porDefecto, sobre?.action].filter(Boolean).join(" ")
   }
@@ -248,20 +252,20 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
   const handleRemove = async () => {
     if (!removeTarget) return
     setRemoveLoading(true)
-    setEquipoError(null)
+    setRemoveError(null)
     try {
       const res = await fetch(`/api/users/${removeTarget.id}`, { method: "DELETE" })
       if (!res.ok) {
         // El diálogo se queda abierto: cerrarlo sin decir nada se lee como que
         // la persona se eliminó.
-        setEquipoError(await motivoDelRechazo(res, "No fue posible eliminar a esta persona."))
+        setRemoveError(await motivoDelRechazo(res, "No fue posible eliminar a esta persona."))
         return
       }
       setUsers((prev) => prev.filter((u) => u.id !== removeTarget.id))
       setRemoveTarget(null)
       router.refresh()
     } catch {
-      setEquipoError("Error de red. No se eliminó a nadie.")
+      setRemoveError("Error de red. No se eliminó a nadie.")
     } finally {
       setRemoveLoading(false)
     }
@@ -580,7 +584,7 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
       </Dialog>
 
       {/* Remove confirmation */}
-      <AlertDialog open={!!removeTarget} onOpenChange={(open) => { if (!open) setRemoveTarget(null) }}>
+      <AlertDialog open={!!removeTarget} onOpenChange={(open) => { if (!open && !removeLoading) { setRemoveTarget(null); setRemoveError(null) } }}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Eliminar colaborador</AlertDialogTitle>
@@ -590,10 +594,11 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
               Esta acción no se puede deshacer.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {removeError && <p role="alert" className="text-sm text-destructive">{removeError}</p>}
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel disabled={removeLoading}>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleRemove}
+              onClick={event => { event.preventDefault(); void handleRemove() }}
               disabled={removeLoading}
               className="bg-destructive hover:bg-destructive/90"
             >

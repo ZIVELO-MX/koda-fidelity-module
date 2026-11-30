@@ -49,7 +49,7 @@ test("el cliente se inscribe y el operador sella y canjea en Supabase local", as
   await page.getByRole("button", { name: "Continuar al registro" }).click()
   await page.getByLabel("Contraseña", { exact: true }).fill("ClienteLocal123!")
   await page.getByLabel("Confirmar contraseña", { exact: true }).fill("ClienteLocal123!")
-  await page.getByRole("button", { name: "Continuar", exact: true }).click()
+  await page.getByLabel("Confirmar contraseña", { exact: true }).press("Enter")
   await page.getByRole("button", { name: "Crear cuenta", exact: true }).click()
 
   const lookup = () => page.request.get("/api/join", { params: { email, cardId } })
@@ -186,6 +186,8 @@ test("Auth entrega el correo de recuperación en Mailpit local", async ({ page, 
     const body = await response.json()
     return String(body.HTML).includes("http://localhost:3000/auth/confirm")
   }).toBe(true)
+  await page.getByRole("button", { name: "Volver al inicio de sesión" }).click()
+  await expect(page.getByRole("heading", { name: "Iniciar sesión" })).toBeVisible()
 })
 
 test("la solicitud de demo llega a Mailpit y un reintento conserva el folio", async ({ page, request }) => {
@@ -301,9 +303,14 @@ test("Marca conserva logos antiguos y sirve reemplazos desde Supabase Storage", 
     await expect(logo).toBeVisible()
     await expect.poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(pixel.width)
     await page.evaluate(() => {
-      window.open = (url) => {
-        document.body.dataset.generatedPdf = String(url)
-        return null
+      window.open = () => null
+      const click = HTMLAnchorElement.prototype.click
+      HTMLAnchorElement.prototype.click = function () {
+        if (this.download.endsWith(".pdf")) {
+          document.body.dataset.generatedPdf = this.href
+        } else {
+          click.call(this)
+        }
       }
     })
     await page.getByRole("button", { name: "Media Carta", exact: true }).click()

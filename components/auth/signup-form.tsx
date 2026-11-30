@@ -110,7 +110,12 @@ export function SignupForm({ isInviteOnly }: { isInviteOnly: boolean }) {
         <CardDescription>{step === 1 ? "Crea tu cuenta para empezar" : "¿Cómo usarás Koda Fidelity?"}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form action={formAction} className="space-y-4">
+        <form action={formAction} className="space-y-4" onSubmit={event => {
+          if (step === 1) {
+            event.preventDefault()
+            if (allRequirementsMet && passwordsMatch) setStep(2)
+          }
+        }}>
           {state.error && (
             <div
               role="alert"
@@ -177,7 +182,7 @@ export function SignupForm({ isInviteOnly }: { isInviteOnly: boolean }) {
               <p className="text-xs text-destructive">Las dos contraseñas no son iguales.</p>
             )}
           </div>
-          <Button type="button" className="min-h-11 w-full" disabled={!allRequirementsMet || !passwordsMatch} onClick={() => setStep(2)}>
+          <Button type="submit" className="min-h-11 w-full" disabled={!allRequirementsMet || !passwordsMatch}>
             Continuar
           </Button>
           </>}

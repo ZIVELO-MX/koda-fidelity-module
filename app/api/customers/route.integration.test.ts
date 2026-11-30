@@ -51,6 +51,29 @@ integration("GET /api/customers C1 contract", () => {
     expect(await search.json()).toMatchObject({ total: 1, items: [{ cardId: ownCard.id }] })
   })
 
+  // AUD-01: la búsqueda del escáner marca las membresías que no se pueden operar.
+  it("explains in Spanish which searched memberships cannot be operated", async () => {
+    const business = await prisma.business.create({ data: { name: "Customer API Operable", email: `customer-api-operable-${crypto.randomUUID()}@test.invalid` } })
+    businessIds.push(business.id)
+    const cards = await Promise.all([
+      { name: "Activa" },
+      { name: "Archivada", status: "ARCHIVED" as const, isActive: false },
+      { name: "Bloqueada", status: "LOCKED_BY_PLAN" as const, isActive: false },
+      { name: "Vencida", expiresAt: new Date("2020-01-01T00:00:00Z") },
+    ].map(data => prisma.loyaltyCard.create({ data: { businessId: business.id, reward: "Coffee", ...data } })))
+    await prisma.customer.createMany({ data: cards.map(card => ({ cardId: card.id, name: `Cliente ${card.name}` })) })
+    getBusinessFromSession.mockResolvedValue({ business, user: { id: "u", email: business.email, name: "Sellador", role: "sellador", passwordSetupRequired: false } })
+
+    const search = await GET(new Request("http://localhost/api/customers?q=cliente&limit=10") as never)
+    const motivos = Object.fromEntries((await search.json()).items.map((item: { cardName: string; operationUnavailable: string | null }) => [item.cardName, item.operationUnavailable]))
+    expect(motivos).toEqual({
+      Activa: null,
+      Archivada: "Esta tarjeta no está disponible para sellar o canjear.",
+      Bloqueada: "Esta tarjeta no está disponible para sellar o canjear.",
+      Vencida: "Esta tarjeta ya venció.",
+    })
+  })
+
   it("returns a contract error for invalid pagination", async () => {
     const business = await prisma.business.create({ data: { name: "Customer API Invalid", email: `customer-api-invalid-${Date.now()}@test.invalid` } })
     businessIds.push(business.id)

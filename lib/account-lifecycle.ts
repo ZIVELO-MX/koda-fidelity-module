@@ -422,7 +422,7 @@ export async function assertBusinessWritable(db: PrismaClient, businessId: strin
 
 export async function previewClosure(db: PrismaClient, businessId: string) {
   const [business, cards, customers, closure] = await Promise.all([
-    db.business.findUnique({ where: { id: businessId }, select: { id: true, name: true } }),
+    db.business.findUnique({ where: { id: businessId }, select: { id: true, name: true, timezone: true } }),
     db.loyaltyCard.count({ where: { businessId } }),
     db.customer.count({ where: { card: { businessId } } }),
     db.accountClosure.findFirst({ where: { businessId, status: { in: ["SCHEDULED", "PROCESSING", "FAILED"] } }, orderBy: { scheduledFor: "asc" } }),

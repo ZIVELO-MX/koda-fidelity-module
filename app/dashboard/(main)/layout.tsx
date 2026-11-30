@@ -57,18 +57,16 @@ export default async function DashboardLayout({
   const marca = derivarMarca(business.brandColor)
 
   return (
-    <div
-      className="min-h-screen bg-background"
-      style={{
-        '--primary': marca.base,
-        '--primary-foreground': marca.texto,
-        '--ring': marca.base,
-        '--sidebar-primary': marca.base,
-        '--sidebar-primary-foreground': marca.texto,
-        '--sidebar-ring': marca.base,
-        '--chart-1': marca.base,
-      } as React.CSSProperties}
-    >
+    <div className="min-h-screen bg-background">
+      <style>{`:root {
+        --primary: ${marca.base};
+        --primary-foreground: ${marca.texto};
+        --ring: ${marca.base};
+        --sidebar-primary: ${marca.base};
+        --sidebar-primary-foreground: ${marca.texto};
+        --sidebar-ring: ${marca.base};
+        --chart-1: ${marca.base};
+      }`}</style>
       <DashboardLayoutClient
         userEmail={user.email}
         businessName={business.name}

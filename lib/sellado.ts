@@ -35,6 +35,12 @@ export class SelladoIncierto extends Error {
   }
 }
 
+export class SelladoRechazado extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message)
+  }
+}
+
 const clavesEnVuelo = new Map<string, string>()
 
 const identificador = (customerId: string, type: TipoDeOperacion) => `${customerId}:${type}`
@@ -80,10 +86,11 @@ export async function ejecutarSellado(
   const datos = (await res.json().catch(() => ({}))) as ResultadoDeSellado & { error?: string }
 
   if (!res.ok) {
-    throw new Error(
+    throw new SelladoRechazado(
       typeof datos.error === "string" && datos.error
         ? datos.error
         : "No fue posible procesar la operación",
+      res.status,
     )
   }
 

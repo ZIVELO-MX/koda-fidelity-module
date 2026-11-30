@@ -108,6 +108,7 @@ describe("TeamClient, los rechazos se dicen", () => {
     const aviso = await screen.findByRole("alert")
     expect(aviso).toHaveTextContent(/sin administradores/i)
     expect(aviso).toHaveTextContent(/nombra a otro/i)
-    expect(screen.getByText("María")).toBeTruthy()
+    expect(screen.getByRole("alertdialog")).toBeVisible()
+    expect(screen.getAllByText("María")).toHaveLength(2)
   })
 })

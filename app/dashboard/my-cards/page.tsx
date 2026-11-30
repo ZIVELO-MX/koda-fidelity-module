@@ -126,7 +126,7 @@ function ArchivedSection({
       </button>
 
       <div className={`grid transition-all duration-300 ease-in-out ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
-        <div className="overflow-hidden space-y-3">
+        <div inert={!open} className="overflow-hidden space-y-3">
           {cards.map((c) => {
             const isExpanded = expandedCards.has(c.id)
             const byBusiness = !c.card.isActive
@@ -231,9 +231,9 @@ export default function DashboardMyCardsPage() {
     if (session?.user?.email) {
       setSessionEmail(session.user.email)
       try {
-        const bizRes = await fetch("/api/business")
-        if (bizRes.ok) setHasDashboard(true)
-      } catch { /* not a business user */ }
+        const identity = await fetch("/api/me")
+        if (identity.ok) setHasDashboard((await identity.json()).hasDashboard === true)
+      } catch { setHasDashboard(false) }
       try {
         const res = await fetch(`/api/join?email=${encodeURIComponent(session.user.email)}`)
         if (res.ok) {
@@ -389,7 +389,7 @@ export default function DashboardMyCardsPage() {
                 </button>
 
                 <div className={`grid transition-all duration-300 ease-in-out ${isGroupCollapsed ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100"}`}>
-                  <div className="overflow-hidden space-y-3">
+                  <div inert={isGroupCollapsed} className="overflow-hidden space-y-3">
                     {businessCards.map((c) => {
                       const days = daysUntilExpiry(c.card.expiresAt)
                       const faltan = Math.max(c.card.stampsRequired - c.stamps, 0)
@@ -484,7 +484,7 @@ export default function DashboardMyCardsPage() {
               </button>
 
               <div className={`grid transition-all duration-300 ease-in-out ${showExpired ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
-                <div className="overflow-hidden space-y-3">
+                <div inert={!showExpired} className="overflow-hidden space-y-3">
                   {expiredCards.map((c) => (
                     <div key={c.id} className="bg-card rounded-2xl border border-border overflow-hidden opacity-80">
                       <div className="p-4 flex items-center gap-3">

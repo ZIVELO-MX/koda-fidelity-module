@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { getBusinessFromSession, handleApiError, requestIdFrom, withRequestId } from "@/lib/api-utils"
+import { motivoOperacion } from "@/lib/operacion-de-tarjeta"
 import { pageQuerySchema } from "@/lib/dashboard-contracts"
 
 /**
@@ -31,10 +32,10 @@ export async function GET(request: NextRequest) {
     }
     const orderBy: Prisma.CustomerOrderByWithRelationInput = sort === "name" ? { name: order } : sort === "stamps" ? { stamps: order } : sort === "updatedAt" ? { updatedAt: order } : { createdAt: order }
     const [customers, total] = await prisma.$transaction([
-      prisma.customer.findMany({ where, orderBy: [orderBy, { id: order }], skip: (page - 1) * limit, take: limit, include: { card: { select: { id: true, name: true, stampsRequired: true, reward: true, brandColor: true, expiresAt: true, isActive: true } }, currentCycle: { include: { configuration: true } } } }),
+      prisma.customer.findMany({ where, orderBy: [orderBy, { id: order }], skip: (page - 1) * limit, take: limit, include: { card: { select: { id: true, name: true, stampsRequired: true, reward: true, brandColor: true, expiresAt: true, isActive: true, status: true } }, currentCycle: { include: { configuration: true } } } }),
       prisma.customer.count({ where }),
     ])
-    const items = customers.map((customer) => ({ id: customer.id, name: customer.name, stamps: customer.currentCycle?.balance ?? customer.stamps, goal: customer.currentCycle?.configuration.stampsRequired ?? customer.card.stampsRequired, cardId: customer.card.id, cardName: customer.card.name, cardReward: customer.currentCycle?.configuration.reward ?? customer.card.reward, cardBrandColor: customer.card.brandColor, cardExpiresAt: customer.card.expiresAt, cardIsActive: customer.card.isActive, applePassId: customer.applePassId, googlePassId: customer.googlePassId, createdAt: customer.createdAt, updatedAt: customer.updatedAt, readyToRedeem: (customer.currentCycle?.balance ?? customer.stamps) >= (customer.currentCycle?.configuration.stampsRequired ?? customer.card.stampsRequired) }))
+    const items = customers.map((customer) => ({ id: customer.id, name: customer.name, stamps: customer.currentCycle?.balance ?? customer.stamps, goal: customer.currentCycle?.configuration.stampsRequired ?? customer.card.stampsRequired, cardId: customer.card.id, cardName: customer.card.name, cardReward: customer.currentCycle?.configuration.reward ?? customer.card.reward, cardBrandColor: customer.card.brandColor, cardExpiresAt: customer.card.expiresAt, cardIsActive: customer.card.isActive, operationUnavailable: motivoOperacion(customer.card), applePassId: customer.applePassId, googlePassId: customer.googlePassId, createdAt: customer.createdAt, updatedAt: customer.updatedAt, readyToRedeem: (customer.currentCycle?.balance ?? customer.stamps) >= (customer.currentCycle?.configuration.stampsRequired ?? customer.card.stampsRequired) }))
     return withRequestId(NextResponse.json({ items, page, pageSize: limit, total }), requestId)
   } catch (error) { return withRequestId(handleApiError(error, requestId), requestId) }
 }

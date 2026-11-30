@@ -38,7 +38,7 @@ export default async function DashboardPage() {
 
   const userRecord = await prisma.user.findUnique({
     where: { authUserId: user.id },
-    select: { businessId: true },
+    select: { businessId: true, role: true },
   })
 
   if (!userRecord?.businessId) {
@@ -167,12 +167,12 @@ export default async function DashboardPage() {
               Escáner
             </Link>
           </Button>
-          <Button className="min-h-11" asChild>
+          {userRecord.role === "admin" && <Button className="min-h-11" asChild>
             <Link href="/dashboard/cards/new">
               <Plus className="h-4 w-4 mr-2" />
               Crear Tarjeta
             </Link>
-          </Button>
+          </Button>}
         </div>
       </div>
 
@@ -315,7 +315,7 @@ export default async function DashboardPage() {
                 </Link>
               </div>
             ))}
-            <Link
+            {userRecord.role === "admin" && <Link
               href="/dashboard/cards/new"
               className="bg-muted/50 rounded-2xl border-2 border-dashed border-border hover:border-primary/50 hover:bg-muted transition-colors flex flex-col items-center justify-center text-center p-5 min-h-[200px]"
             >
@@ -324,7 +324,7 @@ export default async function DashboardPage() {
               </div>
               <p className="font-medium text-foreground">Crear Nueva Tarjeta</p>
               <p className="text-sm text-muted-foreground">Inicia una nueva campaña de lealtad</p>
-            </Link>
+            </Link>}
           </div>
         </div>
 

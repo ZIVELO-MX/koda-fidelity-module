@@ -59,13 +59,13 @@ export async function POST(request: NextRequest) {
     const email = typeof body.email === "string" ? normalizeEmail(body.email) : ""
 
     if (!email || typeof email !== "string" || !email.includes("@")) {
-      throw new ValidationError("Valid email is required")
+      throw new ValidationError("Escribe un correo electrónico válido")
     }
     if (!name || typeof name !== "string" || !name.trim()) {
-      throw new ValidationError("Name is required")
+      throw new ValidationError("Escribe el nombre de la persona")
     }
     if (role !== "admin" && role !== "sellador") {
-      throw new ValidationError("Role must be 'admin' or 'sellador'")
+      throw new ValidationError("Selecciona Administrador o Sellador")
     }
 
     const memberLimit = parseInt(process.env.TEAM_MEMBER_LIMIT ?? "3", 10)
@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
 
     const existing = await prisma.user.findUnique({ where: { email } })
     if (existing) {
-      throw new ValidationError("A user with that email already exists")
+      throw new ValidationError("Ya existe un usuario con ese correo")
     }
 
     const { token, tokenHash } = createInvitationToken()

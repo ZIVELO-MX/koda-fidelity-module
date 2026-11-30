@@ -7,6 +7,7 @@ export type ClienteBuscado = {
   cardReward: string
   cardBrandColor: string
   cardExpiresAt: string | null
+  operationUnavailable?: string
 }
 
 export type ClientesPage = { items: ClienteBuscado[]; page: number; pageSize: number; total: number }
@@ -22,6 +23,7 @@ function one(raw: Crudo): ClienteBuscado {
     id, name: text(raw.name), stamps: number(raw.stamps), maxStamps: number(raw.goal ?? raw.maxStamps),
     cardName: text(raw.cardName), cardReward: text(raw.cardReward), cardBrandColor: text(raw.cardBrandColor),
     cardExpiresAt: typeof raw.cardExpiresAt === "string" ? raw.cardExpiresAt : null,
+    ...(typeof raw.operationUnavailable === "string" && { operationUnavailable: raw.operationUnavailable }),
   }
 }
 
