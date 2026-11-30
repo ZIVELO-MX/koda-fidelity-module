@@ -17,6 +17,7 @@ import { toast } from "sonner"
 import { getRarityColor, getRarityLabel, getRarityDescription, getRarityRange } from "@/lib/card-utils"
 import { sorpresasQueViajan, validarBorrador, type Sorpresa } from "@/lib/tarjeta-borrador"
 import { ExpirationPicker } from "@/components/dashboard/expiration-picker"
+import { CardIconFields } from "@/components/card-icon-fields"
 import { CardBrandColorPicker } from "@/components/card-brand-color-picker"
 import { CardThemePicker } from "@/components/card-theme-picker"
 import { CardStampGoalPicker } from "@/components/card-stamp-goal-picker"
@@ -191,6 +192,7 @@ export default function CreateCardPage() {
   // donde se decide, y el aviso de debajo dice que con Lite se guarda y se
   // activa al pasar a Pro. La tarjeta publicada usa el tema efectivo.
   const themeCode = temaElegido?.code ?? null
+  const warnsOfPro = accountPlan === "LITE" && (temaElegido?.plan === "PRO" || finishCode)
 
   return (
     <div className="min-h-[calc(100vh-100px)] rounded-2xl bg-muted/40 p-3 sm:p-6">
@@ -212,7 +214,7 @@ export default function CreateCardPage() {
         <div className="space-y-6">
           <div className="space-y-5 rounded-2xl border border-border bg-card p-6">
             <div className="space-y-2">
-              <Label htmlFor="recompensa">¿Qué se lleva el cliente?</Label>
+              <Label htmlFor="recompensa">Recompensa</Label>
               <Input
                 id="recompensa"
                 name="reward"
@@ -271,30 +273,24 @@ export default function CreateCardPage() {
               setMarcaHeredada(false)
             }} />
 
-            <div className="space-y-3">
-              <Label>Ícono de la tarjeta</Label>
-              {/* El logo es una opción del selector, no un campo aparte, y la
-                  etiqueta nunca lo decía: había que abrirlo para descubrirlo. */}
-              <p className="text-xs text-muted-foreground">
-                {businessLogo
-                  ? "Ábrelo para elegir el logo de tu negocio o un ícono."
-                  : "Sube el logo en Marca para poder usarlo aquí."}
-              </p>
-              <IconPicker value={iconName} onChange={(v) => { setIconName(v); setMarcaHeredada(false) }} businessLogoUrl={businessLogo} />
+            <div className="space-y-2">
+              <Label>Color del texto</Label>
+              <TextColorPicker value={textColor} onChange={setTextColor} brandColor={brandColor} themeCode={finishCode || themeCode} />
+              <AvisoDeColorDeTexto brandColor={brandColor} themeCode={finishCode || themeCode} textColor={textColor} />
             </div>
 
-            <div className="space-y-3">
-              <Label>Ícono del sello</Label>
-              <p className="text-xs text-muted-foreground">
-                Si no eliges uno, se usa un sello.
-              </p>
-              <IconPicker value={stampIconName} onChange={(v) => { setStampIconName(v); setMarcaHeredada(false) }} businessLogoUrl={businessLogo} />
-            </div>
+            <CardIconFields
+              iconName={iconName}
+              stampIconName={stampIconName}
+              onIconChange={(value) => { setIconName(value); setMarcaHeredada(false) }}
+              onStampIconChange={(value) => { setStampIconName(value); setMarcaHeredada(false) }}
+              businessLogoUrl={businessLogo}
+            />
 
             <CardThemePicker themes={themes} value={themeId} finishCode={finishCode}
               onFinishChange={(value) => { setFinishCode(value); setProThemeBlocked(false) }} brandColor={brandColor}
               iconName={iconName} textColor={textColor} onChange={(value) => { setThemeId(value); setProThemeBlocked(false) }} />
-            {proThemeBlocked && <TemaProRequiereProAlert />}
+            {(proThemeBlocked || warnsOfPro) && <TemaProRequiereProAlert />}
           </section>
 
           {/* Todo lo que ya tiene un valor que sirve vive aquí, y el resumen dice
@@ -324,17 +320,6 @@ export default function CreateCardPage() {
               <div className="space-y-2">
                 <Label>Vencimiento</Label>
                 <ExpirationPicker value={expirationDate} onChange={setExpirationDate} />
-              </div>
-
-              <div className="space-y-2">
-                <Label>Color del texto</Label>
-                <TextColorPicker
-                  value={textColor}
-                  onChange={setTextColor}
-                  brandColor={brandColor}
-                  themeCode={finishCode || themeCode}
-                />
-                <AvisoDeColorDeTexto brandColor={brandColor} themeCode={finishCode || themeCode} textColor={textColor} />
               </div>
 
               {/* Lista de las sorpresas configuradas. Antes había una fila por

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { LoyaltyCardPreview } from "@/components/loyalty-card-preview"
-import { IconPicker } from "@/components/dashboard/icon-picker"
+import { CardIconFields } from "@/components/card-icon-fields"
 import { TextColorPicker } from "@/components/dashboard/text-color-picker"
 import { AvisoDeColorDeTexto } from "@/components/aviso-de-color-de-texto"
 import { BarraDePasos } from "@/components/onboarding/barra-de-pasos"
@@ -797,28 +797,18 @@ export function Tarjeta({
           <AvisoDeColorDeTexto brandColor={color} themeCode={estado.tarjeta.finishCode ?? elegido?.code ?? null} textColor={estado.tarjeta.textColor ?? "LIGHT"} />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label>Ícono de la tarjeta</Label>
-            <IconPicker
-              value={estado.tarjeta.iconName ?? null}
-              onChange={(iconName) => {
-                onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, iconName } })
-                onCambio({ card: { iconName } })
-              }}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label>Ícono del sello</Label>
-            <IconPicker
-              value={estado.tarjeta.stampIconName ?? null}
-              onChange={(stampIconName) => {
-                onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, stampIconName } })
-                onCambio({ card: { stampIconName } })
-              }}
-            />
-          </div>
-        </div>
+        <CardIconFields
+          iconName={estado.tarjeta.iconName ?? null}
+          stampIconName={estado.tarjeta.stampIconName ?? null}
+          onIconChange={(iconName) => {
+            onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, iconName } })
+            onCambio({ card: { iconName } })
+          }}
+          onStampIconChange={(stampIconName) => {
+            onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, stampIconName } })
+            onCambio({ card: { stampIconName } })
+          }}
+        />
 
         <CardThemePicker themes={estado.temas} value={estado.tarjeta.themeId ?? ""}
           finishCode={estado.tarjeta.finishCode ?? ""}

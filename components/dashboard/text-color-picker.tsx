@@ -5,9 +5,9 @@ import type { ColorDeTexto } from "@/lib/temas-de-tarjeta"
 import { pielDeTarjeta } from "@/lib/temas-de-tarjeta"
 
 const OPCIONES: { value: ColorDeTexto; label: string; color: string }[] = [
-  { value: "AUTO", label: "Auto", color: "auto" },
-  { value: "LIGHT", label: "Light", color: "#FFFFFF" },
-  { value: "DARK", label: "Dark", color: "#1C1B17" },
+  { value: "AUTO", label: "Automático", color: "auto" },
+  { value: "LIGHT", label: "Claro", color: "#FFFFFF" },
+  { value: "DARK", label: "Oscuro", color: "#1C1B17" },
 ]
 
 export function TextColorPicker({

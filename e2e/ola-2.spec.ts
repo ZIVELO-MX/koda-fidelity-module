@@ -54,7 +54,7 @@ test.describe("ola 2, tarjetas y códigos", () => {
         await expect(page.getByRole("alert").first()).toBeVisible()
         expect(enviado, "el POST salió con el borrador incompleto").toBeNull()
 
-        await page.getByLabel("¿Qué se lleva el cliente?").fill("Un café gratis")
+        await page.getByLabel("Recompensa").fill("Un café gratis")
         await page.getByLabel("¿Cómo se llama la tarjeta?").fill(nombre)
 
         // Una sorpresa que nadie llegó a llenar no debe viajar.

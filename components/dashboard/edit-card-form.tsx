@@ -18,6 +18,7 @@ import { toast } from "sonner"
 import { getRarityColor, getRarityDescription, getRarityLabel, getRarityRange } from "@/lib/card-utils"
 import { sorpresasQueViajan, validarBorrador } from "@/lib/tarjeta-borrador"
 import { cn } from "@/lib/utils"
+import { CardIconFields } from "@/components/card-icon-fields"
 import { CardBrandColorPicker } from "@/components/card-brand-color-picker"
 import { CardThemePicker } from "@/components/card-theme-picker"
 import { CardStampGoalPicker } from "@/components/card-stamp-goal-picker"
@@ -220,6 +221,7 @@ export function EditCardForm({
   // donde se decide, y el aviso de debajo dice que con Lite se guarda y se
   // activa al pasar a Pro. La tarjeta publicada usa el tema efectivo.
   const themeCode = temaElegido?.code ?? null
+  const warnsOfPro = accountPlan === "LITE" && ((themeId !== (initialThemeId ?? "") && temaElegido?.plan === "PRO") || (finishCode && finishCode !== (initialFinishCode ?? "")))
 
   return (
     <div className="space-y-8 rounded-2xl bg-muted/40 p-3 sm:p-6">
@@ -242,7 +244,7 @@ export function EditCardForm({
         <div className="space-y-6">
           <section className="space-y-5 rounded-2xl border border-border bg-card p-6">
             <div className="space-y-2">
-              <Label htmlFor="edit-recompensa">¿Qué se lleva el cliente?</Label>
+              <Label htmlFor="edit-recompensa">Recompensa</Label>
               <Input
                 id="edit-recompensa"
                 name="edit-reward"
@@ -313,21 +315,24 @@ export function EditCardForm({
           <section className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-6">
             <CardBrandColorPicker value={color} onChange={setColor} />
 
-            <div className="grid gap-6 lg:grid-cols-2">
-              <div className="space-y-3">
-                <Label>Ícono de la tarjeta</Label>
-                <IconPicker value={iconName} onChange={setIconName} businessLogoUrl={businessLogo} />
-              </div>
-              <div className="space-y-3">
-                <Label>Ícono del sello</Label>
-                <IconPicker value={stampIconName} onChange={setStampIconName} businessLogoUrl={businessLogo} />
-              </div>
+            <div className="space-y-2">
+              <Label>Color del texto</Label>
+              <TextColorPicker value={textColor} onChange={setTextColor} brandColor={color} themeCode={finishCode || themeCode} />
+              <AvisoDeColorDeTexto brandColor={color} themeCode={finishCode || themeCode} textColor={textColor} />
             </div>
+
+            <CardIconFields
+              iconName={iconName}
+              stampIconName={stampIconName}
+              onIconChange={setIconName}
+              onStampIconChange={setStampIconName}
+              businessLogoUrl={businessLogo}
+            />
 
             <CardThemePicker themes={themes} value={themeId} finishCode={finishCode}
               onFinishChange={(value) => { setFinishCode(value); setProThemeBlocked(false) }} brandColor={color}
               iconName={iconName} textColor={textColor} onChange={(value) => { setThemeId(value); setProThemeBlocked(false) }} />
-            {proThemeBlocked && <TemaProRequiereProAlert />}
+            {(proThemeBlocked || warnsOfPro) && <TemaProRequiereProAlert />}
           </section>
 
           <details className="group rounded-2xl border border-border bg-card">
@@ -357,17 +362,6 @@ export function EditCardForm({
               <div className="space-y-2">
                 <Label>Vencimiento</Label>
                 <ExpirationPicker value={expiresAt} onChange={setExpiresAt} />
-              </div>
-
-              <div className="space-y-2">
-                  <Label>Color del texto</Label>
-                  <TextColorPicker
-                    value={textColor}
-                    onChange={setTextColor}
-                    brandColor={color}
-                    themeCode={finishCode || themeCode}
-                  />
-                  <AvisoDeColorDeTexto brandColor={color} themeCode={finishCode || themeCode} textColor={textColor} />
               </div>
 
               <div className="space-y-3">
