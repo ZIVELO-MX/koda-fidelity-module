@@ -7,6 +7,27 @@ test.skip(process.env.KODA_LOCAL_ENVIRONMENT !== "true", "Ejecutar con pnpm loca
 // Permite simular fallos de red con page.route, sin que el worker los intercepte.
 test.use({ serviceWorkers: "block" })
 
+test("el acordeón público anima la apertura y respeta movimiento reducido", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await page.goto("/")
+  const faq = page.locator("#faq")
+  const question = faq.getByRole("button", { name: "¿Cómo se une alguien a mi tarjeta?" })
+  await question.focus()
+  await question.press("Enter")
+  await expect(question).toHaveAttribute("aria-expanded", "true")
+  let panel = page.locator(`[id="${await question.getAttribute("aria-controls")}"]`)
+  await expect(panel).toHaveCSS("animation-name", "koda-accordion-expand")
+  await expect(panel).toContainText("Escaneando el código QR")
+
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await question.press("Enter")
+  await expect(question).toHaveAttribute("aria-expanded", "false")
+  await question.press("Enter")
+  await expect(question).toHaveAttribute("aria-expanded", "true")
+  panel = page.locator(`[id="${await question.getAttribute("aria-controls")}"]`)
+  await expect(panel).toHaveCSS("animation-name", "none")
+})
+
 test("abre el listado, el detalle, las archivadas y la edición de tarjetas", async ({ page }) => {
   await page.goto("/login")
   await page.getByLabel("Correo electrónico").fill("operator.local@dev.invalid")
@@ -26,6 +47,37 @@ test("abre el listado, el detalle, las archivadas y la edición de tarjetas", as
     expect(response?.ok(), path).toBeTruthy()
     await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible()
   }
+})
+
+test("crear tarjeta abre las opciones adicionales y enfoca una sorpresa inválida", async ({ page }) => {
+  await page.goto("/login")
+  await page.getByLabel("Correo electrónico").fill("operator.local@dev.invalid")
+  await page.getByRole("button", { name: "Continuar", exact: true }).click()
+  await page.locator('input[name="password"]').fill("KodaLocal123!")
+  await page.getByRole("button", { name: "Iniciar sesión" }).click()
+  await expect(page.getByRole("heading", { name: "Panel" })).toBeVisible()
+
+  const catalog = page.waitForResponse(response => response.url().endsWith("/api/card-themes") && response.ok())
+  await page.goto("/dashboard/cards/new")
+  await catalog
+  await page.getByLabel("Recompensa", { exact: true }).fill("Café gratis")
+  await page.getByLabel("¿Cómo se llama la tarjeta?").fill("Tarjeta de prueba")
+  const advanced = page.getByRole("button", { name: /Opciones adicionales/ })
+  await advanced.click()
+  const add = page.getByRole("button", { name: "Añadir sorpresa" })
+  await add.click()
+  await add.click()
+  await page.locator("#sorpresa-0-label").fill("Premio uno")
+  await page.locator("#sorpresa-1-label").fill("Premio dos")
+  const second = page.locator("#sorpresa-1")
+  await second.click()
+  await page.getByRole("option", { name: "1", exact: true }).click()
+  await advanced.click()
+  await expect(advanced).toHaveAttribute("aria-expanded", "false")
+  await page.getByRole("button", { name: /Publicar tarjeta|Guardar bloqueada/ }).click()
+  await expect(advanced).toHaveAttribute("aria-expanded", "true")
+  await expect(second).toBeFocused()
+  await expect(page.getByText("Ya hay otra sorpresa en el mismo sello")).toBeVisible()
 })
 
 test("el cliente se inscribe y el operador sella y canjea en Supabase local", async ({ page, browser, request }) => {
@@ -204,8 +256,10 @@ test("la solicitud de demo llega a Mailpit y un reintento conserva el folio", as
   const form = page.locator("#demo form")
   await form.getByLabel("Nombre completo").fill("Cliente de pruebas")
   await form.getByLabel("Negocio", { exact: true }).fill(business)
-  await form.getByLabel("Giro de negocio").selectOption("cafeteria")
-  await form.getByLabel("Sucursales").selectOption("1")
+  await form.getByRole("combobox", { name: "Giro de negocio" }).click()
+  await page.getByRole("option", { name: "Cafetería", exact: true }).click()
+  await form.getByRole("combobox", { name: "Sucursales" }).click()
+  await page.getByRole("option", { name: "1 sucursal", exact: true }).click()
   await form.getByLabel("Correo o WhatsApp").fill("demostracion@example.com")
   const submit = form.getByRole("button", { name: "Solicitar demo", exact: true })
   await submit.click()

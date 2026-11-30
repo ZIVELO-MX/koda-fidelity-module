@@ -1,5 +1,6 @@
 "use client"
 
+import { Disclosure } from "@/components/ui/disclosure"
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import Image from "next/image"
 import Link from "next/link"
@@ -1083,12 +1084,9 @@ export function SolicitudCreada({
         </Button>
       </div>
 
-      <details className="rounded-xl border border-border p-3">
-        <summary className="min-h-11 cursor-pointer text-sm font-medium text-foreground">
-          Ver el texto del correo
-        </summary>
+      <Disclosure title="Ver el texto del correo">
         <pre className="mt-2 overflow-x-auto whitespace-pre-wrap text-xs text-muted-foreground">{cuerpo}</pre>
-      </details>
+      </Disclosure>
     </section>
   )
 }

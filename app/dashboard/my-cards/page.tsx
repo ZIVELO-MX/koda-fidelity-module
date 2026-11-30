@@ -1,5 +1,6 @@
 "use client"
 
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { useState, useCallback, useMemo, useEffect } from "react"
 import Link from "next/link"
 import type { Session } from "@supabase/supabase-js"
@@ -566,18 +567,19 @@ export default function DashboardMyCardsPage() {
           )}
 
           {cards.length === 0 && (
-            <div className="text-center py-20">
-              <p className="text-muted-foreground mb-4">No tienes tarjetas de lealtad</p>
-              <p className="text-sm text-muted-foreground">
-                Escanea un código QR en un negocio para obtener tu primera tarjeta
-              </p>
-            </div>
+            <Empty className="border border-border bg-card">
+              <EmptyHeader>
+                <EmptyTitle>No tienes tarjetas de lealtad</EmptyTitle>
+                <EmptyDescription>Escanea un código QR en un negocio para obtener tu primera tarjeta.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           )}
 
           {cards.length > 0 && filteredActive.length === 0 && search.trim() && (
-            <div className="text-center py-12">
-              <p className="text-muted-foreground">Sin resultados para &ldquo;{search}&rdquo;</p>
-            </div>
+            <Empty className="border border-border bg-card">
+              <EmptyTitle>Sin resultados para &ldquo;{search}&rdquo;</EmptyTitle>
+              <Button type="button" variant="outline" onClick={() => setSearch("")}>Limpiar búsqueda</Button>
+            </Empty>
           )}
 
           <div className="pt-6 border-t border-border lg:hidden">

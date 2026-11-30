@@ -1,7 +1,8 @@
 "use client"
 
+import { RetryAlert } from "@/components/ui/retry-alert"
 import { useCallback, useEffect, useState } from "react"
-import { AlertCircle, Loader2 } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { fallaDe, SIN_CONEXION, type Fallo } from "@/lib/fallos-de-api"
 
@@ -118,24 +119,13 @@ export function ActividadPaginada() {
       )}
 
       {fallo && (
-        <div role="alert" className="space-y-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
-          <div className="flex gap-3">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
-            <div className="space-y-1">
-              <p className="font-medium text-foreground">{fallo.titulo}</p>
-              <p className="text-sm text-muted-foreground">{fallo.detalle}</p>
-              {fallo.accion && <p className="text-sm text-muted-foreground">{fallo.accion}</p>}
-              {fallo.requestId && (
-                <p className="font-mono text-xs text-muted-foreground">Referencia: {fallo.requestId}</p>
-              )}
-            </div>
-          </div>
-          {fallo.reintentable && (
-            <Button type="button" variant="outline" className="min-h-11" onClick={() => void pedir(cursor, () => true)}>
-              Reintentar
-            </Button>
-          )}
-        </div>
+        <RetryAlert
+          title={fallo.titulo}
+          detail={fallo.detalle}
+          action={fallo.accion}
+          reference={fallo.requestId}
+          onRetry={fallo.reintentable ? () => void pedir(cursor, () => true) : undefined}
+        />
       )}
 
       {!primeraCarga && !fallo && movimientos.length === 0 && (

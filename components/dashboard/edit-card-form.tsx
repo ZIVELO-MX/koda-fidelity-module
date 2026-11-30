@@ -1,10 +1,13 @@
 "use client"
 
+import { Slider } from "@/components/ui/slider"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Disclosure } from "@/components/ui/disclosure"
 import { submitCardChange } from "@/lib/submit-card-change"
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowLeft, ChevronDown, Loader2, Plus, Save, Trash2 } from "lucide-react"
+import { ArrowLeft, Loader2, Plus, Save, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -120,6 +123,18 @@ export function EditCardForm({
       .catch(() => {})
   }, [cardId])
 
+  const [showOptions, setShowOptions] = useState(false)
+  const pendingOptionFocus = useRef<string | null>(null)
+  useEffect(() => {
+    if (!showOptions || !pendingOptionFocus.current) return
+    const frame = requestAnimationFrame(() => {
+      const id = pendingOptionFocus.current
+      pendingOptionFocus.current = null
+      if (id) document.getElementById(id)?.focus()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [showOptions])
+
   const limpiarError = (campo: string) => setErrors((prev) => ({ ...prev, [campo]: "" }))
 
   const cambiarSorpresa = (i: number, cambios: Partial<MilestoneEdit>) => {
@@ -155,7 +170,12 @@ export function EditCardForm({
     })
     setErrors(errores)
     if (primerCampo) {
-      document.getElementById(`edit-${primerCampo}`)?.focus()
+      if (!showOptions && primerCampo.startsWith("sorpresa-")) {
+        pendingOptionFocus.current = `edit-${primerCampo}`
+        setShowOptions(true)
+      } else {
+        document.getElementById(`edit-${primerCampo}`)?.focus()
+      }
       return
     }
 
@@ -335,16 +355,9 @@ export function EditCardForm({
             {(proThemeBlocked || warnsOfPro) && <TemaProRequiereProAlert />}
           </section>
 
-          <details className="group rounded-2xl border border-border bg-card">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 p-6 [&::-webkit-details-marker]:hidden">
-              <span className="min-w-0">
-                <span className="block font-medium text-foreground">Opciones adicionales</span>
-                <span className="block text-xs text-muted-foreground">{resumenDeDefectos}</span>
-              </span>
-              <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
-            </summary>
+          <Disclosure title="Opciones adicionales" description={resumenDeDefectos} open={showOptions} onOpenChange={setShowOptions}>
 
-            <div className="space-y-6 border-t border-border p-6">
+            <div className="space-y-6">
               <div className="space-y-2">
                 <Label htmlFor="edit-description">Descripción</Label>
                 <Textarea
@@ -381,17 +394,18 @@ export function EditCardForm({
                     <div className="flex items-end justify-between gap-3">
                       <div className="space-y-1.5">
                         <Label htmlFor={`edit-sorpresa-${i}`} className="text-xs">En el sello</Label>
-                        <select
-                          id={`edit-sorpresa-${i}`}
-                          value={m.stampNumber}
-                          onChange={(e) => cambiarSorpresa(i, { stampNumber: Number(e.target.value) })}
-                          aria-invalid={!!errors[`sorpresa-${i}`]}
-                          className="min-h-11 rounded-lg border border-input bg-background px-3 text-sm focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                        >
-                          {Array.from({ length: stampsRequired }, (_, k) => k + 1).map((n) => (
-                            <option key={n} value={n}>{n}</option>
-                          ))}
-                        </select>
+                        <Select value={String(m.stampNumber)} onValueChange={(value) => cambiarSorpresa(i, { stampNumber: Number(value) })}>
+                          <SelectTrigger id={`edit-sorpresa-${i}`} aria-invalid={!!errors[`sorpresa-${i}`]} className="min-h-11">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectGroup>
+                              {Array.from({ length: stampsRequired }, (_, k) => k + 1).map((n) => (
+                                <SelectItem key={n} value={String(n)}>{n}</SelectItem>
+                              ))}
+                            </SelectGroup>
+                          </SelectContent>
+                        </Select>
                       </div>
                       <Button
                         type="button"
@@ -428,20 +442,13 @@ export function EditCardForm({
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label htmlFor={`edit-sorpresa-${i}-prob`} className="text-xs">Probabilidad</Label>
+                      <span className="text-xs font-medium">Probabilidad</span>
                       <div className="flex items-center gap-2">
-                        <input
-                          id={`edit-sorpresa-${i}-prob`}
-                          type="range"
-                          min={0}
-                          max={100}
-                          value={m.probability}
-                          onChange={(e) => cambiarSorpresa(i, { probability: Number(e.target.value) })}
-                          className="h-2 flex-1 cursor-pointer appearance-none rounded-full border-2"
-                          style={{
-                            accentColor: getRarityColor(m.probability),
-                            borderColor: getRarityColor(m.probability),
-                          }}
+                        <Slider
+                          thumbLabel="Probabilidad"
+                          value={[m.probability]}
+                          onValueChange={([probability]) => cambiarSorpresa(i, { probability })}
+                          className="min-h-8 flex-1"
                         />
                         <span className="w-10 text-right font-mono text-sm">{m.probability}%</span>
                       </div>
@@ -476,7 +483,7 @@ export function EditCardForm({
                 </Button>
               </div>
             </div>
-          </details>
+          </Disclosure>
         </div>
 
         <div className="h-fit xl:sticky xl:top-24">

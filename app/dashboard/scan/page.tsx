@@ -1,5 +1,6 @@
 "use client"
 
+import { RetryAlert } from "@/components/ui/retry-alert"
 import { useState, useEffect, Suspense, useCallback, useRef } from "react"
 import Image from "next/image"
 import Link from "next/link"
@@ -361,28 +362,12 @@ function ScanPageInner() {
                 )}
 
                 {searchError && (
-                  <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4">
-                    <p className="text-sm font-medium text-foreground">{searchError.mensaje}</p>
-                    {searchError.accion && (
-                      <p className="mt-1 text-sm text-muted-foreground">{searchError.accion}</p>
-                    )}
-                    {searchError.reintentable && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="mt-3 min-h-10"
-                        onClick={() => void buscar(1, false)}
-                      >
-                        Reintentar
-                      </Button>
-                    )}
-                    {searchError.requestId && (
-                      <p className="mt-3 text-xs text-muted-foreground">
-                        Referencia para soporte: <span className="font-mono">{searchError.requestId}</span>
-                      </p>
-                    )}
-                  </div>
+                  <RetryAlert
+                    title={searchError.mensaje}
+                    action={searchError.accion}
+                    reference={searchError.requestId}
+                    onRetry={searchError.reintentable ? () => void buscar(1, false) : undefined}
+                  />
                 )}
 
                 {/* La API pagina, así que la lista puede estar recortada. Decirlo

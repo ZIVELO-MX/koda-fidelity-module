@@ -1,3 +1,4 @@
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Input } from "@/components/ui/input"
@@ -114,7 +115,7 @@ export default async function CustomersPage({
               {orderParam && <input type="hidden" name="order" value={orderParam} />}
             </form>
           </div>
-          {(q || cardFilter || soloListos) && (
+          {visibles.length > 0 && (q || cardFilter || soloListos) && (
             <Button asChild variant="ghost">
               <Link href="/dashboard/customers">Limpiar filtros</Link>
             </Button>
@@ -166,25 +167,27 @@ export default async function CustomersPage({
       </div>
 
       {visibles.length === 0 ? (
-        <div className="text-center py-20">
-          <h3 className="text-lg font-semibold text-foreground mb-2">
-            {q || cardFilter || soloListos ? "No se encontraron clientes" : "Aún no tienes clientes"}
-          </h3>
-          <p className="text-muted-foreground mb-6">
-            {soloListos
-              ? "Nadie tiene la tarjeta completa con estos filtros"
-              : q
-              ? "Intenta con otro término de búsqueda"
-              : cardFilter
-              ? `No hay clientes en "${activeCard?.name ?? "esta tarjeta"}"`
-              : "Los clientes se registrarán al unirse a tus tarjetas"}
-          </p>
-          {!q && !cardFilter && !soloListos && (
+        <Empty className="border border-border bg-card">
+          <EmptyHeader>
+            <EmptyTitle>{q || cardFilter || soloListos ? "No se encontraron clientes" : "Aún no tienes clientes"}</EmptyTitle>
+            <EmptyDescription>
+              {soloListos
+                ? "Nadie tiene la tarjeta completa con estos filtros"
+                : q
+                ? "Intenta con otro término de búsqueda"
+                : cardFilter
+                ? `No hay clientes en "${activeCard?.name ?? "esta tarjeta"}"`
+                : "Los clientes se registrarán al unirse a tus tarjetas"}
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
             <Button asChild variant="outline">
-              <Link href="/dashboard/cards">Ver tarjetas</Link>
+              {q || cardFilter || soloListos
+                ? <Link href="/dashboard/customers">Limpiar filtros</Link>
+                : <Link href="/dashboard/cards">Ver tarjetas</Link>}
             </Button>
-          )}
-        </div>
+          </EmptyContent>
+        </Empty>
       ) : (
         <CustomersTable
           customers={visibles}

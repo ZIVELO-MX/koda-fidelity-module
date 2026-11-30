@@ -569,3 +569,24 @@
     backdrop-filter: none;
   }
 }
+
+/* Radix measures the real content height, including text reflow. */
+@keyframes koda-accordion-expand {
+  from { height: 0; }
+  to { height: var(--radix-accordion-content-height); }
+}
+
+@keyframes koda-accordion-collapse {
+  from { height: var(--radix-accordion-content-height); }
+  to { height: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="accordion-content"][data-state="open"] {
+    animation: koda-accordion-expand 220ms ease-out;
+  }
+
+  [data-slot="accordion-content"][data-state="closed"] {
+    animation: koda-accordion-collapse 170ms ease-in;
+  }
+}
