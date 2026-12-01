@@ -448,11 +448,11 @@ export function DashboardSidebar({
       </aside>
 
       {/* Mobile bottom navbar */}
-      <nav
+      <nav aria-label="Navegación del panel"
         className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-card border-t border-border"
         style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
-        <div className="flex items-end justify-around h-16 px-2">
+        <div className="grid h-16 auto-cols-fr grid-flow-col items-stretch gap-2 px-2">
           {mobileIzquierda.map((item) => {
             const isActive =
               pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href))
@@ -461,12 +461,12 @@ export function DashboardSidebar({
                 key={item.name}
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
-                className="flex flex-col items-center justify-center gap-0.5 min-h-11 min-w-0 px-2 py-1 rounded-lg transition-colors"
+                className="flex min-w-0 flex-col items-center justify-end gap-1 rounded-lg px-1 pb-2 pt-1 transition-colors"
               >
                 <item.icon className={cn("h-5 w-5", isActive ? "text-primary" : "text-muted-foreground")} />
                 <span
                   className={cn(
-                    "text-[10px] font-medium leading-tight truncate w-full text-center",
+                    "text-[10px] font-medium leading-3 truncate w-full text-center",
                     isActive ? "text-primary" : "text-muted-foreground",
                   )}
                 >
@@ -480,12 +480,12 @@ export function DashboardSidebar({
           <Link
             href="/dashboard/scan"
             aria-current={isScanActive ? "page" : undefined}
-            className="flex flex-col items-center gap-0.5 -mt-4 pb-1"
+            className="flex min-w-0 flex-col items-center justify-end gap-1 rounded-lg px-1 pb-2 pt-1 transition-colors relative"
             aria-label="Abrir escáner"
           >
             <div
               className={cn(
-                "h-14 w-14 rounded-full flex items-center justify-center shadow-lg transition-all",
+                "absolute bottom-6 left-1/2 flex size-12 -translate-x-1/2 items-center justify-center rounded-full shadow-lg transition-all",
                 isScanActive
                   ? "bg-primary scale-105 shadow-primary/40"
                   : "bg-primary/90 hover:bg-primary shadow-primary/20",
@@ -495,7 +495,7 @@ export function DashboardSidebar({
             </div>
             <span
               className={cn(
-                "text-[10px] font-medium leading-tight",
+                "text-[10px] font-medium leading-3",
                 isScanActive ? "text-primary" : "text-muted-foreground",
               )}
             >
@@ -511,12 +511,12 @@ export function DashboardSidebar({
                 key={item.name}
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
-                className="flex flex-col items-center justify-center gap-0.5 min-h-11 min-w-0 px-2 py-1 rounded-lg transition-colors"
+                className="flex min-w-0 flex-col items-center justify-end gap-1 rounded-lg px-1 pb-2 pt-1 transition-colors"
               >
                 <item.icon className={cn("h-5 w-5", isActive ? "text-primary" : "text-muted-foreground")} />
                 <span
                   className={cn(
-                    "text-[10px] font-medium leading-tight truncate w-full text-center",
+                    "text-[10px] font-medium leading-3 truncate w-full text-center",
                     isActive ? "text-primary" : "text-muted-foreground",
                   )}
                 >
@@ -530,13 +530,13 @@ export function DashboardSidebar({
           <button
             ref={menuTrigger}
             onClick={() => setMoreOpen(true)}
-            className="flex flex-col items-center justify-center gap-0.5 min-h-11 min-w-0 px-2 py-1 rounded-lg transition-colors"
+            className="flex min-w-0 flex-col items-center justify-end gap-1 rounded-lg px-1 pb-2 pt-1 transition-colors"
             aria-label="Abrir menú"
           >
             <Menu className={cn("h-5 w-5", isMenuActive ? "text-primary" : "text-muted-foreground")} />
             <span
               className={cn(
-                "text-[10px] font-medium leading-tight truncate w-full text-center",
+                "text-[10px] font-medium leading-3 truncate w-full text-center",
                 isMenuActive ? "text-primary" : "text-muted-foreground",
               )}
             >

@@ -117,7 +117,7 @@ export function LandingMobileNav() {
           <button
             ref={buttonRef}
             type="button"
-            className="p-3 -mr-2 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors duration-150 active:scale-[0.93]"
+            className="grid size-11 place-items-center rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors duration-150 active:scale-[0.93]"
             aria-label={open ? "Cerrar menú" : "Abrir menú de navegación"}
           >
             <HamburgerIcon open={open} />
@@ -143,7 +143,7 @@ export function LandingMobileNav() {
           </div>
 
           <nav
-            className="flex flex-col px-3 pb-2 gap-0.5"
+            className="flex flex-col gap-1 px-3 pb-2"
             aria-label="Navegación principal"
           >
             {links.map((link, i) => (

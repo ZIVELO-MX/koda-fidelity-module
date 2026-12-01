@@ -1,5 +1,6 @@
 "use client"
 
+import { DashboardPageHeader } from "@/components/dashboard/page-header"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import {
@@ -283,28 +284,22 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
       )}
 
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Equipo</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {users.length === 1
+      <DashboardPageHeader title="Equipo" description={users.length === 1
               ? `1 / ${memberLimit}, solo tú tienes acceso al negocio`
-              : `${users.length} / ${memberLimit} personas con acceso`}
-          </p>
-        </div>
+              : `${users.length} / ${memberLimit} personas con acceso`}>
         {isAtLimit ? (
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground border border-border rounded-lg px-3 py-2">
             <Lock className="h-3.5 w-3.5" />
             Límite alcanzado
           </div>
         ) : (
-          <Button onClick={() => { resetInviteModal(); setInviteOpen(true) }} className="min-h-11 gap-2">
+          <Button size="touch" onClick={() => { resetInviteModal(); setInviteOpen(true) }} >
             <UserPlus className="h-4 w-4" />
             <span className="hidden sm:inline">Invitar colaborador</span>
             <span className="sm:hidden">Invitar</span>
           </Button>
         )}
-      </div>
+      </DashboardPageHeader>
 
       {/* Team list */}
       <div className="rounded-xl border border-border overflow-hidden bg-card">

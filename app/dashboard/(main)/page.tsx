@@ -1,3 +1,4 @@
+import { DashboardPageHeader } from "@/components/dashboard/page-header"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -155,26 +156,20 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Panel</h1>
-          <p className="text-muted-foreground">¡Bienvenido, {business.nickname ?? business.name}! Esto es lo que está pasando.</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" className="min-h-11" asChild>
+      <DashboardPageHeader title="Panel" description={<>¡Bienvenido, {business.nickname ?? business.name}! Esto es lo que está pasando.</>}>
+          <Button size="touch" variant="outline" asChild>
             <Link href="/dashboard/scan">
-              <Stamp className="h-4 w-4 mr-2" />
+              <Stamp className="size-4" aria-hidden="true" />
               Escáner
             </Link>
           </Button>
-          {userRecord.role === "admin" && <Button className="min-h-11" asChild>
+          {userRecord.role === "admin" && <Button size="touch" asChild>
             <Link href="/dashboard/cards/new">
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="size-4" aria-hidden="true" />
               Crear Tarjeta
             </Link>
           </Button>}
-        </div>
-      </div>
+      </DashboardPageHeader>
 
       {hayAtencion && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800 px-4 py-3 flex gap-3">

@@ -80,6 +80,55 @@ test("crear tarjeta abre las opciones adicionales y enfoca una sorpresa inválid
   await expect(page.getByText("Ya hay otra sorpresa en el mismo sello")).toBeVisible()
 })
 
+test("las tarjetas comparten filas aunque varíen el título y el vencimiento", async ({ page }) => {
+  const prisma = new PrismaClient()
+  const marker = `Alineación ${randomUUID().slice(0, 8)}`
+  const fields = { businessId: "business-local-fidelity", reward: "Café gratis", stampsRequired: 5 } as const
+  const created: string[] = []
+  try {
+    for (const extra of [
+      { name: `${marker} corta` },
+      { name: `${marker} con un nombre largo que ocupa dos líneas en el listado`, stampsRequired: 12 },
+      { name: `${marker} vence pronto`, expiresAt: new Date(Date.now() + 2 * 86_400_000) },
+    ]) {
+      const card = await prisma.loyaltyCard.create({ data: { ...fields, ...extra } })
+      created.push(card.id)
+    }
+
+    await page.setViewportSize({ width: 1500, height: 1000 })
+    await page.goto("/login")
+    await page.getByLabel("Correo electrónico").fill("operator.local@dev.invalid")
+    await page.getByRole("button", { name: "Continuar", exact: true }).click()
+    await page.locator('input[name="password"]').fill("KodaLocal123!")
+    await page.getByRole("button", { name: "Iniciar sesión" }).click()
+    await expect(page.getByRole("heading", { name: "Panel" })).toBeVisible()
+
+    await page.goto(`/dashboard/cards?q=${encodeURIComponent(marker)}`)
+    const grid = page.locator("[data-card-grid]")
+    const actions = grid.getByRole("link", { name: "Ver tarjeta", exact: true })
+    await expect(actions).toHaveCount(3)
+    await expect(grid.getByText(/Vence en /)).toBeVisible()
+    const y = await actions.evaluateAll(links => links.map(link => link.getBoundingClientRect().top))
+    expect(Math.max(...y) - Math.min(...y)).toBeLessThan(1)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    const mobile = page.getByRole("navigation", { name: "Navegación del panel" })
+    await expect(mobile.getByRole("link", { name: "Abrir escáner" })).toBeVisible()
+    const bounds = await mobile.locator("a, button").evaluateAll(items => items.map(item => ({
+      width: item.getBoundingClientRect().width,
+      labelBottom: item.lastElementChild!.getBoundingClientRect().bottom,
+    })))
+    expect(Math.max(...bounds.map(item => item.width)) - Math.min(...bounds.map(item => item.width))).toBeLessThan(1)
+    expect(Math.max(...bounds.map(item => item.labelBottom)) - Math.min(...bounds.map(item => item.labelBottom))).toBeLessThan(1)
+  } finally {
+    try {
+      await prisma.loyaltyCard.deleteMany({ where: { id: { in: created } } })
+    } finally {
+      await prisma.$disconnect()
+    }
+  }
+})
+
 test("el cliente se inscribe y el operador sella y canjea en Supabase local", async ({ page, browser, request }) => {
   const preview = await request.get("/opengraph-image")
   expect(preview.ok()).toBeTruthy()

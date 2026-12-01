@@ -1,3 +1,4 @@
+import { DashboardPageHeader } from "@/components/dashboard/page-header"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import Link from "next/link"
 import { redirect } from "next/navigation"
@@ -87,15 +88,11 @@ export default async function CustomersPage({
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground text-balance">Clientes</h1>
-          <p className="text-muted-foreground">Consulta y gestiona los miembros de tu programa de lealtad</p>
-        </div>
-        <Button asChild variant="outline" className="w-full sm:w-auto">
+      <DashboardPageHeader title="Clientes" description="Consulta y gestiona los miembros de tu programa de lealtad">
+        <Button size="touch" asChild variant="outline" className="w-full sm:w-auto">
           <Link href="/dashboard/cards">Ver tarjetas</Link>
         </Button>
-      </div>
+      </DashboardPageHeader>
 
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row gap-3">

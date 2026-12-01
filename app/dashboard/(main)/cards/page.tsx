@@ -1,3 +1,4 @@
+import { DashboardPageHeader } from "@/components/dashboard/page-header"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -80,12 +81,7 @@ export default async function CardsPage({
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground text-balance">Tarjetas de Lealtad</h1>
-          <p className="text-muted-foreground">Gestiona tus campañas de tarjetas de lealtad digitales</p>
-        </div>
-        <div className="grid grid-cols-1 gap-2 sm:flex">
+      <DashboardPageHeader title="Tarjetas de Lealtad" description="Gestiona tus campañas de tarjetas de lealtad digitales">
           {business.users[0]?.role === "admin" && subscription && primaryCards.length > 0 && (
             <PrimaryCardConfigurator
               cards={primaryCards.filter((card) => card.status === "ACTIVE" || card.status === "LOCKED_BY_PLAN")}
@@ -93,30 +89,29 @@ export default async function CardsPage({
               plan={accountPlan!}
             />
           )}
-          <Button variant="outline" asChild>
+          <Button size="touch" variant="outline" asChild>
             <Link href="/dashboard/cards/archived">
-              <Archive className="h-4 w-4 mr-2" aria-hidden="true" />
+              <Archive className="size-4" aria-hidden="true" />
               Archivadas
             </Link>
           </Button>
-          <Button asChild>
+          <Button size="touch" asChild>
             <Link href="/dashboard/cards/new">
-              <Plus className="h-4 w-4 mr-2" aria-hidden="true" />
+              <Plus className="size-4" aria-hidden="true" />
               Crear Tarjeta
             </Link>
           </Button>
-        </div>
-      </div>
+      </DashboardPageHeader>
 
-      <div className="flex flex-col sm:flex-row gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative w-full flex-1 sm:max-w-md">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <form method="GET">
-            <Input name="q" placeholder="Buscar tarjetas…" className="pl-10" defaultValue={q ?? ""} autoComplete="off" />
+            <Input name="q" placeholder="Buscar tarjetas…" className="h-11 pl-10" defaultValue={q ?? ""} autoComplete="off" />
             {statusParam && <input type="hidden" name="status" value={statusParam} />}
           </form>
         </div>
-        <div className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-muted p-1 sm:self-start">
+        <div className="flex min-h-11 max-w-full items-center gap-1 overflow-x-auto rounded-xl bg-muted p-1">
           {STATUS_OPTIONS.map((opt) => (
             <Link
               key={opt.value}
@@ -155,7 +150,7 @@ export default async function CardsPage({
           )}
         </div>
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div data-card-grid="" className="grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
           {/* La tarjeta se muestra tal como la ve el cliente. Antes era una
               franja de color con la inicial del nombre, que no dice nada de lo
               que se publicó. */}
@@ -167,13 +162,13 @@ export default async function CardsPage({
             return (
               <div
                 key={card.id}
-                className={`overflow-hidden rounded-2xl bg-card transition-[border-color,box-shadow] hover:shadow-lg ${
+                className={`row-span-5 grid min-w-0 grid-rows-subgrid gap-y-3 overflow-hidden rounded-2xl border bg-card p-5 transition-[border-color,box-shadow] hover:shadow-lg ${
                   isPrimary
-                    ? `border-2 border-primary shadow-md shadow-primary/15 ${card.expired ? "opacity-80" : ""}`
-                    : `border border-border ${card.expired ? "opacity-80" : ""}`
+                    ? `border-primary ring-1 ring-inset ring-primary shadow-md shadow-primary/15 ${card.expired ? "opacity-80" : ""}`
+                    : `border-border ${card.expired ? "opacity-80" : ""}`
                 }`}
               >
-                <div className="p-5">
+                <div className="min-w-0 self-start">
                   <LoyaltyCardPreview
                     businessName={business.name}
                     businessLogo={business.logoUrl ?? undefined}
@@ -191,29 +186,29 @@ export default async function CardsPage({
                   />
                 </div>
 
-                <div className="space-y-3 px-5 pb-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="min-w-0 line-clamp-2 font-semibold text-foreground">{card.name}</h3>
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                      {isPrimary && (
-                        <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">Principal</span>
-                      )}
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                          card.status === "LOCKED_BY_PLAN"
-                            ? "bg-amber-100 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300"
-                            : card.expired
-                            ? "bg-amber-100 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300"
-                            : "bg-green-100 text-green-700 dark:bg-green-950/30 dark:text-green-300"
-                        }`}
-                      >
-                        {card.status === "LOCKED_BY_PLAN" ? "Bloqueada por plan" : card.expired ? "Vencida" : "Activa"}
-                      </span>
-                    </div>
+                <div className="flex min-w-0 items-start justify-between gap-2">
+                  <h3 className="min-w-0 line-clamp-2 font-semibold text-foreground">{card.name}</h3>
+                  <div className="flex max-w-[50%] flex-wrap justify-end gap-1">
+                    {isPrimary && (
+                      <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">Principal</span>
+                    )}
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                        card.status === "LOCKED_BY_PLAN"
+                          ? "bg-amber-100 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300"
+                          : card.expired
+                          ? "bg-amber-100 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300"
+                          : "bg-green-100 text-green-700 dark:bg-green-950/30 dark:text-green-300"
+                      }`}
+                    >
+                      {card.status === "LOCKED_BY_PLAN" ? "Bloqueada por plan" : card.expired ? "Vencida" : "Activa"}
+                    </span>
                   </div>
+                </div>
 
-                  <p className="truncate text-sm text-muted-foreground">{card.reward}</p>
+                <p className="truncate text-sm text-muted-foreground">{card.reward}</p>
 
+                <div className="min-w-0 space-y-1">
                   <p className="text-sm text-muted-foreground">
                     <span className="font-medium text-foreground">{card._count.customers}</span>{" "}
                     cliente{card._count.customers !== 1 ? "s" : ""}
@@ -229,13 +224,13 @@ export default async function CardsPage({
                         : `Vence en ${diasParaVencer} día${diasParaVencer !== 1 ? "s" : ""}`}
                     </p>
                   )}
-
-                  <Button asChild variant="outline" className="min-h-11 w-full">
-                    <Link href={card.status === "LOCKED_BY_PLAN" ? `/dashboard/cards/${card.id}/edit` : `/dashboard/cards/${card.id}`}>
-                      {card.status === "LOCKED_BY_PLAN" ? "Editar tarjeta" : "Ver tarjeta"}
-                    </Link>
-                  </Button>
                 </div>
+
+                <Button asChild variant="outline" className="min-h-11 w-full self-end">
+                  <Link href={card.status === "LOCKED_BY_PLAN" ? `/dashboard/cards/${card.id}/edit` : `/dashboard/cards/${card.id}`}>
+                    {card.status === "LOCKED_BY_PLAN" ? "Editar tarjeta" : "Ver tarjeta"}
+                  </Link>
+                </Button>
               </div>
             )
           })}
@@ -243,7 +238,7 @@ export default async function CardsPage({
           {status !== "expired" && (
             <Link
               href="/dashboard/cards/new"
-              className="flex min-h-[200px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-muted/30 p-8 text-center transition-[border-color,background-color] hover:border-primary/50 hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:min-h-[400px]"
+              className="row-span-5 flex min-h-[200px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-muted/30 p-8 text-center transition-[border-color,background-color] hover:border-primary/50 hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:min-h-[400px]"
             >
               <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
                 <Plus className="h-8 w-8 text-primary" />
