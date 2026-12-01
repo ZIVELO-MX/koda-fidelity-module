@@ -1,5 +1,14 @@
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
+import { Plus } from "lucide-react"
 
+/**
+ * Acordeón nativo con `details` y `summary`. Es accesible por construcción, se
+ * abre sin JavaScript y no necesita librería.
+ *
+ * La primera abre por defecto: enseña que el acordeón se abre y responde la
+ * duda más común sin pedir un clic. El ícono gira 45 grados al abrir, y el foco
+ * se pinta explícitamente porque el que hereda el navegador se pierde sobre el
+ * fondo claro.
+ */
 // Se exporta porque el JSON-LD de la landing y llms.txt responden con estas
 // mismas preguntas: una sola fuente, para que la respuesta que cita un
 // asistente sea palabra por palabra la que lee el visitante.
@@ -40,17 +49,24 @@ export const PREGUNTAS = [
 
 export function Preguntas() {
   return (
-    <Accordion type="multiple" defaultValue={[PREGUNTAS[0].pregunta]} className="mx-auto max-w-2xl border-y border-border">
-      {PREGUNTAS.map(({ pregunta, respuesta }) => (
-        <AccordionItem key={pregunta} value={pregunta}>
-          <AccordionTrigger className="min-h-11 px-2 py-4 text-base text-foreground">
-            {pregunta}
-          </AccordionTrigger>
-          <AccordionContent className="px-2 pr-8 text-base leading-relaxed text-muted-foreground">
-            {respuesta}
-          </AccordionContent>
-        </AccordionItem>
+    <div className="mx-auto max-w-2xl divide-y divide-border border-y border-border">
+      {PREGUNTAS.map((entrada, i) => (
+        <details key={entrada.pregunta} open={i === 0} className="group py-2">
+          {/* La pregunta es un encabezado de verdad, no texto suelto: es lo que
+              deja que un buscador o un asistente la extraiga como pregunta. Va
+              como hijo único del summary, que es lo que permite el estándar. */}
+          <summary className="cursor-pointer list-none rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+            <h3 className="flex min-h-11 items-center justify-between gap-4 py-3 text-left font-medium text-foreground">
+              {entrada.pregunta}
+              <Plus
+                className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-45"
+                aria-hidden="true"
+              />
+            </h3>
+          </summary>
+          <p className="pb-4 pr-8 text-muted-foreground leading-relaxed">{entrada.respuesta}</p>
+        </details>
       ))}
-    </Accordion>
+    </div>
   )
 }
