@@ -17,6 +17,8 @@ import {
   Camera,
   Menu,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -259,37 +261,49 @@ export function DashboardSidebar({
       >
         <div
           className={cn(
-            "flex items-center border-b border-border shrink-0",
-            collapsed ? "justify-center px-0 py-5" : "gap-2 px-6 py-5",
+            "flex items-center border-b border-border shrink-0 py-5",
+            collapsed ? "justify-center" : "gap-2 px-4",
           )}
         >
-          {/* Colapsada, el propio logo recupera la barra. Así no hace falta un
-              botón de expandir suelto, que además quedaba lejos del sitio donde
-              se plegó. Solo en escritorio: este aside no existe en móvil. */}
-          {collapsed ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  onClick={onToggleCollapse}
-                  aria-label="Expandir barra lateral"
-                  aria-expanded={false}
-                  className="flex min-h-11 min-w-11 items-center justify-center rounded-lg transition-colors hover:bg-muted"
-                >
-                  <Image src="/short-logo.svg" alt="" width={36} height={36} className="size-9 shrink-0" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="right">Expandir barra lateral</TooltipContent>
-            </Tooltip>
-          ) : (
+          {!collapsed && (
             <>
-              <Image src="/short-logo.svg" alt="Koda" width={36} height={36} className="size-9 shrink-0" />
-              <div className="flex flex-col">
-                <span className="font-semibold text-foreground">Koda Fidelity</span>
-                <span className="text-xs text-muted-foreground">Plataforma de Lealtad</span>
+              <Image src="/short-logo.svg" alt="" width={36} height={36} className="size-9 shrink-0" />
+              <div className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate font-semibold text-foreground">Koda Fidelity</span>
+                <span className="truncate text-xs text-muted-foreground">Plataforma de Lealtad</span>
               </div>
             </>
           )}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                aria-label={collapsed ? "Expandir menú" : "Colapsar menú"}
+                aria-expanded={!collapsed}
+                className="group relative flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                {collapsed ? (
+                  <>
+                    <Image
+                      src="/short-logo.svg"
+                      alt=""
+                      width={36}
+                      height={36}
+                      className="size-9 motion-safe:transition-opacity group-hover:opacity-0 group-focus-visible:opacity-0"
+                    />
+                    <PanelLeftOpen
+                      aria-hidden="true"
+                      className="absolute size-5 opacity-0 motion-safe:transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                    />
+                  </>
+                ) : (
+                  <PanelLeftClose aria-hidden="true" className="size-5" />
+                )}
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="right">{collapsed ? "Expandir menú" : "Colapsar menú"}</TooltipContent>
+          </Tooltip>
         </div>
 
         <nav className="flex min-h-0 flex-1 flex-col overflow-y-auto">
