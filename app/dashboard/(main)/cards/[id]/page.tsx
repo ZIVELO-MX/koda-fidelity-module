@@ -184,6 +184,7 @@ export default async function CardDetailPage({
             <form method="GET">
               <Input
                 name="q"
+                aria-label="Buscar clientes de la tarjeta"
                 placeholder="Buscar clientes…"
                 defaultValue={q || ""}
                 className="pl-10"

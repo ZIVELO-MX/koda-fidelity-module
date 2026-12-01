@@ -164,7 +164,7 @@ export default function BrandingPage() {
             name="businessName"
             value={businessName}
             onChange={(e) => setBusinessName(e.target.value)}
-            placeholder="Ingresa el nombre de tu negocio…"
+            placeholder="Escribe el nombre del negocio"
           />
           <p className="text-xs text-muted-foreground">
             Aparece en las tarjetas de lealtad y comunicaciones con clientes.

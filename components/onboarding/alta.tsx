@@ -653,7 +653,7 @@ function Datos({
         <Input id="nombre-responsable" value={estado.negocio.ownerName ?? ""} onChange={(e) => {
           onCambioLocal({ ...estado, negocio: { ...estado.negocio, ownerName: e.target.value } })
           onCambio({ business: { ownerName: e.target.value } })
-        }} placeholder="Alex García" autoComplete="name" maxLength={120} />
+        }} placeholder="Escribe tu nombre" autoComplete="name" maxLength={120} />
       </div>
 
       <div className="space-y-2">
@@ -667,7 +667,7 @@ function Datos({
             onCambioLocal({ ...estado, negocio: { ...estado.negocio, name: e.target.value } })
             onCambio({ business: { name: e.target.value } })
           }}
-          placeholder="Café Aurora"
+          placeholder="Escribe el nombre del negocio"
           maxLength={120}
           required
           aria-invalid={errorNombre || undefined}
@@ -769,7 +769,7 @@ export function Tarjeta({
               onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, reward: e.target.value } })
               onCambio({ card: { reward: e.target.value } })
             }}
-            placeholder="Décimo café gratis"
+            placeholder="Escribe la recompensa"
             maxLength={240}
             required
             aria-invalid={errorRecompensa || undefined}

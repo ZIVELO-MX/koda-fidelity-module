@@ -39,7 +39,7 @@ export function validarSolicitud(valores: Record<Campo, string>): Partial<Record
 }
 
 const CLASE_CAMPO =
-  "min-h-11 w-full rounded-xl border bg-white px-3.5 text-[#17130f] outline-none transition-colors placeholder:text-[#6b6558] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+  "min-h-11 w-full rounded-xl border bg-white px-3.5 text-[#17130f] outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 
 export function SolicitarDemo() {
   const [valores, setValores] = useState<Record<Campo, string>>({
@@ -125,16 +125,16 @@ export function SolicitarDemo() {
   return (
     <form ref={formulario} onSubmit={enviar} noValidate className="rounded-2xl bg-white p-6 shadow-[0_30px_60px_-24px_rgba(0,0,0,.55)] sm:p-8">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Texto id="nombre" etiqueta="Nombre completo" placeholder="María García" autoComplete="name"
+        <Texto id="nombre" etiqueta="Nombre completo" placeholder="Escribe tu nombre" autoComplete="name"
           valores={valores} setValores={setValores} setTocados={setTocados} error={errorDe("nombre")} />
-        <Texto id="negocio" etiqueta="Negocio" placeholder="Café Aurora" autoComplete="organization"
+        <Texto id="negocio" etiqueta="Negocio" placeholder="Escribe el nombre del negocio" autoComplete="organization"
           valores={valores} setValores={setValores} setTocados={setTocados} error={errorDe("negocio")} />
         <Lista id="giro" etiqueta="Giro de negocio" opciones={GIROS}
           valores={valores} setValores={setValores} setTocados={setTocados} error={errorDe("giro")} />
         <Lista id="sucursales" etiqueta="Sucursales" opciones={SUCURSALES}
           valores={valores} setValores={setValores} setTocados={setTocados} error={errorDe("sucursales")} />
         <div className="sm:col-span-2">
-          <Texto id="contacto" etiqueta="Correo o WhatsApp" placeholder="tu@correo.com o 5512345678"
+          <Texto id="contacto" etiqueta="Correo o WhatsApp" placeholder="Escribe tu correo o número"
             autoComplete="email" valores={valores} setValores={setValores} setTocados={setTocados}
             error={errorDe("contacto")} />
         </div>

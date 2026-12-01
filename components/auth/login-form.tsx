@@ -74,7 +74,7 @@ export function LoginForm() {
                 id="recover-email"
                 name="email"
                 type="email"
-                placeholder="tu@correo.com"
+                placeholder="Escribe tu correo"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -183,7 +183,7 @@ export function LoginForm() {
                   <Input
                     id="email"
                     type="email"
-                    placeholder="tu@correo.com"
+                    placeholder="Escribe tu correo"
                     value={email}
                     onChange={(e) => { setEmail(e.target.value); setError(null) }}
                     required
@@ -221,7 +221,7 @@ export function LoginForm() {
                     id="password"
                     name="password"
                     type={showPassword ? "text" : "password"}
-                    placeholder="Tu contraseña"
+                    placeholder="Escribe tu contraseña"
                     required
                     autoComplete="current-password"
                     autoFocus

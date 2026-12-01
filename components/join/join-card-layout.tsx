@@ -168,7 +168,7 @@ export function JoinCardLayout({
                 <Label htmlFor="name">Tu Nombre</Label>
                 <Input
                   id="name"
-                  placeholder="Ej: Juan Pérez"
+                  placeholder="Escribe tu nombre"
                   value={name}
                   onChange={(e) => onNameChange?.(e.target.value)}
                   className="text-base"
@@ -184,7 +184,7 @@ export function JoinCardLayout({
                 <Input
                   id="email"
                   type="email"
-                  placeholder="ejemplo@correo.com"
+                  placeholder="Escribe tu correo"
                   value={email}
                   onChange={(e) => onEmailChange?.(e.target.value)}
                   className="text-base"

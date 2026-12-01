@@ -382,7 +382,7 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
                         <SelectTrigger className="h-10 w-full sm:w-36 text-xs gap-1.5">
                           {roleChangeId === member.id
                             ? <Loader2 className="h-3 w-3 animate-spin" />
-                            : <SelectValue />
+                            : <SelectValue placeholder="Selecciona el nivel de acceso" />
                           }
                         </SelectTrigger>
                         <SelectContent>
@@ -472,7 +472,7 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
                       id="invite-name"
                       value={inviteName}
                       onChange={(e) => setInviteName(e.target.value)}
-                      placeholder="María García"
+                      placeholder="Escribe el nombre"
                       autoComplete="off"
                     />
                   </div>
@@ -483,7 +483,7 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
                       type="email"
                       value={inviteEmail}
                       onChange={(e) => setInviteEmail(e.target.value)}
-                      placeholder="maria@ejemplo.com"
+                      placeholder="Escribe el correo"
                       autoComplete="off"
                     />
                   </div>
@@ -493,7 +493,7 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
                   <Label htmlFor="invite-role">Nivel de acceso</Label>
                   <Select value={inviteRole} onValueChange={(val) => setInviteRole(val as Role)}>
                     <SelectTrigger id="invite-role" className="h-11 w-full gap-1.5">
-                      <SelectValue />
+                      <SelectValue placeholder="Selecciona el nivel de acceso" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="sellador">

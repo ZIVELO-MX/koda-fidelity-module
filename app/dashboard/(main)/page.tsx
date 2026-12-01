@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { StatCard } from "@/components/dashboard/stat-card"
 import { MetricasHistoricas } from "@/components/dashboard/metricas-historicas"
+import { ActivityRow } from "@/components/dashboard/activity-row"
 import { ActividadPaginada } from "@/components/dashboard/actividad-paginada"
 import type { LoyaltyCard, StampLog } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
@@ -342,29 +343,26 @@ export default async function DashboardPage() {
             ) : (
               <ul className="divide-y divide-border">
                 {allLogs.map((log) => (
-                  <li key={log.id} className="flex items-center gap-3 py-3">
-                    <div
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                  <ActivityRow
+                    key={log.id}
+                    icon={
+                      <div className={`flex size-8 items-center justify-center rounded-lg ${
                         log.type === "stamp" ? "bg-primary/10 text-primary" : "bg-green-100 text-green-700"
-                      }`}
-                    >
-                      {log.type === "stamp" ? <Stamp className="h-4 w-4" /> : <Gift className="h-4 w-4" />}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-foreground truncate">{log.customer?.name ?? "Cliente"}</p>
-                      <p className="text-xs text-muted-foreground truncate">
-                        {log.type === "stamp" ? "Recibió un sello" : "Canjeó su recompensa"}
-                        {" · "}
-                        {log.customer?.card.name}
-                      </p>
-                    </div>
-                    <time
-                      dateTime={log.createdAt.toISOString()}
-                      className="font-mono tabular-nums text-xs text-muted-foreground shrink-0"
-                    >
-                      {(deHoy(log.createdAt) ? hora : dia).format(log.createdAt)}
-                    </time>
-                  </li>
+                      }`}>
+                        {log.type === "stamp" ? <Stamp className="size-4" /> : <Gift className="size-4" />}
+                      </div>
+                    }
+                    title={log.customer?.name ?? "Cliente"}
+                    detail={[
+                      log.type === "stamp" ? "Recibió un sello" : "Canjeó su recompensa",
+                      log.customer?.card.name,
+                    ].filter(Boolean).join(" · ")}
+                    trailing={
+                      <time dateTime={log.createdAt.toISOString()}>
+                        {(deHoy(log.createdAt) ? hora : dia).format(log.createdAt)}
+                      </time>
+                    }
+                  />
                 ))}
               </ul>
             )}
@@ -372,9 +370,9 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      <MetricasHistoricas />
+      <MetricasHistoricas businessLogo={business.logoUrl} />
 
-      <ActividadPaginada />
+      <ActividadPaginada businessLogo={business.logoUrl} />
 
       {/* Mobile: link to docs */}
       <div className="lg:hidden">

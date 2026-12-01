@@ -101,6 +101,7 @@ export default async function CustomersPage({
             <form method="GET">
               <Input
                 name="q"
+                aria-label="Buscar clientes"
                 placeholder="Buscar clientes…"
                 className="pl-10"
                 defaultValue={q ?? ""}

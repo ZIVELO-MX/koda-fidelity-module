@@ -67,6 +67,7 @@ function CambiarContrasena() {
               <Label htmlFor="password">Nueva contraseña</Label>
               <Input
                 id="password"
+                placeholder="Crea una contraseña"
                 name="password"
                 type="password"
                 value={password}
@@ -86,6 +87,7 @@ function CambiarContrasena() {
               <Label htmlFor="confirm">Confirmar contraseña</Label>
               <Input
                 id="confirm"
+                placeholder="Confirma tu contraseña"
                 name="confirm"
                 type="password"
                 value={confirm}
@@ -112,7 +114,7 @@ function CambiarContrasena() {
                   id="nickname"
                   name="nickname"
                   type="text"
-                  placeholder="Ej. Juan, El Jefe, Administrador"
+                  placeholder="Escribe tu apodo"
                   autoComplete="off"
                   maxLength={40}
                 />

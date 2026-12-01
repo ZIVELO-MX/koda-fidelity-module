@@ -270,7 +270,7 @@ export function EditCardForm({
                 name="edit-reward"
                 value={reward}
                 onChange={(e) => { setReward(e.target.value); limpiarError("recompensa") }}
-                placeholder="Ej.: un café gratis"
+                placeholder="Escribe la recompensa"
                 aria-invalid={!!errors.recompensa}
               />
               {errors.recompensa && (
@@ -288,6 +288,7 @@ export function EditCardForm({
                 </Label>
                 <Input
                   id="edit-stamps-otro"
+                  placeholder="Sellos"
                   name="edit-stamps-required"
                   type="number"
                   min={1}
@@ -308,7 +309,7 @@ export function EditCardForm({
                 name="edit-name"
                 value={name}
                 onChange={(e) => { setName(e.target.value); limpiarError("nombre") }}
-                placeholder="Nombre de la tarjeta"
+                placeholder="Escribe el nombre de la tarjeta"
                 aria-invalid={!!errors.nombre}
               />
               {errors.nombre && (
@@ -365,7 +366,7 @@ export function EditCardForm({
                   name="edit-description"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Ayuda a tus clientes a identificar esta tarjeta"
+                  placeholder="Escribe una descripción"
                   className="resize-none"
                   rows={3}
                   maxLength={200}
@@ -396,7 +397,7 @@ export function EditCardForm({
                         <Label htmlFor={`edit-sorpresa-${i}`} className="text-xs">En el sello</Label>
                         <Select value={String(m.stampNumber)} onValueChange={(value) => cambiarSorpresa(i, { stampNumber: Number(value) })}>
                           <SelectTrigger id={`edit-sorpresa-${i}`} aria-invalid={!!errors[`sorpresa-${i}`]} className="min-h-11">
-                            <SelectValue />
+                            <SelectValue placeholder="Selecciona un sello" />
                           </SelectTrigger>
                           <SelectContent>
                             <SelectGroup>
@@ -428,7 +429,7 @@ export function EditCardForm({
                         id={`edit-sorpresa-${i}-label`}
                         value={m.label}
                         onChange={(e) => cambiarSorpresa(i, { label: e.target.value })}
-                        placeholder="Ej.: postre gratis"
+                        placeholder="Escribe la recompensa sorpresa"
                       />
                     </div>
 

@@ -157,10 +157,11 @@ function NavLink({
       className={cn(
         "flex items-center rounded-lg text-sm font-medium transition-colors",
         collapsed ? "justify-center p-2 min-h-11" : "gap-3 px-3 min-h-11",
-        isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+        isActive ? "bg-primary/10 text-primary" : "text-muted-foreground",
+        "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
       )}
     >
-      <Icon className={cn("h-5 w-5 flex-shrink-0", isActive ? "text-primary" : "text-muted-foreground")} />
+      <Icon className={cn("size-5 shrink-0 stroke-2", isActive ? "text-primary" : "text-muted-foreground")} />
       {!collapsed && children}
     </Link>
   )
@@ -188,11 +189,12 @@ function CollapsedNavLink({
           // que sin esto el destino no se anuncia con lector de pantalla.
           aria-label={label}
           className={cn(
-            "flex items-center justify-center p-2 min-h-11 rounded-lg transition-colors",
-            isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+            "mx-auto flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors",
+            isActive ? "bg-primary/10 text-primary" : "text-muted-foreground",
+            "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
           )}
         >
-          <Icon className={cn("h-5 w-5 flex-shrink-0", isActive ? "text-primary" : "text-muted-foreground")} />
+          <Icon className={cn("size-5 shrink-0 stroke-2", isActive ? "text-primary" : "text-muted-foreground")} />
         </Link>
       </TooltipTrigger>
       <TooltipContent side="right">{label}</TooltipContent>
@@ -228,6 +230,16 @@ export function DashboardSidebar({
 
   const visibleGroups = navGroups.filter((g) => g.roles.includes(role))
   const accountPlanLabel = accountPlan === "PRO" ? "Pro" : accountPlan === "LITE" ? "Lite" : "Sin plan"
+  const profileHeading = (
+    <div className="flex items-center gap-2">
+      <span className="min-w-0 truncate text-sm font-medium text-foreground">
+        {nickname || businessName}
+      </span>
+      <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+        {accountPlanLabel}
+      </span>
+    </div>
+  )
 
   // El panel de "más" repite los mismos grupos del rol. El escáner no entra:
   // ya tiene su botón central en la barra móvil.
@@ -281,7 +293,7 @@ export function DashboardSidebar({
                 onClick={onToggleCollapse}
                 aria-label={collapsed ? "Expandir menú" : "Colapsar menú"}
                 aria-expanded={!collapsed}
-                className="group relative flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                className="group relative flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 focus-visible:bg-muted focus-visible:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
               >
                 {collapsed ? (
                   <>
@@ -294,11 +306,11 @@ export function DashboardSidebar({
                     />
                     <PanelLeftOpen
                       aria-hidden="true"
-                      className="absolute size-5 opacity-0 motion-safe:transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                      className="absolute size-5 stroke-2 opacity-0 motion-safe:transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
                     />
                   </>
                 ) : (
-                  <PanelLeftClose aria-hidden="true" className="size-5" />
+                  <PanelLeftClose aria-hidden="true" className="size-5 stroke-2" />
                 )}
               </button>
             </TooltipTrigger>
@@ -306,7 +318,7 @@ export function DashboardSidebar({
           </Tooltip>
         </div>
 
-        <nav className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <nav className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto", collapsed && "mt-2 gap-2")}>
           {/* Grouped sections with Accordion */}
           {!collapsed && (
             <Accordion
@@ -317,7 +329,7 @@ export function DashboardSidebar({
             >
               {visibleGroups.map((group) => (
                 <AccordionItem key={group.label} value={group.label} className="border-b-0">
-                  <AccordionTrigger className="min-h-10 items-center px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground hover:no-underline">
+                  <AccordionTrigger className="min-h-10 items-center px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 hover:no-underline">
                     {group.label}
                   </AccordionTrigger>
                   <AccordionContent>
@@ -358,8 +370,8 @@ export function DashboardSidebar({
                 // cómo llamarse.
                 aria-label="Abrir menú de perfil"
                 className={cn(
-                  "flex w-full items-center rounded-lg transition-colors hover:bg-muted",
-                  collapsed ? "justify-center p-2" : "gap-3 px-3 py-2",
+                  "flex items-center rounded-lg transition-colors hover:bg-accent dark:hover:bg-accent/50",
+                  collapsed ? "mx-auto size-11 justify-center" : "w-full gap-3 px-3 py-2",
                 )}
               >
                 <Avatar className={cn("shrink-0", collapsed ? "h-8 w-8" : "h-9 w-9")}>
@@ -371,12 +383,10 @@ export function DashboardSidebar({
                   </AvatarFallback>
                 </Avatar>
                 {!collapsed && (
-                  <div className="flex flex-col items-start text-sm min-w-0">
-                    <span className="font-medium text-foreground truncate w-full text-left">
-                      {nickname || businessName}
-                    </span>
-                    <span className="text-xs text-muted-foreground w-full text-left break-words">
-                      {userEmail}<span className="whitespace-nowrap"> · {accountPlanLabel}</span>
+                  <div className="min-w-0 flex-1 text-left">
+                    {profileHeading}
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {userEmail}
                     </span>
                   </div>
                 )}
@@ -384,7 +394,7 @@ export function DashboardSidebar({
             </DropdownMenuTrigger>
             <DropdownMenuContent side="right" align="end" className="w-56">
               <div className="flex items-center gap-3 px-2 py-2">
-                <Avatar className="h-10 w-10">
+                <Avatar className="size-10 shrink-0">
                   <AvatarFallback
                     className="text-sm font-medium text-white"
                     style={{ backgroundColor: brandColor }}
@@ -392,11 +402,9 @@ export function DashboardSidebar({
                     {businessName.charAt(0).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
-                <div className="flex flex-col min-w-0">
-                  <span className="text-sm font-medium text-foreground truncate">
-                    {nickname || businessName}
-                  </span>
-                  <span className="text-xs text-muted-foreground break-words">{userEmail}<span className="whitespace-nowrap"> · {accountPlanLabel}</span></span>
+                <div className="min-w-0 flex-1">
+                  {profileHeading}
+                  <p className="wrap-anywhere text-xs text-muted-foreground">{userEmail}</p>
                 </div>
               </div>
               <DropdownMenuSeparator />
@@ -501,11 +509,11 @@ export function DashboardSidebar({
               className={cn(
                 "absolute bottom-6 left-1/2 flex size-12 -translate-x-1/2 items-center justify-center rounded-full shadow-lg transition-all",
                 isScanActive
-                  ? "bg-primary scale-105 shadow-primary/40"
-                  : "bg-primary/90 hover:bg-primary shadow-primary/20",
+                  ? "bg-primary/15"
+                  : "bg-muted hover:bg-accent",
               )}
             >
-              <Camera className="h-6 w-6 text-primary-foreground" />
+              <Camera className="size-5 stroke-2 text-muted-foreground" />
             </div>
             <span
               className={cn(

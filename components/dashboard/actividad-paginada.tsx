@@ -1,8 +1,10 @@
 "use client"
 
+import { ActivityRow } from "./activity-row"
+import { CustomerCardListIcon } from "./customer-card-list-icon"
 import { RetryAlert } from "@/components/ui/retry-alert"
 import { useCallback, useEffect, useState } from "react"
-import { Loader2 } from "lucide-react"
+import { CreditCard, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { fallaDe, SIN_CONEXION, type Fallo } from "@/lib/fallos-de-api"
 
@@ -25,6 +27,8 @@ type Movimiento = {
   type: string
   customerName: string | null
   cardName: string | null
+  cardColor?: string | null
+  cardIconName?: string | null
   createdAt: string
 }
 
@@ -44,7 +48,7 @@ const MOMENTO = new Intl.DateTimeFormat("es-MX", {
   hour12: false,
 })
 
-export function ActividadPaginada() {
+export function ActividadPaginada({ businessLogo = null }: { businessLogo?: string | null }) {
   const [movimientos, setMovimientos] = useState<Movimiento[]>([])
   const [cursor, setCursor] = useState<string | null>(null)
   const [primeraCarga, setPrimeraCarga] = useState(true)
@@ -137,17 +141,25 @@ export function ActividadPaginada() {
       {movimientos.length > 0 && (
         <ul className="divide-y divide-border">
           {movimientos.map((movimiento) => (
-            <li key={movimiento.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
-              <span className="text-sm text-foreground">
-                <span className="font-medium">{NOMBRES[movimiento.type] ?? movimiento.type}</span>
-                {/* Sin cliente o sin tarjeta se dice, no se rellena. */}
-                {movimiento.customerName ? ` · ${movimiento.customerName}` : " · sin cliente"}
-                {movimiento.cardName ? ` · ${movimiento.cardName}` : " · sin tarjeta"}
-              </span>
-              <time dateTime={movimiento.createdAt} className="text-xs tabular-nums text-muted-foreground">
-                {MOMENTO.format(new Date(movimiento.createdAt))}
-              </time>
-            </li>
+            <ActivityRow
+              key={movimiento.id}
+              icon={movimiento.cardName ? (
+                <CustomerCardListIcon
+                  iconName={movimiento.cardIconName ?? null}
+                  businessLogo={businessLogo}
+                  businessName={movimiento.cardName}
+                  brandColor={movimiento.cardColor ?? "var(--primary)"}
+                  className="size-8 rounded-lg"
+                />
+              ) : (
+                <span className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                  <CreditCard className="size-4" />
+                </span>
+              )}
+              title={movimiento.cardName ?? "Sin tarjeta"}
+              detail={`${NOMBRES[movimiento.type] ?? movimiento.type} · ${movimiento.customerName ?? "sin cliente"}`}
+              trailing={<time dateTime={movimiento.createdAt}>{MOMENTO.format(new Date(movimiento.createdAt))}</time>}
+            />
           ))}
         </ul>
       )}

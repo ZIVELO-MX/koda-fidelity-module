@@ -67,7 +67,11 @@ describe("DashboardSidebar — role-based navigation", () => {
       expect(config.compareDocumentPosition(notifications) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(notifications.compareDocumentPosition(profile) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
-    it("shows the account plan after the email", () => expect(screen.getAllByText(/· Pro/).length).toBeGreaterThan(0))
+    it("shows the plan separately from the email in the desktop profile", () => {
+      const profile = within(escritorio().getByRole("button", { name: "Abrir menú de perfil" }))
+      expect(profile.getByText("Pro", { exact: true })).toBeInTheDocument()
+      expect(profile.getByText(BASE_PROPS.userEmail, { exact: true })).toBeInTheDocument()
+    })
     it("shows Equipo", () => expect(hasText("Equipo")).toBe(true))
     // La ayuda dejó de ser un destino: se abre desde el encabezado, con lo de
     // la pantalla en la que estás. Ver components/dashboard/ayuda-contextual.tsx.

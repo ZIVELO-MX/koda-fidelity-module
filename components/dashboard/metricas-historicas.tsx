@@ -1,5 +1,7 @@
 "use client"
 
+import { ActivityRow } from "./activity-row"
+import { CustomerCardListIcon } from "./customer-card-list-icon"
 import { RetryAlert } from "@/components/ui/retry-alert"
 import { useCallback, useEffect, useState } from "react"
 import { Loader2, TrendingUp } from "lucide-react"
@@ -36,14 +38,14 @@ type Estadisticas = {
   }
   daily: { date: string; stamps: number; redemptions: number }[]
   weeklyNewCustomers: { weekStart: string; count: number }[]
-  topCards: { id: string; name: string; stamps: number; redemptions: number; lastActivityAt: string | null }[]
+  topCards: { id: string; name: string; brandColor?: string; iconName?: string | null; stamps: number; redemptions: number; lastActivityAt: string | null }[]
 }
 
 const DIA_CORTO = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short" })
 
 const numero = new Intl.NumberFormat("es-MX")
 
-export function MetricasHistoricas() {
+export function MetricasHistoricas({ businessLogo = null }: { businessLogo?: string | null }) {
   const [dias, setDias] = useState<Periodo>(30)
   const [datos, setDatos] = useState<Estadisticas | null>(null)
   const [fallo, setFallo] = useState<Fallo | null>(null)
@@ -119,7 +121,11 @@ export function MetricasHistoricas() {
               type="button"
               role="radio"
               aria-checked={dias === periodo}
-              onClick={() => setDias(periodo)}
+              onClick={() => {
+                if (periodo === dias) return
+                setCargando(true)
+                setDias(periodo)
+              }}
               className={cn(
                 "inline-flex min-h-10 min-w-11 items-center justify-center rounded-full px-4 text-sm font-medium transition-colors",
                 dias === periodo ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
@@ -132,8 +138,8 @@ export function MetricasHistoricas() {
       </div>
 
       {cargando && (
-        <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        <div role="status" className="flex min-h-48 items-center justify-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden="true" />
           Cargando tus métricas de {dias} días…
         </div>
       )}
@@ -155,17 +161,17 @@ export function MetricasHistoricas() {
         </p>
       )}
 
-      {!cargando && !fallo && datos && !sinActividad && <Resumen datos={datos} dias={dias} />}
+      {!cargando && !fallo && datos && !sinActividad && <Resumen key={dias} datos={datos} dias={dias} businessLogo={businessLogo} />}
     </section>
   )
 }
 
-function Resumen({ datos, dias }: { datos: Estadisticas; dias: Periodo }) {
+function Resumen({ datos, dias, businessLogo }: { datos: Estadisticas; dias: Periodo; businessLogo: string | null }) {
   const { totals, daily, topCards } = datos
   const tope = Math.max(1, ...daily.map((d) => d.stamps + d.redemptions))
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200">
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Dato etiqueta="Sellos" valor={numero.format(totals.stamps)} />
         <Dato etiqueta="Canjes" valor={numero.format(totals.redemptions)} />
@@ -212,16 +218,23 @@ function Resumen({ datos, dias }: { datos: Estadisticas; dias: Periodo }) {
         ) : (
           <ul className="divide-y divide-border">
             {topCards.map((tarjeta) => (
-              <li key={tarjeta.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
-                <span className="font-medium text-foreground">{tarjeta.name}</span>
-                <span className="text-sm text-muted-foreground">
-                  {numero.format(tarjeta.stamps)} sellos · {numero.format(tarjeta.redemptions)} canjes ·{" "}
-                  {/* Sin actividad no se inventa una fecha. */}
-                  {tarjeta.lastActivityAt
-                    ? DIA_CORTO.format(new Date(tarjeta.lastActivityAt))
-                    : "sin movimiento"}
-                </span>
-              </li>
+              <ActivityRow
+                key={tarjeta.id}
+                icon={
+                  <CustomerCardListIcon
+                    iconName={tarjeta.iconName ?? null}
+                    businessLogo={businessLogo}
+                    businessName={tarjeta.name}
+                    brandColor={tarjeta.brandColor ?? "var(--primary)"}
+                    className="size-8 rounded-lg"
+                  />
+                }
+                title={tarjeta.name}
+                detail={`${numero.format(tarjeta.stamps)} sellos · ${numero.format(tarjeta.redemptions)} canjes`}
+                trailing={tarjeta.lastActivityAt ? (
+                  <time dateTime={tarjeta.lastActivityAt}>{DIA_CORTO.format(new Date(tarjeta.lastActivityAt))}</time>
+                ) : "Sin movimiento"}
+              />
             ))}
           </ul>
         )}

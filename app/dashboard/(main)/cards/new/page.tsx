@@ -238,7 +238,7 @@ export default function CreateCardPage() {
               <Input
                 id="recompensa"
                 name="reward"
-                placeholder="Ej.: un café gratis"
+                placeholder="Escribe la recompensa"
                 value={reward}
                 onChange={(e) => { setReward(e.target.value); limpiarError("recompensa") }}
                 aria-invalid={!!errors.recompensa}
@@ -258,7 +258,7 @@ export default function CreateCardPage() {
               <Input
                 id="nombre"
                 name="cardName"
-                placeholder="Ej.: Recompensas Café"
+                placeholder="Escribe el nombre de la tarjeta"
                 value={cardName}
                 onChange={(e) => { setCardName(e.target.value); limpiarError("nombre") }}
                 aria-invalid={!!errors.nombre}
@@ -323,7 +323,7 @@ export default function CreateCardPage() {
                 <Textarea
                   id="description"
                   name="description"
-                  placeholder="Detalles del programa, si hacen falta"
+                  placeholder="Escribe una descripción"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   rows={3}
@@ -356,7 +356,7 @@ export default function CreateCardPage() {
                         <Label htmlFor={`sorpresa-${i}`} className="text-xs">En el sello</Label>
                         <Select value={String(m.stampNumber)} onValueChange={(value) => cambiarSorpresa(i, { stampNumber: Number(value) })}>
                           <SelectTrigger id={`sorpresa-${i}`} aria-invalid={!!errors[`sorpresa-${i}`]} className="min-h-11">
-                            <SelectValue />
+                            <SelectValue placeholder="Selecciona un sello" />
                           </SelectTrigger>
                           <SelectContent>
                             <SelectGroup>
@@ -388,7 +388,7 @@ export default function CreateCardPage() {
                         id={`sorpresa-${i}-label`}
                         value={m.label}
                         onChange={(e) => cambiarSorpresa(i, { label: e.target.value })}
-                        placeholder="Ej.: postre gratis"
+                        placeholder="Escribe la recompensa sorpresa"
                       />
                     </div>
 

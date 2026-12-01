@@ -125,7 +125,7 @@ export function CustomerActionsMenu({ customerId, customerName, customerEmail }:
           <form onSubmit={saveEmail} className="space-y-4">
             <label className="block space-y-2">
               <span>Correo electrónico</span>
-              <Input type="email" value={email} onChange={event => setEmail(event.target.value)} maxLength={254} required disabled={savingEmail} />
+              <Input type="email" placeholder="Escribe el correo del cliente" value={email} onChange={event => setEmail(event.target.value)} maxLength={254} required disabled={savingEmail} />
             </label>
             <DialogFooter>
               <Button type="submit" disabled={savingEmail}>Guardar correo</Button>

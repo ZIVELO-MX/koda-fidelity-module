@@ -203,6 +203,12 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
