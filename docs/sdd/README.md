@@ -66,3 +66,4 @@ para desarrollo local. Pendientes de especificar; no representan alcance aprobad
 - [Auditoría de interfaz de Raúl](./1.3.0-auditoria.md).
 - [Alta y confirmación de correo](./1.3.0-alta-y-correo.md).
 - [Revisión de las ramas conservadas](./1.3.0-ramas-conservadas.md).
+- [Salida a producción](./1.3.0-salida-a-produccion.md): lista de pasos para desplegar 1.3.0.
