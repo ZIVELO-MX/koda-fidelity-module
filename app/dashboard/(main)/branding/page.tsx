@@ -1,6 +1,6 @@
 "use client"
 
-import { CardBrandColorPicker } from "@/components/card-brand-color-picker"
+import { BrandColorField } from "@/components/ui/brand-color-field"
 import { Disclosure } from "@/components/ui/disclosure"
 import { useRouter } from "next/navigation"
 import { useState, useEffect, useRef } from "react"
@@ -218,7 +218,7 @@ export default function BrandingPage() {
 
         {/* Color, a la vista: junto con el logo es lo que de verdad cambia la
             tarjeta. */}
-        <CardBrandColorPicker value={brandColor} onChange={setBrandColor} />
+        <BrandColorField value={brandColor} onChange={setBrandColor} />
       </div>
 
       {/* Los dos selectores de ícono se pliegan: se tocan una vez y luego
