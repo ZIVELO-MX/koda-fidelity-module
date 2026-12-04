@@ -131,6 +131,28 @@ function visibleOpenGroups(value: string | null) {
 }
 
 
+function MobileNavLink({ href, name, icon: Icon, pathname }: {
+  href: string
+  name: string
+  icon: React.ComponentType<{ className?: string }>
+  pathname: string
+}) {
+  const active = pathname === href || (href !== "/dashboard" && pathname.startsWith(href + "/"))
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex min-w-0 flex-col items-center justify-end gap-1 rounded-lg px-1 pb-2 pt-1 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-nav-active",
+        active ? "text-nav-active" : "text-muted-foreground",
+      )}
+    >
+      <Icon className="size-5" />
+      <span className="w-full truncate text-center text-[10px] font-medium leading-3">{name}</span>
+    </Link>
+  )
+}
+
 function NavLink({
   href,
   icon: Icon,
@@ -154,11 +176,11 @@ function NavLink({
       className={cn(
         "flex items-center rounded-lg text-sm font-medium transition-colors",
         collapsed ? "justify-center p-2 min-h-11" : "gap-3 px-3 min-h-11",
-        isActive ? "bg-primary/10 text-primary" : "text-muted-foreground",
+        isActive ? "bg-primary/10 text-nav-active" : "text-muted-foreground",
         "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
       )}
     >
-      <Icon className={cn("size-5 shrink-0 stroke-2", isActive ? "text-primary" : "text-muted-foreground")} />
+      <Icon className={cn("size-5 shrink-0 stroke-2", isActive ? "text-nav-active" : "text-muted-foreground")} />
       {!collapsed && children}
     </Link>
   )
@@ -187,11 +209,11 @@ function CollapsedNavLink({
           aria-label={label}
           className={cn(
             "mx-auto flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors",
-            isActive ? "bg-primary/10 text-primary" : "text-muted-foreground",
+            isActive ? "bg-primary/10 text-nav-active" : "text-muted-foreground",
             "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
           )}
         >
-          <Icon className={cn("size-5 shrink-0 stroke-2", isActive ? "text-primary" : "text-muted-foreground")} />
+          <Icon className={cn("size-5 shrink-0 stroke-2", isActive ? "text-nav-active" : "text-muted-foreground")} />
         </Link>
       </TooltipTrigger>
       <TooltipContent side="right">{label}</TooltipContent>
@@ -263,8 +285,9 @@ export function DashboardSidebar({
     <>
       {/* Desktop sidebar */}
       <aside
+        id="fidelity-sidebar"
         className={cn(
-          "hidden lg:flex sticky top-0 self-start z-40 h-screen bg-card border-r border-border flex-col transition-all duration-300",
+          "hidden lg:flex sticky top-0 self-start z-40 h-screen bg-card border-r border-border flex-col motion-safe:transition-[width] motion-safe:duration-300",
           collapsed ? "w-16" : "w-64 max-w-[calc(100vw-2rem)]",
         )}
       >
@@ -290,6 +313,7 @@ export function DashboardSidebar({
                 onClick={onToggleCollapse}
                 aria-label={collapsed ? "Expandir menú" : "Colapsar menú"}
                 aria-expanded={!collapsed}
+                aria-controls="fidelity-sidebar"
                 className="group relative flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 focus-visible:bg-muted focus-visible:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
               >
                 {collapsed ? (
@@ -431,34 +455,13 @@ export function DashboardSidebar({
         style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
         <div className="grid h-16 auto-cols-fr grid-flow-col items-stretch gap-2 px-2">
-          {mobileIzquierda.map((item) => {
-            const isActive =
-              pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href))
-            return (
-              <Link
-                key={item.name}
-                href={item.href}
-                aria-current={isActive ? "page" : undefined}
-                className="flex min-w-0 flex-col items-center justify-end gap-1 rounded-lg px-1 pb-2 pt-1 transition-colors"
-              >
-                <item.icon className={cn("h-5 w-5", isActive ? "text-primary" : "text-muted-foreground")} />
-                <span
-                  className={cn(
-                    "text-[10px] font-medium leading-3 truncate w-full text-center",
-                    isActive ? "text-primary" : "text-muted-foreground",
-                  )}
-                >
-                  {item.name}
-                </span>
-              </Link>
-            )
-          })}
+          {mobileIzquierda.map(item => <MobileNavLink key={item.href} {...item} pathname={pathname} />)}
 
           {/* Center: Escáner FAB */}
           <Link
             href="/dashboard/scan"
             aria-current={isScanActive ? "page" : undefined}
-            className="flex min-w-0 flex-col items-center justify-end gap-1 rounded-lg px-1 pb-2 pt-1 transition-colors relative"
+            className="flex min-w-0 flex-col items-center justify-end gap-1 rounded-lg px-1 pb-2 pt-1 relative focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-nav-active"
             aria-label="Abrir escáner"
           >
             <div
@@ -482,36 +485,17 @@ export function DashboardSidebar({
           </Link>
 
           {/* Clientes */}
-          {mobileDerecha.map((item) => {
-            const isActive = pathname.startsWith(item.href)
-            return (
-              <Link
-                key={item.name}
-                href={item.href}
-                aria-current={isActive ? "page" : undefined}
-                className="flex min-w-0 flex-col items-center justify-end gap-1 rounded-lg px-1 pb-2 pt-1 transition-colors"
-              >
-                <item.icon className={cn("h-5 w-5", isActive ? "text-primary" : "text-muted-foreground")} />
-                <span
-                  className={cn(
-                    "text-[10px] font-medium leading-3 truncate w-full text-center",
-                    isActive ? "text-primary" : "text-muted-foreground",
-                  )}
-                >
-                  {item.name}
-                </span>
-              </Link>
-            )
-          })}
+          {mobileDerecha.map(item => <MobileNavLink key={item.href} {...item} pathname={pathname} />)}
 
           {/* Menú button */}
           <button
             ref={menuTrigger}
             onClick={() => setMoreOpen(true)}
-            className="flex min-w-0 flex-col items-center justify-end gap-1 rounded-lg px-1 pb-2 pt-1 transition-colors"
+            className="flex min-w-0 flex-col items-center justify-end gap-1 rounded-lg px-1 pb-2 pt-1 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-nav-active"
             aria-label="Abrir menú"
+            aria-expanded={moreOpen}
           >
-            <Menu className={cn("h-5 w-5", isMenuActive ? "text-primary" : "text-muted-foreground")} />
+            <Menu className={cn("h-5 w-5", isMenuActive ? "text-nav-active" : "text-muted-foreground")} />
             <span
               className={cn(
                 "text-[10px] font-medium leading-3 truncate w-full text-center",

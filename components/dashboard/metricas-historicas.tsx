@@ -5,6 +5,7 @@ import { CustomerCardListIcon } from "./customer-card-list-icon"
 import { RetryAlert } from "@/components/ui/retry-alert"
 import { useCallback, useEffect, useState } from "react"
 import { Loader2, TrendingUp } from "lucide-react"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
 import { fallaDe, SIN_CONEXION, type Fallo } from "@/lib/fallos-de-api"
 import { cn } from "@/lib/utils"
@@ -47,7 +48,9 @@ const numero = new Intl.NumberFormat("es-MX")
 
 export function MetricasHistoricas({ businessLogo = null }: { businessLogo?: string | null }) {
   const [dias, setDias] = useState<Periodo>(30)
-  const [datos, setDatos] = useState<Estadisticas | null>(null)
+  const [resultado, setResultado] = useState<{ datos: Estadisticas; dias: Periodo } | null>(null)
+  const [intento, setIntento] = useState(0)
+  const datos = resultado?.datos ?? null
   const [fallo, setFallo] = useState<Fallo | null>(null)
   const [cargando, setCargando] = useState(true)
 
@@ -70,14 +73,13 @@ export function MetricasHistoricas({ businessLogo = null }: { businessLogo?: str
     if (!vivo()) return
     if (!respuesta.ok) {
       setFallo(fallaDe(respuesta.status, cuerpo, requestId, "tus métricas"))
-      setDatos(null)
+      if (respuesta.status === 401 || respuesta.status === 403) setResultado(null)
     } else if (!cuerpo || typeof cuerpo !== "object" || !("totals" in cuerpo)) {
       // Contrato roto: se dice, no se pinta un panel vacío como si no hubiera
       // pasado nada.
       setFallo({ titulo: "La respuesta no tiene la forma esperada", detalle: "El servidor contestó algo que esta pantalla no sabe leer.", requestId, reintentable: true })
-      setDatos(null)
     } else {
-      setDatos(cuerpo as unknown as Estadisticas)
+      setResultado({ datos: cuerpo as unknown as Estadisticas, dias: periodo })
     }
     setCargando(false)
   }, [])
@@ -94,7 +96,7 @@ export function MetricasHistoricas({ businessLogo = null }: { businessLogo?: str
       activo = false
       window.clearTimeout(turno)
     }
-  }, [dias, pedir])
+  }, [dias, intento, pedir])
 
   const sinActividad =
     datos !== null && datos.totals.stamps === 0 && datos.totals.redemptions === 0 && datos.totals.completedCycles === 0
@@ -138,9 +140,20 @@ export function MetricasHistoricas({ businessLogo = null }: { businessLogo?: str
       </div>
 
       {cargando && (
-        <div role="status" className="flex min-h-48 items-center justify-center gap-2 text-sm text-muted-foreground">
+        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden="true" />
           Cargando tus métricas de {dias} días…
+        </p>
+      )}
+
+      {cargando && !resultado && (
+        <div aria-hidden="true" className="space-y-6">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {["sellos", "canjes", "tarjetas", "proporción"].map(indicador => (
+              <Skeleton key={indicador} className="h-20 w-full" />
+            ))}
+          </div>
+          <Skeleton className="h-24 w-full" />
         </div>
       )}
 
@@ -150,18 +163,25 @@ export function MetricasHistoricas({ businessLogo = null }: { businessLogo?: str
           detail={fallo.detalle}
           action={fallo.accion}
           reference={fallo.requestId}
-          onRetry={fallo.reintentable ? () => void pedir(dias, () => true) : undefined}
+          onRetry={fallo.reintentable ? () => {
+            setCargando(true)
+            setIntento(actual => actual + 1)
+          } : undefined}
         />
       )}
 
-      {!cargando && !fallo && datos && sinActividad && (
+      {resultado && resultado.dias !== dias && (
+        <p className="text-sm text-muted-foreground">Mostrando el último resultado de {resultado.dias} días.</p>
+      )}
+
+      {resultado && sinActividad && (
         <p className="py-10 text-center text-sm text-muted-foreground">
-          Todavía no hay movimiento en estos {dias} días. En cuanto selles la primera tarjeta, aquí
+          Todavía no hay movimiento en estos {resultado.dias} días. En cuanto selles la primera tarjeta, aquí
           aparece.
         </p>
       )}
 
-      {!cargando && !fallo && datos && !sinActividad && <Resumen key={dias} datos={datos} dias={dias} businessLogo={businessLogo} />}
+      {resultado && !sinActividad && <Resumen key={resultado.dias} datos={resultado.datos} dias={resultado.dias} businessLogo={businessLogo} />}
     </section>
   )
 }

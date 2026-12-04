@@ -11,6 +11,7 @@
   --popover: #FFFFFF;
   --popover-foreground: #1C1B17;
   --primary: #FF6B35;
+  --nav-active: #9A3412;
   --primary-foreground: #FFFFFF;
   --secondary: #F5F4EE;
   --secondary-foreground: #1C1B17;
@@ -51,6 +52,7 @@
   --popover: #1A1814;
   --popover-foreground: #FAFAF7;
   --primary: #FF7A47;
+  --nav-active: #FF9C73;
   --primary-foreground: #0D0C0A;
   --secondary: #221F1A;
   --secondary-foreground: #FAFAF7;
@@ -172,6 +174,7 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-nav-active: var(--nav-active);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -594,5 +597,16 @@ textarea::placeholder {
 
   [data-slot="accordion-content"][data-state="closed"] {
     animation: koda-accordion-collapse 170ms ease-in;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-content-enter {
+    animation: dashboard-content-enter 220ms ease-out;
+  }
+
+  @keyframes dashboard-content-enter {
+    from { opacity: 0.75; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
   }
 }

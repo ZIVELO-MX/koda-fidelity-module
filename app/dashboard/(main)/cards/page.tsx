@@ -80,7 +80,7 @@ export default async function CardsPage({
     : accountPlan === "LITE" ? primaryCards.find((card) => card.status === "ACTIVE")?.id ?? null : null
 
   return (
-    <div className="space-y-8">
+    <div className="dashboard-content-enter space-y-8">
       <DashboardPageHeader title="Tarjetas de Lealtad" description="Gestiona tus campañas de tarjetas de lealtad digitales">
           {business.users[0]?.role === "admin" && subscription && primaryCards.length > 0 && (
             <PrimaryCardConfigurator
