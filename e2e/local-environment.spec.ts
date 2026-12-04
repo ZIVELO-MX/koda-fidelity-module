@@ -7,25 +7,19 @@ test.skip(process.env.KODA_LOCAL_ENVIRONMENT !== "true", "Ejecutar con pnpm loca
 // Permite simular fallos de red con page.route, sin que el worker los intercepte.
 test.use({ serviceWorkers: "block" })
 
-test("el acordeón público anima la apertura y respeta movimiento reducido", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "no-preference" })
+test("las preguntas frecuentes se abren y cierran con el teclado", async ({ page }) => {
   await page.goto("/")
-  const faq = page.locator("#faq")
-  const question = faq.getByRole("button", { name: "¿Cómo se une alguien a mi tarjeta?" })
+  const entry = page.locator("#faq details").filter({ hasText: "¿Cómo se une alguien a mi tarjeta?" })
+  const question = entry.locator("summary")
+  const answer = entry.getByText(/Escaneando el código QR/)
+  await expect(answer).toBeHidden()
   await question.focus()
   await question.press("Enter")
-  await expect(question).toHaveAttribute("aria-expanded", "true")
-  let panel = page.locator(`[id="${await question.getAttribute("aria-controls")}"]`)
-  await expect(panel).toHaveCSS("animation-name", "koda-accordion-expand")
-  await expect(panel).toContainText("Escaneando el código QR")
-
-  await page.emulateMedia({ reducedMotion: "reduce" })
+  await expect(entry).toHaveJSProperty("open", true)
+  await expect(answer).toBeVisible()
   await question.press("Enter")
-  await expect(question).toHaveAttribute("aria-expanded", "false")
-  await question.press("Enter")
-  await expect(question).toHaveAttribute("aria-expanded", "true")
-  panel = page.locator(`[id="${await question.getAttribute("aria-controls")}"]`)
-  await expect(panel).toHaveCSS("animation-name", "none")
+  await expect(entry).toHaveJSProperty("open", false)
+  await expect(answer).toBeHidden()
 })
 
 test("abre el listado, el detalle, las archivadas y la edición de tarjetas", async ({ page }) => {
