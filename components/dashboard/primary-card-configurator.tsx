@@ -71,8 +71,8 @@ export function PrimaryCardConfigurator({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="outline">
-          <Settings2 className="mr-2 h-4 w-4" aria-hidden="true" />
+        <Button size="touch" variant="outline">
+          <Settings2 className="size-4" aria-hidden="true" />
           Configurar tarjeta principal
         </Button>
       </DialogTrigger>

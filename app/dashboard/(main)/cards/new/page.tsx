@@ -1,5 +1,8 @@
 "use client"
 
+import { Slider } from "@/components/ui/slider"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Disclosure } from "@/components/ui/disclosure"
 import { submitCardChange } from "@/lib/submit-card-change"
 import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
@@ -11,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { LoyaltyCardPreview } from "@/components/loyalty-card-preview"
 import { IconPicker } from "@/components/dashboard/icon-picker"
 import { TextColorPicker } from "@/components/dashboard/text-color-picker"
-import { ArrowLeft, Check, ChevronDown, Plus, Trash2 } from "lucide-react"
+import { ArrowLeft, Check, Plus, Trash2 } from "lucide-react"
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 import { toast } from "sonner"
 import { getRarityColor, getRarityLabel, getRarityDescription, getRarityRange } from "@/lib/card-utils"
@@ -90,6 +93,18 @@ export default function CreateCardPage() {
       .catch(() => {})
   }, [])
 
+  const [showOptions, setShowOptions] = useState(false)
+  const pendingOptionFocus = useRef<string | null>(null)
+  useEffect(() => {
+    if (!showOptions || !pendingOptionFocus.current) return
+    const frame = requestAnimationFrame(() => {
+      const id = pendingOptionFocus.current
+      pendingOptionFocus.current = null
+      if (id) document.getElementById(id)?.focus()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [showOptions])
+
   const limpiarError = (campo: string) => setErrors((prev) => ({ ...prev, [campo]: "" }))
 
   const cambiarSorpresa = (i: number, cambios: Partial<Sorpresa>) => {
@@ -120,7 +135,12 @@ export default function CreateCardPage() {
     const { errores, primerCampo } = validarBorrador(borrador)
     setErrors(errores)
     if (primerCampo) {
-      document.getElementById(primerCampo)?.focus()
+      if (!showOptions && primerCampo.startsWith("sorpresa-")) {
+        pendingOptionFocus.current = primerCampo
+        setShowOptions(true)
+      } else {
+        document.getElementById(primerCampo)?.focus()
+      }
       return
     }
 
@@ -218,7 +238,7 @@ export default function CreateCardPage() {
               <Input
                 id="recompensa"
                 name="reward"
-                placeholder="Ej.: un café gratis"
+                placeholder="Escribe la recompensa"
                 value={reward}
                 onChange={(e) => { setReward(e.target.value); limpiarError("recompensa") }}
                 aria-invalid={!!errors.recompensa}
@@ -238,7 +258,7 @@ export default function CreateCardPage() {
               <Input
                 id="nombre"
                 name="cardName"
-                placeholder="Ej.: Recompensas Café"
+                placeholder="Escribe el nombre de la tarjeta"
                 value={cardName}
                 onChange={(e) => { setCardName(e.target.value); limpiarError("nombre") }}
                 aria-invalid={!!errors.nombre}
@@ -295,22 +315,15 @@ export default function CreateCardPage() {
 
           {/* Todo lo que ya tiene un valor que sirve vive aquí, y el resumen dice
               cuál se está aplicando sin obligar a abrirlo. */}
-          <details className="group rounded-2xl border border-border bg-card">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 p-6 [&::-webkit-details-marker]:hidden">
-              <span className="min-w-0">
-                <span className="block font-medium text-foreground">Opciones adicionales</span>
-                <span className="block text-xs text-muted-foreground">{resumenDeDefectos}</span>
-              </span>
-              <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
-            </summary>
+          <Disclosure title="Opciones adicionales" description={resumenDeDefectos} open={showOptions} onOpenChange={setShowOptions}>
 
-            <div className="space-y-6 border-t border-border p-6">
+            <div className="space-y-6">
               <div className="space-y-2">
                 <Label htmlFor="description">Descripción</Label>
                 <Textarea
                   id="description"
                   name="description"
-                  placeholder="Detalles del programa, si hacen falta"
+                  placeholder="Escribe una descripción"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   rows={3}
@@ -341,17 +354,18 @@ export default function CreateCardPage() {
                     <div className="flex items-end justify-between gap-3">
                       <div className="space-y-1.5">
                         <Label htmlFor={`sorpresa-${i}`} className="text-xs">En el sello</Label>
-                        <select
-                          id={`sorpresa-${i}`}
-                          value={m.stampNumber}
-                          onChange={(e) => cambiarSorpresa(i, { stampNumber: Number(e.target.value) })}
-                          aria-invalid={!!errors[`sorpresa-${i}`]}
-                          className="min-h-11 rounded-lg border border-input bg-background px-3 text-sm focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                        >
-                          {Array.from({ length: maxStamps }, (_, k) => k + 1).map((n) => (
-                            <option key={n} value={n}>{n}</option>
-                          ))}
-                        </select>
+                        <Select value={String(m.stampNumber)} onValueChange={(value) => cambiarSorpresa(i, { stampNumber: Number(value) })}>
+                          <SelectTrigger id={`sorpresa-${i}`} aria-invalid={!!errors[`sorpresa-${i}`]} className="min-h-11">
+                            <SelectValue placeholder="Selecciona un sello" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectGroup>
+                              {Array.from({ length: maxStamps }, (_, k) => k + 1).map((n) => (
+                                <SelectItem key={n} value={String(n)}>{n}</SelectItem>
+                              ))}
+                            </SelectGroup>
+                          </SelectContent>
+                        </Select>
                       </div>
                       <Button
                         type="button"
@@ -374,7 +388,7 @@ export default function CreateCardPage() {
                         id={`sorpresa-${i}-label`}
                         value={m.label}
                         onChange={(e) => cambiarSorpresa(i, { label: e.target.value })}
-                        placeholder="Ej.: postre gratis"
+                        placeholder="Escribe la recompensa sorpresa"
                       />
                     </div>
 
@@ -388,20 +402,13 @@ export default function CreateCardPage() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label htmlFor={`sorpresa-${i}-prob`} className="text-xs">Probabilidad</Label>
+                      <span className="text-xs font-medium">Probabilidad</span>
                       <div className="flex items-center gap-2">
-                        <input
-                          id={`sorpresa-${i}-prob`}
-                          type="range"
-                          min={0}
-                          max={100}
-                          value={m.probability}
-                          onChange={(e) => cambiarSorpresa(i, { probability: Number(e.target.value) })}
-                          className="h-2 flex-1 cursor-pointer appearance-none rounded-full border-2"
-                          style={{
-                            accentColor: getRarityColor(m.probability),
-                            borderColor: getRarityColor(m.probability),
-                          }}
+                        <Slider
+                          thumbLabel="Probabilidad"
+                          value={[m.probability]}
+                          onValueChange={([probability]) => cambiarSorpresa(i, { probability })}
+                          className="min-h-8 flex-1"
                         />
                         <span className="w-10 text-right font-mono text-sm">{m.probability}%</span>
                       </div>
@@ -436,7 +443,7 @@ export default function CreateCardPage() {
                 </Button>
               </div>
             </div>
-          </details>
+          </Disclosure>
         </div>
 
         {/* La vista previa es la revisión: no hay un cuarto paso que repita en

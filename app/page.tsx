@@ -180,7 +180,7 @@ export default function LandingPage() {
       {/* Navigation */}
       <nav className="sticky top-0 z-50 bg-[#17130f]/95 backdrop-blur-md text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
+          <div className="flex h-16 items-center justify-between gap-4">
             <Link href="/" className="inline-flex min-h-11 items-center gap-2">
               <Image
                 src="/short-logo.svg"
@@ -192,27 +192,27 @@ export default function LandingPage() {
               />
               <span className="whitespace-nowrap font-semibold text-lg text-white">Koda Fidelity</span>
             </Link>
-            <div className="hidden lg:flex items-center gap-8">
-              <SmoothNavLink href="#disenos" className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm text-white/70 hover:text-white transition-colors">
+            <div className="hidden lg:flex items-center gap-2">
+              <SmoothNavLink href="#disenos" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 text-sm text-white/70 hover:text-white transition-colors">
                 Diseños
               </SmoothNavLink>
-              <SmoothNavLink href="#how-it-works" className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm text-white/70 hover:text-white transition-colors">
+              <SmoothNavLink href="#how-it-works" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 text-sm text-white/70 hover:text-white transition-colors">
                 Cómo Funciona
               </SmoothNavLink>
-              <SmoothNavLink href="#pricing" className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm text-white/70 hover:text-white transition-colors">
+              <SmoothNavLink href="#pricing" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 text-sm text-white/70 hover:text-white transition-colors">
                 Precios
               </SmoothNavLink>
-              <SmoothNavLink href="#faq" className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm text-white/70 hover:text-white transition-colors">
+              <SmoothNavLink href="#faq" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 text-sm text-white/70 hover:text-white transition-colors">
                 FAQ
               </SmoothNavLink>
             </div>
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center shrink-0 gap-2">
               <Button asChild variant="ghost" className="hidden min-h-11 text-white hover:bg-white/10 hover:text-white md:inline-flex">
                 <Link href="/login">
                   Iniciar Sesión
                 </Link>
               </Button>
-              <Button asChild size="sm" className="hidden min-h-11 bg-white text-[#17130f] hover:bg-primary hover:text-primary-foreground md:inline-flex active:scale-[0.97] transition-transform">
+              <Button asChild className="hidden min-h-11 bg-white text-[#17130f] hover:bg-primary hover:text-primary-foreground md:inline-flex active:scale-[0.97] transition-transform">
                 <Link href="/signup">
                   Empieza por solo $149 al mes
                 </Link>

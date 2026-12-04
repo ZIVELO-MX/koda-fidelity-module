@@ -65,7 +65,7 @@ describe("ActividadPaginada", () => {
     servidor([{ estado: 200, cuerpo: PAGINA_1 }])
     render(<ActividadPaginada />)
     await waitFor(() => expect(screen.getByText(/sin cliente/)).toBeInTheDocument())
-    expect(screen.getByText(/sin tarjeta/)).toBeInTheDocument()
+    expect(screen.getByText(/sin tarjeta/i)).toBeInTheDocument()
   })
 
   it("sin movimientos lo dice en vez de dejar un hueco", async () => {

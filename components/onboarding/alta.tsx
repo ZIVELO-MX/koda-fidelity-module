@@ -1,5 +1,6 @@
 "use client"
 
+import { Disclosure } from "@/components/ui/disclosure"
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import Image from "next/image"
 import Link from "next/link"
@@ -652,7 +653,7 @@ function Datos({
         <Input id="nombre-responsable" value={estado.negocio.ownerName ?? ""} onChange={(e) => {
           onCambioLocal({ ...estado, negocio: { ...estado.negocio, ownerName: e.target.value } })
           onCambio({ business: { ownerName: e.target.value } })
-        }} placeholder="Alex García" autoComplete="name" maxLength={120} />
+        }} placeholder="Escribe tu nombre" autoComplete="name" maxLength={120} />
       </div>
 
       <div className="space-y-2">
@@ -666,7 +667,7 @@ function Datos({
             onCambioLocal({ ...estado, negocio: { ...estado.negocio, name: e.target.value } })
             onCambio({ business: { name: e.target.value } })
           }}
-          placeholder="Café Aurora"
+          placeholder="Escribe el nombre del negocio"
           maxLength={120}
           required
           aria-invalid={errorNombre || undefined}
@@ -768,7 +769,7 @@ export function Tarjeta({
               onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, reward: e.target.value } })
               onCambio({ card: { reward: e.target.value } })
             }}
-            placeholder="Décimo café gratis"
+            placeholder="Escribe la recompensa"
             maxLength={240}
             required
             aria-invalid={errorRecompensa || undefined}
@@ -1083,12 +1084,9 @@ export function SolicitudCreada({
         </Button>
       </div>
 
-      <details className="rounded-xl border border-border p-3">
-        <summary className="min-h-11 cursor-pointer text-sm font-medium text-foreground">
-          Ver el texto del correo
-        </summary>
+      <Disclosure title="Ver el texto del correo">
         <pre className="mt-2 overflow-x-auto whitespace-pre-wrap text-xs text-muted-foreground">{cuerpo}</pre>
-      </details>
+      </Disclosure>
     </section>
   )
 }

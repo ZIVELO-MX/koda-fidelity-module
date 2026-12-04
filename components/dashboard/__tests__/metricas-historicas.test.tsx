@@ -58,7 +58,7 @@ describe("MetricasHistoricas", () => {
     responder(200, DATOS)
     render(<MetricasHistoricas />)
     await waitFor(() => expect(screen.getByText("Club Postres")).toBeInTheDocument())
-    expect(screen.getByText(/sin movimiento/)).toBeInTheDocument()
+    expect(screen.getByText(/sin movimiento/i)).toBeInTheDocument()
   })
 
   it("sin actividad lo dice, en vez de pintar un panel en ceros", async () => {

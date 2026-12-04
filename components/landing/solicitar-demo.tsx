@@ -1,5 +1,8 @@
 "use client"
 
+import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import Link from "next/link"
 import { useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
@@ -36,7 +39,7 @@ export function validarSolicitud(valores: Record<Campo, string>): Partial<Record
 }
 
 const CLASE_CAMPO =
-  "min-h-11 w-full rounded-xl border bg-white px-3.5 text-[#17130f] outline-none transition-colors placeholder:text-[#6b6558] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+  "min-h-11 w-full rounded-xl border bg-white px-3.5 text-[#17130f] outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 
 export function SolicitarDemo() {
   const [valores, setValores] = useState<Record<Campo, string>>({
@@ -122,16 +125,16 @@ export function SolicitarDemo() {
   return (
     <form ref={formulario} onSubmit={enviar} noValidate className="rounded-2xl bg-white p-6 shadow-[0_30px_60px_-24px_rgba(0,0,0,.55)] sm:p-8">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Texto id="nombre" etiqueta="Nombre completo" placeholder="María García" autoComplete="name"
+        <Texto id="nombre" etiqueta="Nombre completo" placeholder="Escribe tu nombre" autoComplete="name"
           valores={valores} setValores={setValores} setTocados={setTocados} error={errorDe("nombre")} />
-        <Texto id="negocio" etiqueta="Negocio" placeholder="Café Aurora" autoComplete="organization"
+        <Texto id="negocio" etiqueta="Negocio" placeholder="Escribe el nombre del negocio" autoComplete="organization"
           valores={valores} setValores={setValores} setTocados={setTocados} error={errorDe("negocio")} />
         <Lista id="giro" etiqueta="Giro de negocio" opciones={GIROS}
           valores={valores} setValores={setValores} setTocados={setTocados} error={errorDe("giro")} />
         <Lista id="sucursales" etiqueta="Sucursales" opciones={SUCURSALES}
           valores={valores} setValores={setValores} setTocados={setTocados} error={errorDe("sucursales")} />
         <div className="sm:col-span-2">
-          <Texto id="contacto" etiqueta="Correo o WhatsApp" placeholder="tu@correo.com o 5512345678"
+          <Texto id="contacto" etiqueta="Correo o WhatsApp" placeholder="Escribe tu correo o número"
             autoComplete="email" valores={valores} setValores={setValores} setTocados={setTocados}
             error={errorDe("contacto")} />
         </div>
@@ -177,19 +180,19 @@ type ComunProps = {
 
 function Etiqueta({ id, children, opcional }: { id: Campo; children: React.ReactNode; opcional?: boolean }) {
   return (
-    <label htmlFor={`lp-form-${id}`} className="mb-1.5 block text-sm font-semibold text-[#17130f]">
+    <FieldLabel htmlFor={`lp-form-${id}`} className="mb-1.5 block text-sm font-semibold text-[#17130f]">
       {children}
       {opcional && <span className="ml-1 font-normal text-[#6b6558]">(opcional)</span>}
-    </label>
+    </FieldLabel>
   )
 }
 
 function Error({ id, mensaje }: { id: Campo; mensaje?: string }) {
   if (!mensaje) return null
   return (
-    <p id={`lp-form-${id}-error`} className="mt-1.5 text-xs text-[#c0392b]">
+    <FieldError id={`lp-form-${id}-error`} className="mt-1.5 text-xs text-[#c0392b]">
       {mensaje}
-    </p>
+    </FieldError>
   )
 }
 
@@ -198,9 +201,9 @@ function Texto({ id, etiqueta, placeholder, autoComplete, error, valores, setVal
   autoComplete: string
 }) {
   return (
-    <div>
+    <Field data-invalid={Boolean(error)} className="gap-1.5">
       <Etiqueta id={id}>{etiqueta}</Etiqueta>
-      <input
+      <Input
         id={`lp-form-${id}`}
         name={id}
         type="text"
@@ -214,7 +217,7 @@ function Texto({ id, etiqueta, placeholder, autoComplete, error, valores, setVal
         className={`${CLASE_CAMPO} ${error ? "border-[#c0392b]" : "border-[#e5e0d8]"}`}
       />
       <Error id={id} mensaje={error} />
-    </div>
+    </Field>
   )
 }
 
@@ -224,24 +227,30 @@ function Lista({ id, etiqueta, opciones, vacio = "Selecciona", opcional, error, 
   opcional?: boolean
 }) {
   return (
-    <div>
+    <Field data-invalid={Boolean(error)} className="gap-1.5">
       <Etiqueta id={id} opcional={opcional}>{etiqueta}</Etiqueta>
-      <select
-        id={`lp-form-${id}`}
-        name={id}
-        value={valores[id]}
-        aria-invalid={Boolean(error)}
-        aria-describedby={error ? `lp-form-${id}-error` : undefined}
-        onChange={(e) => setValores((previos) => ({ ...previos, [id]: e.target.value }))}
-        onBlur={() => setTocados((previos) => ({ ...previos, [id]: true }))}
-        className={`${CLASE_CAMPO} cursor-pointer ${error ? "border-[#c0392b]" : "border-[#e5e0d8]"}`}
-      >
-        <option value="">{vacio}</option>
-        {opciones.map((opcion) => (
-          <option key={opcion.valor} value={opcion.valor}>{opcion.etiqueta}</option>
-        ))}
-      </select>
+      <Select name={id} value={valores[id]} onValueChange={(value) => {
+        setValores((previos) => ({ ...previos, [id]: value === "sin-preferencia" ? "" : value }))
+        setTocados((previos) => ({ ...previos, [id]: true }))
+      }}>
+        <SelectTrigger
+          id={`lp-form-${id}`}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `lp-form-${id}-error` : undefined}
+          className={`min-h-11 w-full rounded-xl bg-white text-[#17130f] ${error ? "border-destructive" : "border-input"}`}
+        >
+          <SelectValue placeholder={vacio} />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            {opcional && <SelectItem value="sin-preferencia">{vacio}</SelectItem>}
+            {opciones.map((opcion) => (
+              <SelectItem key={opcion.valor} value={opcion.valor}>{opcion.etiqueta}</SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
       <Error id={id} mensaje={error} />
-    </div>
+    </Field>
   )
 }

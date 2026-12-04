@@ -31,9 +31,9 @@ export async function GET(request: NextRequest) {
     }
     // El motor registra un `milestone` en cada sello con sorpresa, la gane o no
     // (`metadata.outcome`): el panel mostraba «Sorpresa» aunque no hubiera premio.
-    const rows = await prisma.stampLog.findMany({ where: { businessId: business.id, customerId: { not: null }, NOT: { type: "milestone", metadata: { path: ["outcome"], not: "awarded" } }, ...(cursorDate && cursorId ? { OR: [{ createdAt: { lt: cursorDate } }, { createdAt: cursorDate, id: { lt: cursorId } }] } : {}) }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: limit + 1, include: { customer: { select: { name: true } }, card: { select: { name: true } } } })
+    const rows = await prisma.stampLog.findMany({ where: { businessId: business.id, customerId: { not: null }, NOT: { type: "milestone", metadata: { path: ["outcome"], not: "awarded" } }, ...(cursorDate && cursorId ? { OR: [{ createdAt: { lt: cursorDate } }, { createdAt: cursorDate, id: { lt: cursorId } }] } : {}) }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: limit + 1, include: { customer: { select: { name: true } }, card: { select: { name: true, brandColor: true, iconName: true } } } })
     const hasMore = rows.length > limit
-    const items = rows.slice(0, limit).map((row) => ({ id: row.id, type: row.type, customerName: row.customer?.name ?? null, cardName: row.card?.name ?? null, createdAt: row.createdAt.toISOString() }))
+    const items = rows.slice(0, limit).map((row) => ({ id: row.id, type: row.type, customerName: row.customer?.name ?? null, cardName: row.card?.name ?? null, cardColor: row.card?.brandColor ?? null, cardIconName: row.card?.iconName ?? null, createdAt: row.createdAt.toISOString() }))
     const last = items.at(-1)
     const nextCursor = hasMore && last ? Buffer.from(JSON.stringify({ createdAt: last.createdAt, id: last.id })).toString("base64url") : null
     return withRequestId(NextResponse.json({ items, nextCursor }), requestId)

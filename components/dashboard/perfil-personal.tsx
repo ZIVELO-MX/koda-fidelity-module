@@ -190,7 +190,7 @@ export function PerfilPersonal() {
           id="perfil-nombre"
           value={nombre}
           onChange={(e) => setNombre(e.target.value)}
-          placeholder="Ej. Raúl Méndez"
+          placeholder="Escribe tu apodo"
           maxLength={80}
         />
       </div>

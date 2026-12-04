@@ -60,7 +60,7 @@ export function CardBrandColorPicker({ value, onChange }: { value: string; onCha
               onChange={(event) => select(event.currentTarget.value)}
               className="absolute inset-0 size-full cursor-pointer opacity-0" />
           </label>
-          <Input aria-label="Color en hexadecimal" value={draft ?? value.toUpperCase()} maxLength={7}
+          <Input aria-label="Color en hexadecimal" placeholder="Escribe el código HEX" value={draft ?? value.toUpperCase()} maxLength={7}
             aria-invalid={invalid || undefined} className="h-10 min-w-0 max-w-32 font-mono uppercase"
             onChange={(event) => { setDraft(event.currentTarget.value); setInvalid(false) }}
             onBlur={commitHex}

@@ -1,8 +1,10 @@
+import { DashboardPageHeader } from "@/components/dashboard/page-header"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { StatCard } from "@/components/dashboard/stat-card"
 import { MetricasHistoricas } from "@/components/dashboard/metricas-historicas"
+import { ActivityRow } from "@/components/dashboard/activity-row"
 import { ActividadPaginada } from "@/components/dashboard/actividad-paginada"
 import type { LoyaltyCard, StampLog } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
@@ -155,26 +157,20 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Panel</h1>
-          <p className="text-muted-foreground">¡Bienvenido, {business.nickname ?? business.name}! Esto es lo que está pasando.</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" className="min-h-11" asChild>
+      <DashboardPageHeader title="Panel" description={<>¡Bienvenido, {business.nickname ?? business.name}! Esto es lo que está pasando.</>}>
+          <Button size="touch" variant="outline" asChild>
             <Link href="/dashboard/scan">
-              <Stamp className="h-4 w-4 mr-2" />
+              <Stamp className="size-4" aria-hidden="true" />
               Escáner
             </Link>
           </Button>
-          {userRecord.role === "admin" && <Button className="min-h-11" asChild>
+          {userRecord.role === "admin" && <Button size="touch" asChild>
             <Link href="/dashboard/cards/new">
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="size-4" aria-hidden="true" />
               Crear Tarjeta
             </Link>
           </Button>}
-        </div>
-      </div>
+      </DashboardPageHeader>
 
       {hayAtencion && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800 px-4 py-3 flex gap-3">
@@ -347,29 +343,26 @@ export default async function DashboardPage() {
             ) : (
               <ul className="divide-y divide-border">
                 {allLogs.map((log) => (
-                  <li key={log.id} className="flex items-center gap-3 py-3">
-                    <div
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                  <ActivityRow
+                    key={log.id}
+                    icon={
+                      <div className={`flex size-8 items-center justify-center rounded-lg ${
                         log.type === "stamp" ? "bg-primary/10 text-primary" : "bg-green-100 text-green-700"
-                      }`}
-                    >
-                      {log.type === "stamp" ? <Stamp className="h-4 w-4" /> : <Gift className="h-4 w-4" />}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-foreground truncate">{log.customer?.name ?? "Cliente"}</p>
-                      <p className="text-xs text-muted-foreground truncate">
-                        {log.type === "stamp" ? "Recibió un sello" : "Canjeó su recompensa"}
-                        {" · "}
-                        {log.customer?.card.name}
-                      </p>
-                    </div>
-                    <time
-                      dateTime={log.createdAt.toISOString()}
-                      className="font-mono tabular-nums text-xs text-muted-foreground shrink-0"
-                    >
-                      {(deHoy(log.createdAt) ? hora : dia).format(log.createdAt)}
-                    </time>
-                  </li>
+                      }`}>
+                        {log.type === "stamp" ? <Stamp className="size-4" /> : <Gift className="size-4" />}
+                      </div>
+                    }
+                    title={log.customer?.name ?? "Cliente"}
+                    detail={[
+                      log.type === "stamp" ? "Recibió un sello" : "Canjeó su recompensa",
+                      log.customer?.card.name,
+                    ].filter(Boolean).join(" · ")}
+                    trailing={
+                      <time dateTime={log.createdAt.toISOString()}>
+                        {(deHoy(log.createdAt) ? hora : dia).format(log.createdAt)}
+                      </time>
+                    }
+                  />
                 ))}
               </ul>
             )}
@@ -377,9 +370,9 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      <MetricasHistoricas />
+      <MetricasHistoricas businessLogo={business.logoUrl} />
 
-      <ActividadPaginada />
+      <ActividadPaginada businessLogo={business.logoUrl} />
 
       {/* Mobile: link to docs */}
       <div className="lg:hidden">
