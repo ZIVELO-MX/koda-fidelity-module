@@ -20,4 +20,4 @@ overrides:
   qs@6: '6.16.1'
   # Swagger consumes only glob.sync. Validate its generated contract after this major upgrade.
   swagger-jsdoc>glob: '14.0.2'
-  glob@14>minimatch: '11.0.1'
+  glob@14>minimatch: '11.0.9'
