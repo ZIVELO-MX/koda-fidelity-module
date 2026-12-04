@@ -44,6 +44,7 @@ test("el cliente se inscribe y el operador sella y canjea en Supabase local", as
   const cardId = "card-local-fidelity"
 
   await page.goto(`/join/${cardId}`)
+  await expect(page).toHaveTitle("Únete a Koda Local | Koda Fidelity")
   await page.getByLabel("Tu Nombre").fill(name)
   await page.getByLabel("Correo Electrónico").fill(email)
   await page.getByRole("button", { name: "Continuar al registro" }).click()
