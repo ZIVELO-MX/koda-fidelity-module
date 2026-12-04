@@ -147,7 +147,7 @@ function MobileNavLink({ href, name, icon: Icon, pathname }: {
         active ? "text-nav-active" : "text-muted-foreground",
       )}
     >
-      <Icon className="size-5" />
+      <Icon className={cn("size-5", active && "text-primary")} />
       <span className="w-full truncate text-center text-[10px] font-medium leading-3">{name}</span>
     </Link>
   )
@@ -180,7 +180,7 @@ function NavLink({
         "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
       )}
     >
-      <Icon className={cn("size-5 shrink-0 stroke-2", isActive ? "text-nav-active" : "text-muted-foreground")} />
+      <Icon className={cn("size-5 shrink-0 stroke-2", isActive ? "text-primary" : "text-muted-foreground")} />
       {!collapsed && children}
     </Link>
   )
@@ -213,7 +213,7 @@ function CollapsedNavLink({
             "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
           )}
         >
-          <Icon className={cn("size-5 shrink-0 stroke-2", isActive ? "text-nav-active" : "text-muted-foreground")} />
+          <Icon className={cn("size-5 shrink-0 stroke-2", isActive ? "text-primary" : "text-muted-foreground")} />
         </Link>
       </TooltipTrigger>
       <TooltipContent side="right">{label}</TooltipContent>
@@ -472,12 +472,12 @@ export function DashboardSidebar({
                   : "bg-muted hover:bg-accent",
               )}
             >
-              <Camera className="size-5 stroke-2 text-muted-foreground" />
+              <Camera className={cn("size-5 stroke-2", isScanActive ? "text-primary" : "text-muted-foreground")} />
             </div>
             <span
               className={cn(
                 "text-[10px] font-medium leading-3",
-                isScanActive ? "text-primary" : "text-muted-foreground",
+                isScanActive ? "text-nav-active" : "text-muted-foreground",
               )}
             >
               Escáner
@@ -495,11 +495,11 @@ export function DashboardSidebar({
             aria-label="Abrir menú"
             aria-expanded={moreOpen}
           >
-            <Menu className={cn("h-5 w-5", isMenuActive ? "text-nav-active" : "text-muted-foreground")} />
+            <Menu className={cn("h-5 w-5", isMenuActive ? "text-primary" : "text-muted-foreground")} />
             <span
               className={cn(
                 "text-[10px] font-medium leading-3 truncate w-full text-center",
-                isMenuActive ? "text-primary" : "text-muted-foreground",
+                isMenuActive ? "text-nav-active" : "text-muted-foreground",
               )}
             >
               Menú
