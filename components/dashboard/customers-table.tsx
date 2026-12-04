@@ -82,17 +82,19 @@ export function CustomersTable({
 }: CustomersTableProps) {
   return (
     <div className="bg-card rounded-2xl border border-border overflow-hidden">
-      <div className="overflow-x-auto">
-        <nav aria-label="Ordenar clientes" className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 xl:hidden">
-          <span className="text-xs text-muted-foreground">Ordenar</span>
-          {([{ field: "name", label: "Cliente" }, { field: "stamps", label: "Sellos" }, { field: "createdAt", label: "Registro" }] as const).map(({ field, label }) => (
-            <Button asChild key={field} size="sm" variant={sort === field ? "outline" : "ghost"} className="min-h-11">
-              <Link href={buildSortLink(field, sort, order, baseParams, basePath)}
-                aria-label={sort === field ? `${label}, orden ${order === "asc" ? "ascendente" : "descendente"}` : `Ordenar por ${label}`}>
-                {label}<SortIcon field={field} currentSort={sort} currentOrder={order} />
-              </Link>
-            </Button>
-          ))}
+      <div className="xl:overflow-x-auto">
+        <nav aria-label="Ordenar clientes" className="border-b border-border px-3 py-2 xl:hidden">
+          <p className="mb-1 text-xs font-medium text-muted-foreground">Ordenar por</p>
+          <div className="grid grid-cols-3 gap-1">
+            {([{ field: "name", label: "Cliente" }, { field: "stamps", label: "Sellos" }, { field: "createdAt", label: "Registro" }] as const).map(({ field, label }) => (
+              <Button asChild key={field} size="sm" variant={sort === field ? "secondary" : "ghost"} className="min-h-11 w-full min-w-0 gap-1 px-1 text-xs has-[>svg]:px-1">
+                <Link href={buildSortLink(field, sort, order, baseParams, basePath)}
+                  aria-label={sort === field ? `${label}, orden ${order === "asc" ? "ascendente" : "descendente"}` : `Ordenar por ${label}`}>
+                  {label}<SortIcon field={field} currentSort={sort} currentOrder={order} />
+                </Link>
+              </Button>
+            ))}
+          </div>
         </nav>
         <table role="table" aria-label="Clientes" data-slot="customer-mobile-list" className="block w-full xl:table xl:min-w-[760px]">
           <thead role="rowgroup" className="hidden xl:table-header-group">

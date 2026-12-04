@@ -84,6 +84,40 @@ test("la API aplica roles, titularidad y aislamiento entre negocios", async ({ b
     await expect(navigation).toBeHidden()
     await expect(mobileMenu).toBeFocused()
 
+    await operator.goto("/dashboard/customers?q=" + key)
+    const sorting = operator.getByRole("navigation", { name: "Ordenar clientes" })
+    await sorting.getByRole("link", { name: "Ordenar por Cliente" }).click()
+    await expect(operator).toHaveURL(/sort=name/)
+    await expect(operator).toHaveURL(new RegExp(key))
+
+    const actions = operator.getByRole("button", { name: "Más acciones para " + name })
+    for (const width of [320, 390]) {
+      await operator.setViewportSize({ width, height: 844 })
+      await expect.poll(() => sorting.evaluate(nav => {
+        const bounds = nav.getBoundingClientRect()
+        const links = [...nav.querySelectorAll("a")]
+        const top = links[0]?.getBoundingClientRect().top
+        return links.length === 3 && links.every(link => {
+          const rect = link.getBoundingClientRect()
+          return rect.left >= bounds.left && rect.right <= bounds.right &&
+            rect.top === top && link.scrollWidth <= link.clientWidth
+        })
+      })).toBe(true)
+
+      await actions.click()
+      const actionMenu = operator.getByRole("menu")
+      await expect(actionMenu.getByRole("menuitem", { name: "Corregir correo" })).toBeVisible()
+      await expect(actionMenu.getByRole("menuitem", { name: "Archivar" })).toBeVisible()
+      await expect.poll(() => actionMenu.evaluate(menu => {
+        const bounds = menu.getBoundingClientRect()
+        return bounds.left >= 0 && bounds.right <= innerWidth &&
+          bounds.top >= 0 && bounds.bottom <= innerHeight
+      })).toBe(true)
+      await operator.keyboard.press("Escape")
+      await expect(actionMenu).toBeHidden()
+      await expect(actions).toBeFocused()
+    }
+
     const search = await seller.page.request.get("/api/customers", { params: { q: key } })
     expect(search.ok()).toBeTruthy()
     expect((await search.json()).items).toEqual([expect.objectContaining({ id: own.id })])

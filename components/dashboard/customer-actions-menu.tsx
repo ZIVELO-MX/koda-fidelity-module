@@ -93,22 +93,23 @@ export function CustomerActionsMenu({ customerId, customerName, customerEmail }:
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
-            size="icon"
+            size="icon-lg"
             aria-label={`Más acciones para ${customerName}`}
-            className="h-10 w-10 text-muted-foreground data-[state=open]:bg-muted"
+            className="size-11 text-muted-foreground data-[state=open]:bg-muted xl:size-10"
           >
             <MoreHorizontal className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
 
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => { setEmail(customerEmail ?? ""); setEmailOpen(true) }}>
+        <DropdownMenuContent align="end" sideOffset={6} collisionPadding={12}
+          className="w-48 max-w-[calc(100vw-1.5rem)] rounded-xl p-1.5">
+          <DropdownMenuItem className="min-h-11 xl:min-h-0" onSelect={() => { setEmail(customerEmail ?? ""); setEmailOpen(true) }}>
             <Mail className="h-4 w-4" />
             Corregir correo
           </DropdownMenuItem>
           <DropdownMenuItem
-            onClick={() => setArchiveOpen(true)}
-            className="gap-2 cursor-pointer text-muted-foreground focus:text-foreground"
+            onSelect={() => setArchiveOpen(true)}
+            className="min-h-11 cursor-pointer text-muted-foreground focus:text-foreground xl:min-h-0"
           >
             <Archive className="h-4 w-4" />
             Archivar
