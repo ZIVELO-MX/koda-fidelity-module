@@ -51,7 +51,7 @@ export async function resolveSeedRoleUsers(
   })))
 }
 
-export async function ensureSeedAuthUser(admin: SeedAuthAdmin, user: SeedRoleUser, password: string, mustChangePassword = false, preserveExistingPassword = false): Promise<string> {
+export async function ensureSeedAuthUser(admin: SeedAuthAdmin, user: Pick<SeedRoleUser, "email" | "name">, password: string, mustChangePassword = false, preserveExistingPassword = false): Promise<string> {
   for (let page = 1; ; page += 1) {
     const listed = await admin.listUsers({ page, perPage: AUTH_PAGE_SIZE })
     if (listed.error) throw new Error(`Unable to list Supabase seed users: ${listed.error.message}`)

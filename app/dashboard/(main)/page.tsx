@@ -156,7 +156,7 @@ export default async function DashboardPage() {
   const hayAtencion = aUnSello.length > 0 || soonExpiring.length > 0
 
   return (
-    <div className="space-y-8">
+    <div className="dashboard-content-enter space-y-8">
       <DashboardPageHeader title="Panel" description={<>¡Bienvenido, {business.nickname ?? business.name}! Esto es lo que está pasando.</>}>
           <Button size="touch" variant="outline" asChild>
             <Link href="/dashboard/scan">

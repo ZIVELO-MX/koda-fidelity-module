@@ -20,7 +20,9 @@ async function main() {
   ] as const
   const preservedBusinessIds = developmentAccounts.map(account => account.businessId)
   const admin = createAdminClient().auth.admin
-  const developmentAuthUsers = await Promise.all(developmentAccounts.map(account => ensureSeedAuthUser(admin, { ...account, role: "admin", passwordEnv: "DEV_SEED_GENERIC_PASSWORD" }, genericPassword, true, true)))
+  const developmentAuthUsers = await Promise.all(developmentAccounts.map(account =>
+    ensureSeedAuthUser(admin, account, genericPassword, true, true),
+  ))
   console.log("Seeding database...")
 
   const roleBusiness = await prisma.$transaction(async tx => {

@@ -1,7 +1,7 @@
 "use client"
 
 import { Check, Pipette } from "lucide-react"
-import { useRef, useState } from "react"
+import { useId, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
@@ -20,6 +20,7 @@ type ScreenColorPicker = Window & {
 }
 
 export function BrandColorField({ value, onChange }: { value: string; onChange: (color: string) => void }) {
+  const errorId = useId()
   const nativePicker = useRef<HTMLInputElement>(null)
   const [draft, setDraft] = useState<string | null>(null)
   const [invalid, setInvalid] = useState(false)
@@ -61,7 +62,8 @@ export function BrandColorField({ value, onChange }: { value: string; onChange: 
               className="absolute inset-0 size-full cursor-pointer opacity-0" />
           </label>
           <Input aria-label="Color en hexadecimal" placeholder="Escribe el código HEX" value={draft ?? value.toUpperCase()} maxLength={7}
-            aria-invalid={invalid || undefined} className="h-10 min-w-0 max-w-32 font-mono uppercase"
+            aria-invalid={invalid || undefined} aria-describedby={invalid ? errorId : undefined}
+            className="h-10 min-w-0 max-w-32 font-mono uppercase"
             onChange={(event) => { setDraft(event.currentTarget.value); setInvalid(false) }}
             onBlur={commitHex}
             onKeyDown={(event) => {
@@ -73,7 +75,7 @@ export function BrandColorField({ value, onChange }: { value: string; onChange: 
             <Pipette aria-hidden="true" className="size-4" />
           </Button>
         </div>
-        {invalid && <p role="alert" className="text-xs text-destructive">Escribe seis dígitos hexadecimales, como #F97316.</p>}
+        {invalid && <p id={errorId} role="alert" className="text-xs text-destructive">Escribe seis dígitos hexadecimales, como #F97316.</p>}
         <div className="flex flex-wrap gap-2" aria-label="Colores sugeridos" role="group">
           {presets.map(({ name, value: color }) => {
             const active = color === value.toLowerCase()

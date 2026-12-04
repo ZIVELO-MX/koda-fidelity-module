@@ -8,9 +8,9 @@ export function DashboardShell({ sidebar, header, children }: {
   return (
     <div className="lg:flex min-h-screen">
       {sidebar}
-      <div className="flex flex-1 flex-col min-w-0 transition-all duration-300">
+      <div className="flex flex-1 flex-col min-w-0">
         {header}
-        <main className="flex-1 p-4 sm:p-6 pt-4 lg:pt-6 pb-20 lg:pb-6">
+        <main className="flex-1 p-4 sm:p-6 pt-4 lg:pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-6">
           {children}
         </main>
       </div>
