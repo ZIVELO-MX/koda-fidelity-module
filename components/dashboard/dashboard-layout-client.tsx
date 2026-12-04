@@ -4,6 +4,7 @@ import { useSyncExternalStore, useEffect, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import { DashboardSidebar } from "./sidebar"
 import { DashboardHeader } from "./header"
+import { DashboardShell } from "./dashboard-shell"
 import type { Role } from "@prisma/client"
 import type { AccountPlan } from "@/lib/plan-change-notice"
 
@@ -69,25 +70,28 @@ export function DashboardLayoutClient({
   }, [])
 
   return (
-    <div className="lg:flex min-h-screen">
-      <DashboardSidebar
-        userEmail={userEmail}
-        businessName={businessName}
-        brandColor={brandColor}
-        nickname={nickname}
-        role={role}
-        accountPlan={accountPlan}
-        planChangeNotice={planChangeNotice}
-        collapsed={sidebarCollapsed}
-        onToggleCollapse={toggleCollapse}
-      />
-      <div className="flex flex-1 flex-col min-w-0 transition-all duration-300">
-        <DashboardHeader businessName={businessName} />
-        <main className="flex-1 p-4 sm:p-6 pt-4 lg:pt-6 pb-20 lg:pb-6">
-          {closureScheduledFor ? <div role="status" className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-foreground">Cuenta en sólo lectura hasta {new Date(closureScheduledFor).toLocaleDateString("es-MX")}. Puedes consultar, exportar o cancelar el cierre desde Configuración.</div> : null}
-          {children}
-        </main>
-      </div>
-    </div>
+    <DashboardShell
+      sidebar={
+        <DashboardSidebar
+          userEmail={userEmail}
+          businessName={businessName}
+          brandColor={brandColor}
+          nickname={nickname}
+          role={role}
+          accountPlan={accountPlan}
+          planChangeNotice={planChangeNotice}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={toggleCollapse}
+        />
+      }
+      header={<DashboardHeader businessName={businessName} />}
+    >
+      {closureScheduledFor ? (
+        <div role="status" className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-foreground">
+          Cuenta en sólo lectura hasta {new Date(closureScheduledFor).toLocaleDateString("es-MX")}. Puedes consultar, exportar o cancelar el cierre desde Configuración.
+        </div>
+      ) : null}
+      {children}
+    </DashboardShell>
   )
 }

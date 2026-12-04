@@ -38,13 +38,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import {
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { SidebarProfile } from "./sidebar-profile"
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 import { logout } from "@/lib/actions/auth"
 import { ThemeToggle } from "@/components/theme-toggle"
@@ -361,90 +358,49 @@ export function DashboardSidebar({
 
         {/* Perfil fijado abajo */}
         <div className="border-t border-border p-2 shrink-0">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                // Plegada, la barra deja solo las iniciales del avatar: sin
-                // nombre, el único destino que lleva a cerrar sesión no tiene
-                // cómo llamarse.
-                aria-label="Abrir menú de perfil"
-                className={cn(
-                  "flex items-center rounded-lg transition-colors hover:bg-accent dark:hover:bg-accent/50",
-                  collapsed ? "mx-auto size-11 justify-center" : "w-full gap-3 px-3 py-2",
-                )}
-              >
-                <Avatar className={cn("shrink-0", collapsed ? "h-8 w-8" : "h-9 w-9")}>
-                  <AvatarFallback
-                    className="text-sm font-medium text-white"
-                    style={{ backgroundColor: brandColor }}
-                  >
-                    {businessName.charAt(0).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                {!collapsed && (
-                  <div className="min-w-0 flex-1 text-left">
-                    {profileHeading}
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {userEmail}
-                    </span>
-                  </div>
-                )}
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent side="right" align="end" className="w-56">
-              <div className="flex items-center gap-3 px-2 py-2">
-                <Avatar className="size-10 shrink-0">
-                  <AvatarFallback
-                    className="text-sm font-medium text-white"
-                    style={{ backgroundColor: brandColor }}
-                  >
-                    {businessName.charAt(0).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="min-w-0 flex-1">
-                  {profileHeading}
-                  <p className="wrap-anywhere text-xs text-muted-foreground">{userEmail}</p>
-                </div>
-              </div>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link href="/dashboard/my-cards" className="cursor-pointer">
-                  <Smartphone className="mr-2 h-4 w-4" />
-                  Mis Tarjetas
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/dashboard/settings" className="cursor-pointer">
-                  <Settings className="mr-2 h-4 w-4" />
-                  Configuración
-                </Link>
-              </DropdownMenuItem>
+          <SidebarProfile
+            heading={profileHeading}
+            email={userEmail}
+            initial={businessName.charAt(0).toUpperCase()}
+            color={brandColor}
+            collapsed={collapsed}
+          >
+            <DropdownMenuItem asChild>
+              <Link href="/dashboard/my-cards" className="cursor-pointer">
+                <Smartphone className="mr-2 h-4 w-4" />
+                Mis Tarjetas
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/dashboard/settings" className="cursor-pointer">
+                <Settings className="mr-2 h-4 w-4" />
+                Configuración
+              </Link>
+            </DropdownMenuItem>
 
-              {/* El tema es una preferencia de quien mira, no un dato del
-                  negocio, así que vive con la cuenta y no en Configuración.
-                  onSelect preventDefault: cambiarlo no debe cerrar el menú. */}
-              <DropdownMenuItem
-                onSelect={(e) => e.preventDefault()}
-                className="cursor-default justify-between focus:bg-transparent"
-              >
-                <span className="flex items-center">
-                  <Moon className="mr-2 h-4 w-4" />
-                  Modo oscuro
-                </span>
-                <ThemeToggle />
-              </DropdownMenuItem>
+            {/* El tema es una preferencia de quien mira, no un dato del
+                negocio, así que vive con la cuenta y no en Configuración.
+                onSelect preventDefault: cambiarlo no debe cerrar el menú. */}
+            <DropdownMenuItem
+              onSelect={(e) => e.preventDefault()}
+              className="cursor-default justify-between focus:bg-transparent"
+            >
+              <span className="flex items-center">
+                <Moon className="mr-2 h-4 w-4" />
+                Modo oscuro
+              </span>
+              <ThemeToggle />
+            </DropdownMenuItem>
 
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => setLogoutOpen(true)}
-                className="text-destructive cursor-pointer"
-              >
-                <LogOut className="mr-2 h-4 w-4" />
-                Cerrar Sesión
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() => setLogoutOpen(true)}
+              className="text-destructive cursor-pointer"
+            >
+              <LogOut className="mr-2 h-4 w-4" />
+              Cerrar Sesión
+            </DropdownMenuItem>
+          </SidebarProfile>
         </div>
 
         <AlertDialog open={logoutOpen} onOpenChange={setLogoutOpen}>
