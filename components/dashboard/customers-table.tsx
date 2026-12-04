@@ -192,13 +192,13 @@ export function CustomersTable({
                 </td>
                 <td role="cell" className="min-w-0 xl:px-6 xl:py-4">
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Calendar className="h-4 w-4" aria-hidden="true" />
-                    <span className="xl:sr-only">Registro </span>{timeAgo(customer.createdAt)}
+                    <Calendar className="size-4 shrink-0" aria-hidden="true" />
+                    <span><span className="xl:sr-only">Registro </span>{timeAgo(customer.createdAt)}</span>
                   </div>
                 </td>
                 <td role="cell" className="min-w-0 xl:px-6 xl:py-4">
                   <div className="flex items-center gap-2">
-                    <Stamp className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                    <Stamp className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                     <span className="text-sm text-foreground"><span className="xl:sr-only">Canjes </span>{customer._count.stampsLog}</span>
                   </div>
                 </td>
