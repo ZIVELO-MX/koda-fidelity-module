@@ -147,7 +147,7 @@ jobs:
   auth-e2e:
     name: auth-e2e (Supabase local + Mailpit)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     concurrency:
       group: fid-0016-auth-e2e-${{ github.workflow }}-${{ github.ref }}
       cancel-in-progress: true
@@ -172,6 +172,7 @@ jobs:
       E2E_EXPIRED_EMAIL: fidelity.seed.expired@dev.invalid
       E2E_EXPIRED_PASSWORD: ci-expired-password-2
       FID_0019_LOCAL_E2E: "true"
+      KODA_LOCAL_ENVIRONMENT: "true"
       MAILPIT_URL: http://127.0.0.1:55434
       ALLOW_DESTRUCTIVE_SEED: "true"
     steps:
@@ -235,12 +236,18 @@ jobs:
           pnpm exec prisma migrate deploy
           pnpm db:seed
           pnpm tsx scripts/prepare-auth-e2e.ts
+          pnpm tsx scripts/prepare-local-environment.ts
 
       - name: Build application
         run: pnpm build
 
       - name: Install Playwright browser
         run: pnpm exec playwright install chromium
+
+      - name: Check the local environment and authorization
+        run: >-
+          pnpm exec playwright test --config=playwright.auth.config.ts
+          e2e/local-environment.spec.ts e2e/local-authorization.spec.ts
 
       # Estos ocho casos necesitan sesión real; antes se saltaban en smoke.
       # Van antes de la recuperación, que cambia la contraseña del admin.
