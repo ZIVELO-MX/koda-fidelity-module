@@ -3,7 +3,9 @@ import Link from "next/link"
 import { CheckCircle2 } from "lucide-react"
 import { Suspense } from "react"
 import { LoginForm } from "@/components/auth/login-form"
+import { LocalDemoMenu } from "@/components/auth/local-demo-menu"
 import { LoyaltyCardPreview } from "@/components/loyalty-card-preview"
+import { localDemoAccounts, localDemoEnabled } from "@/lib/local-demo-accounts"
 import { siteConfig } from "@/lib/site-config"
 
 const brandingFeatures = [
@@ -81,6 +83,7 @@ export default function LoginPage() {
         </div>
 
       </div>
+      {localDemoEnabled() && <LocalDemoMenu accounts={localDemoAccounts.map(({ id, label }) => ({ id, label }))} />}
     </div>
   )
 }
