@@ -1,10 +1,14 @@
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { renderToStaticMarkup } from "react-dom/server"
 
-const { stampLogs, cards, nearReward } = vi.hoisted(() => ({ stampLogs: vi.fn(), cards: vi.fn(), nearReward: vi.fn() }))
+const { stampLogs, cards, nearReward, findUser, findSubscription } = vi.hoisted(() => ({
+  stampLogs: vi.fn(), cards: vi.fn(), nearReward: vi.fn(),
+  findUser: vi.fn(), findSubscription: vi.fn(),
+}))
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    user: { findUnique: vi.fn().mockResolvedValue({ businessId: "biz-1" }) },
+    user: { findUnique: findUser },
+    subscription: { findFirst: findSubscription },
     business: { findUnique: vi.fn().mockResolvedValue({ id: "biz-1", name: "Café", timezone: "America/Tijuana", nickname: null, brandColor: "#ff6b35", logoUrl: null, iconName: null }) },
     loyaltyCard: { findMany: cards },
     stampLog: { findMany: stampLogs },
@@ -19,9 +23,16 @@ vi.mock("@/components/dashboard/actividad-paginada", () => ({ ActividadPaginada:
 
 import DashboardPage from "./page"
 
+beforeEach(() => {
+  vi.clearAllMocks()
+  findUser.mockResolvedValue({ businessId: "biz-1", role: "stamper" })
+  stampLogs.mockResolvedValue([])
+  cards.mockResolvedValue([])
+  nearReward.mockResolvedValue([])
+})
+
 describe("inicio del panel", () => {
   it("lista como actividad solo sellos y canjes y muestra el resultado a un sello", async () => {
-    stampLogs.mockResolvedValue([])
     cards.mockResolvedValue([{
       id: "card-1", name: "Club", stampsRequired: 8, expiresAt: null,
     }])
@@ -34,5 +45,60 @@ describe("inicio del panel", () => {
     expect(stampLogs.mock.calls[0][0]).toMatchObject({ where: { type: { in: ["stamp", "redeem"] } }, take: 10 })
     expect(html).toContain("Un cliente está a un sello de completar")
     expect(html).toContain("Ana")
+  })
+})
+
+describe("aviso de fin del mes Pro", () => {
+  // En Tijuana, la fecha de fin de este caso es el 8 de diciembre.
+  const proTrialEndsAt = new Date("2026-12-09T05:00:00Z")
+  const trial = { plan: "LITE", proAccessGranted: true, proTrialEndsAt }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date("2026-12-06T05:00:00Z"))
+    vi.stubEnv("FID_AUTOMATIC_PRO_EXPIRY", "false")
+    findUser.mockResolvedValue({ businessId: "biz-1", role: "admin" })
+    findSubscription.mockResolvedValue(trial)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllEnvs()
+  })
+
+  it.each([
+    ["a más de siete días", "2026-12-02T04:59:00Z", null],
+    ["a siete días exactos", "2026-12-02T05:00:00Z", "termina"],
+    ["a tres días", "2026-12-06T05:00:00Z", "termina"],
+    ["en el instante de fin", "2026-12-09T05:00:00Z", "termina"],
+    ["tras la hora de fin, en la misma fecha local", "2026-12-09T06:00:00Z", "termina"],
+    ["desde el día siguiente en la zona del negocio", "2026-12-09T08:00:00Z", "terminó"],
+    ["varios días después", "2026-12-15T12:00:00Z", "terminó"],
+  ])("%s", async (_case, time, verb) => {
+    vi.setSystemTime(new Date(time))
+    const html = renderToStaticMarkup(await DashboardPage())
+
+    if (verb) {
+      expect(html).toContain(`Tu mes Pro ${verb} el 8 de diciembre de 2026`)
+      expect(html).toContain("Seguirás teniendo acceso a Pro")
+    } else {
+      expect(html).not.toContain("pro-trial-notice-title")
+    }
+  })
+
+  it.each([
+    ["a un sellador", "stamper", trial, "false"],
+    ["con Pro pagado", "admin", { ...trial, plan: "PRO" }, "false"],
+    ["tras aplicar el cambio a Lite sin acceso Pro", "admin", { ...trial, proAccessGranted: false }, "false"],
+    ["sin fecha de fin", "admin", { ...trial, proTrialEndsAt: null }, "false"],
+    ["sin suscripción activa", "admin", null, "false"],
+    ["con vencimiento automático", "admin", trial, "true"],
+  ])("oculta el aviso %s", async (_case, role, subscription, automaticExpiry) => {
+    vi.setSystemTime(new Date("2026-12-10T12:00:00Z"))
+    vi.stubEnv("FID_AUTOMATIC_PRO_EXPIRY", automaticExpiry)
+    findUser.mockResolvedValue({ businessId: "biz-1", role })
+    findSubscription.mockResolvedValue(subscription)
+
+    expect(renderToStaticMarkup(await DashboardPage())).not.toContain("pro-trial-notice-title")
   })
 })
