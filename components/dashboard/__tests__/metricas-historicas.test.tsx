@@ -50,7 +50,7 @@ describe("MetricasHistoricas", () => {
     await waitFor(() => expect(llamadas).toContain("/api/dashboard/stats?days=7"))
   })
 
-  it("mantiene el resultado anterior durante la carga y lo reemplaza al recibir el periodo nuevo", async () => {
+  it("muestra solo el spinner durante la carga y presenta los datos del periodo nuevo", async () => {
     const pending = Promise.withResolvers<Response>()
     global.fetch = vi.fn()
       .mockResolvedValueOnce(Response.json(DATOS))
@@ -60,9 +60,8 @@ describe("MetricasHistoricas", () => {
 
     const inicio = performance.now()
     fireEvent.click(screen.getByRole("radio", { name: "7 días" }))
-    expect(screen.getByRole("status")).toHaveTextContent("Cargando tus métricas de 7 días")
-    expect(screen.getByText("Mostrando el último resultado de 30 días.")).toBeInTheDocument()
-    expect(screen.getByText("Club Café")).toBeVisible()
+    expect(screen.getByRole("status", { name: "Cargando tus métricas de 7 días" })).toHaveClass("animate-spin")
+    expect(screen.queryByText("Club Café")).not.toBeInTheDocument()
 
     pending.resolve(Response.json({ ...DATOS, topCards: [{ ...DATOS.topCards[0], name: "Club Nuevo" }] }))
     expect(await screen.findByText("Club Nuevo")).toBeInTheDocument()

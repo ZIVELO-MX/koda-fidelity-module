@@ -4,9 +4,9 @@ import { ActivityRow } from "./activity-row"
 import { CustomerCardListIcon } from "./customer-card-list-icon"
 import { RetryAlert } from "@/components/ui/retry-alert"
 import { useCallback, useEffect, useState } from "react"
-import { Download, Loader2, TrendingUp } from "lucide-react"
+import { Download, TrendingUp } from "lucide-react"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Skeleton } from "@/components/ui/skeleton"
+import { Spinner } from "@/components/ui/spinner"
 import { Button } from "@/components/ui/button"
 import { fallaDe, SIN_CONEXION, type Fallo } from "@/lib/fallos-de-api"
 import { cn } from "@/lib/utils"
@@ -162,20 +162,8 @@ export function MetricasHistoricas({ businessLogo = null, mostrarBorrador = fals
       </div>
 
       {cargando && (
-        <p role="status" className="flex min-h-16 flex-col items-center justify-center gap-2 text-center text-sm text-muted-foreground">
-          <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden="true" />
-          Cargando tus métricas de {dias} días…
-        </p>
-      )}
-
-      {cargando && !resultado && (
-        <div aria-hidden="true" className="space-y-6">
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {["sellos", "canjes", "tarjetas", "proporción"].map(indicador => (
-              <Skeleton key={indicador} className="h-20 w-full" />
-            ))}
-          </div>
-          <Skeleton className="h-24 w-full" />
+        <div className="grid min-h-48 place-items-center">
+          <Spinner className="size-7 text-primary motion-reduce:animate-none" aria-label={`Cargando tus métricas de ${dias} días`} />
         </div>
       )}
 
@@ -192,11 +180,7 @@ export function MetricasHistoricas({ businessLogo = null, mostrarBorrador = fals
         />
       )}
 
-      {resultado && resultado.dias !== dias && (
-        <p className="text-sm text-muted-foreground">Mostrando el último resultado de {resultado.dias} días.</p>
-      )}
-
-      {resultado && (
+      {!cargando && !fallo && resultado?.dias === dias && (
         <div key={resultado.dias} data-slot="period-results" className={cn(styles.periodEnter, "space-y-6")}>
           {sinActividad ? (
             <Empty>
