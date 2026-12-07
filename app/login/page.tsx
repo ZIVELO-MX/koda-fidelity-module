@@ -28,26 +28,26 @@ export default function LoginPage() {
             <div className="absolute -top-40 -left-24 h-[620px] w-[620px] rounded-full bg-primary/25 blur-3xl" />
             <div className="absolute -bottom-44 right-0 h-[460px] w-[460px] rounded-full bg-primary/10 blur-3xl" />
           </div>
-          <div className="relative z-10 ml-auto flex w-full max-w-[44rem] flex-1 flex-col justify-between gap-8 p-8 xl:p-12">
+          <div className="relative z-10 ml-auto flex w-full max-w-[44rem] flex-1 flex-col justify-between gap-8 p-8 xl:p-12 2xl:mx-auto 2xl:max-w-4xl">
             <Link href="/" className="inline-flex min-h-11 w-fit items-center gap-2">
               <Image src="/short-logo.svg" alt="Koda" width={36} height={36} className="size-9 shrink-0" />
               <span className="text-lg font-semibold text-white">Koda Fidelity</span>
             </Link>
 
-            <div className="grid items-center gap-8 2xl:grid-cols-[minmax(0,1fr)_minmax(0,17.5rem)]">
+            <div className="grid items-center gap-8 2xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] 2xl:gap-10">
               <div className="space-y-6">
                 <div className="max-w-[52ch] space-y-3">
-                  <h2 className="text-balance text-2xl font-bold leading-snug text-white 2xl:text-3xl">
+                  <h2 className="text-balance text-2xl font-bold leading-snug text-white 2xl:text-4xl">
                     {siteConfig.hero.title}
                     <span className="text-primary">{siteConfig.hero.titleHighlight}</span>
                   </h2>
-                  <p className="text-sm leading-relaxed text-white/72">
+                  <p className="text-sm leading-relaxed text-white/72 2xl:text-base">
                     {siteConfig.hero.subtitle}
                   </p>
                 </div>
                 <ul className="space-y-2.5">
                   {brandingFeatures.map((feature) => (
-                    <li key={feature} className="flex items-start gap-2.5 text-sm text-white/80">
+                    <li key={feature} className="flex items-start gap-2.5 text-sm text-white/80 2xl:text-base">
                       <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
                       <span>{feature}</span>
                     </li>
@@ -62,7 +62,7 @@ export default function LoginPage() {
                   reward={siteConfig.hero.demoCard.reward}
                   brandColor={siteConfig.hero.demoCard.brandColor}
                   showQR={false}
-                  className="max-w-[280px]"
+                  className="max-w-[280px] 2xl:max-w-xs"
                 />
               </div>
             </div>
@@ -72,7 +72,7 @@ export default function LoginPage() {
         </div>
 
         {/* Right form panel */}
-        <div className="mr-auto flex w-full max-w-[44rem] flex-col items-center justify-center p-6 sm:p-8 max-lg:ml-auto">
+        <div className="mr-auto flex w-full max-w-[44rem] flex-col items-center justify-center p-6 sm:p-8 max-lg:ml-auto 2xl:[&>[data-slot=card]]:max-w-lg">
           <div className="lg:hidden mb-8">
             <Link href="/" className="inline-flex min-h-11 items-center gap-2">
               <Image src="/short-logo.svg" alt="Koda" width={32} height={32} className="size-8 shrink-0" />
