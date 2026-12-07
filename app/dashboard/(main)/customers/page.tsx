@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Gift, Search } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { createClient } from "@/lib/supabase-server"
+import { CustomerCardListIcon } from "@/components/dashboard/customer-card-list-icon"
 import { CustomersTable, SortField, SortOrder } from "@/components/dashboard/customers-table"
 
 export default async function CustomersPage({
@@ -32,7 +33,7 @@ export default async function CustomersPage({
   const [loyaltyCards, customers] = await Promise.all([
     prisma.loyaltyCard.findMany({
       where: { businessId: business.id, isActive: true },
-      select: { id: true, name: true },
+      select: { id: true, name: true, iconName: true, brandColor: true },
       orderBy: { name: "asc" },
     }),
     prisma.customer.findMany({
@@ -43,7 +44,7 @@ export default async function CustomersPage({
         ...(cardFilter ? { cardId: cardFilter } : {}),
       },
       include: {
-        card: { select: { name: true, stampsRequired: true, reward: true, brandColor: true } },
+        card: { select: { name: true, stampsRequired: true, reward: true, brandColor: true, iconName: true } },
         _count: { select: { stampsLog: { where: { type: "redeem" } }, milestoneClaims: true } },
         currentCycle: { select: { configuration: { select: { stampsRequired: true } } } },
       },
@@ -151,12 +152,17 @@ export default async function CustomersPage({
               <Link
                 key={card.id}
                 href={conFiltros({ card: card.id })}
-                className={`shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 ${
+                aria-current={cardFilter === card.id ? "true" : undefined}
+                className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 ${
                   cardFilter === card.id
                     ? "bg-primary/10 text-primary"
                     : "bg-muted text-muted-foreground hover:text-foreground"
                 }`}
               >
+                <span aria-hidden="true">
+                  <CustomerCardListIcon iconName={card.iconName} businessLogo={business.logoUrl}
+                    businessName={card.name} brandColor={card.brandColor} className="size-6 rounded-full [&_svg]:size-3.5" />
+                </span>
                 {card.name}
               </Link>
             ))}
@@ -188,6 +194,7 @@ export default async function CustomersPage({
         </Empty>
       ) : (
         <CustomersTable
+          businessLogo={business.logoUrl}
           customers={visibles}
           sort={sort}
           order={order}

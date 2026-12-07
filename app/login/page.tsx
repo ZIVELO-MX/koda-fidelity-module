@@ -28,13 +28,15 @@ export default function LoginPage() {
             <div className="absolute -top-40 -left-24 h-[620px] w-[620px] rounded-full bg-primary/25 blur-3xl" />
             <div className="absolute -bottom-44 right-0 h-[460px] w-[460px] rounded-full bg-primary/10 blur-3xl" />
           </div>
-          <div className="relative z-10 ml-auto flex w-full max-w-[44rem] flex-1 flex-col justify-between gap-8 p-8 xl:p-12 2xl:mx-auto 2xl:max-w-4xl">
-            <Link href="/" className="inline-flex min-h-11 w-fit items-center gap-2">
-              <Image src="/short-logo.svg" alt="Koda" width={36} height={36} className="size-9 shrink-0" />
-              <span className="text-lg font-semibold text-white">Koda Fidelity</span>
-            </Link>
+          <div className="ml-auto flex w-full max-w-[44rem] flex-1 flex-col justify-between gap-8 p-8 xl:p-12 2xl:mx-auto 2xl:max-w-4xl">
+            <div className="min-h-11">
+              <Link href="/" className="relative z-10 inline-flex min-h-11 w-fit items-center gap-2 2xl:absolute 2xl:top-12 2xl:left-[max(3rem,calc(100%_-_41rem))]">
+                <Image src="/short-logo.svg" alt="Koda" width={36} height={36} className="size-9 shrink-0" />
+                <span className="text-lg font-semibold text-white">Koda Fidelity</span>
+              </Link>
+            </div>
 
-            <div className="grid items-center gap-8 2xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] 2xl:gap-10">
+            <div className="relative z-10 grid items-center gap-8 2xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] 2xl:gap-10">
               <div className="space-y-6">
                 <div className="max-w-[52ch] space-y-3">
                   <h2 className="text-balance text-2xl font-bold leading-snug text-white 2xl:text-4xl">
@@ -67,7 +69,7 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <p className="text-xs text-white/55">{siteConfig.footer.tagline}</p>
+            <p className="relative z-10 text-xs text-white/55">{siteConfig.footer.tagline}</p>
           </div>
         </div>
 
