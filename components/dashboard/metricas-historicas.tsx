@@ -162,8 +162,11 @@ export function MetricasHistoricas({ businessLogo = null, mostrarBorrador = fals
       </div>
 
       {cargando && (
-        <div className="grid min-h-48 place-items-center">
-          <Spinner className="size-7 text-primary motion-reduce:animate-none" aria-label={`Cargando tus métricas de ${dias} días`} />
+        <div role="status" className="flex min-h-48 flex-col items-center justify-center gap-3 text-center">
+          <Spinner role="presentation" aria-hidden="true" className="size-9 text-primary motion-reduce:animate-none" />
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Consultando la actividad de los últimos {dias} días…
+          </p>
         </div>
       )}
 
