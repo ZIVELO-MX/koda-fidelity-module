@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation"
+import { ActividadPaginada } from "@/components/dashboard/actividad-paginada"
+import { MetricasHistoricas } from "@/components/dashboard/metricas-historicas"
 import { DashboardPageHeader } from "@/components/dashboard/page-header"
 import { prisma } from "@/lib/prisma"
 import { createClient } from "@/lib/supabase-server"
@@ -12,14 +14,18 @@ export default async function StatsPage() {
 
   const member = await prisma.user.findUnique({
     where: { authUserId: user.id },
-    select: { businessId: true, role: true },
+    select: { role: true, business: { select: { logoUrl: true } } },
   })
 
-  if (!member?.businessId || member.role !== "admin") redirect("/dashboard")
+  if (!member?.business || member.role !== "admin") redirect("/dashboard")
 
   return (
     <div className="dashboard-content-enter space-y-8">
-      <DashboardPageHeader title="Estadísticas" description={null}>{null}</DashboardPageHeader>
+      <DashboardPageHeader title="Estadísticas" description="Consulta el desempeño y la actividad de tu programa de lealtad.">
+        {null}
+      </DashboardPageHeader>
+      <MetricasHistoricas businessLogo={member.business.logoUrl} />
+      <ActividadPaginada businessLogo={member.business.logoUrl} />
     </div>
   )
 }

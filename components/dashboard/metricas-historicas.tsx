@@ -5,6 +5,7 @@ import { CustomerCardListIcon } from "./customer-card-list-icon"
 import { RetryAlert } from "@/components/ui/retry-alert"
 import { useCallback, useEffect, useState } from "react"
 import { Loader2, TrendingUp } from "lucide-react"
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
 import { fallaDe, SIN_CONEXION, type Fallo } from "@/lib/fallos-de-api"
@@ -174,14 +175,21 @@ export function MetricasHistoricas({ businessLogo = null }: { businessLogo?: str
         <p className="text-sm text-muted-foreground">Mostrando el último resultado de {resultado.dias} días.</p>
       )}
 
-      {resultado && sinActividad && (
-        <p className="py-10 text-center text-sm text-muted-foreground">
-          Todavía no hay movimiento en estos {resultado.dias} días. En cuanto selles la primera tarjeta, aquí
-          aparece.
-        </p>
+      {resultado && (
+        <div key={resultado.dias} className="dashboard-section-enter">
+          {sinActividad ? (
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon"><TrendingUp aria-hidden="true" /></EmptyMedia>
+                <EmptyTitle>Todavía no hay movimiento en estos {resultado.dias} días</EmptyTitle>
+                <EmptyDescription>Aquí aparecerán los sellos, canjes y tarjetas completadas cuando haya actividad.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <Resumen datos={resultado.datos} dias={resultado.dias} businessLogo={businessLogo} />
+          )}
+        </div>
       )}
-
-      {resultado && !sinActividad && <Resumen key={resultado.dias} datos={resultado.datos} dias={resultado.dias} businessLogo={businessLogo} />}
     </section>
   )
 }
@@ -191,7 +199,7 @@ function Resumen({ datos, dias, businessLogo }: { datos: Estadisticas; dias: Per
   const tope = Math.max(1, ...daily.map((d) => d.stamps + d.redemptions))
 
   return (
-    <div className="space-y-6 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200">
+    <div className="space-y-6">
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Dato etiqueta="Sellos" valor={numero.format(totals.stamps)} />
         <Dato etiqueta="Canjes" valor={numero.format(totals.redemptions)} />
