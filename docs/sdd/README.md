@@ -68,3 +68,4 @@ para desarrollo local. Pendientes de especificar; no representan alcance aprobad
 - [Placeholders y trazabilidad de formularios](./1.3.0-placeholders.md).
 - [Mapa de cambios y trazabilidad de diseño](./1.3.0-trazabilidad-diseno.md).
 - [Revisión de las ramas conservadas](./1.3.0-ramas-conservadas.md).
+- [Métricas para el negocio](./1.3.0-metricas-del-negocio.md): propuesta de indicadores.
