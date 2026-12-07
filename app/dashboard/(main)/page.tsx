@@ -8,10 +8,11 @@ import { ActivityRow } from "@/components/dashboard/activity-row"
 import { ActividadPaginada } from "@/components/dashboard/actividad-paginada"
 import type { LoyaltyCard, StampLog } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
+import { isAutomaticProExpiryEnabled } from "@/lib/config"
 import { createClient } from "@/lib/supabase-server"
 import { getCardIcon } from "@/lib/card-icons"
 import { daysUntilExpiry } from "@/lib/card-utils"
-import { inicioDelDia, inicioDelDiaAnterior } from "@/lib/dia-local"
+import { fechaLocal, inicioDelDia, inicioDelDiaAnterior } from "@/lib/dia-local"
 import { findNearRewardPreview, summarizeActiveCardCustomers } from "@/lib/dashboard-card-metrics"
 import { Users, Stamp, Gift, Plus, ArrowRight, AlertCircle, Eye, AlertTriangle } from "lucide-react"
 
@@ -63,6 +64,7 @@ export default async function DashboardPage() {
   // del día. Si no, la comparación diría "menos que ayer" toda la mañana.
   const corteDeAyer = new Date(inicioDeAyer.getTime() + (ahora.getTime() - inicioDeHoy.getTime()))
 
+  let proTrialEndsAt: Date | null = null
   let loadingError = false
   let cards: LoyaltyCard[] = []
   let allLogs: (StampLog & { customer: { name: string; card: { name: string } } | null })[] = []
@@ -72,7 +74,7 @@ export default async function DashboardPage() {
   let altasDelPeriodo: { createdAt: Date }[] = []
 
   try {
-    const [fetchedCards, fetchedLogs, fetchedPeriodo, fetchedAltas, fetchedTotals, fetchedNearReward] = await Promise.all([
+    const [fetchedCards, fetchedLogs, fetchedPeriodo, fetchedAltas, fetchedTotals, fetchedNearReward, activeSubscription] = await Promise.all([
       prisma.loyaltyCard.findMany({
         where: { businessId: business.id, isActive: true },
         orderBy: { createdAt: "desc" },
@@ -100,7 +102,18 @@ export default async function DashboardPage() {
       }),
       summarizeActiveCardCustomers(business.id),
       findNearRewardPreview(business.id),
+      userRecord.role === "admin" && !isAutomaticProExpiryEnabled()
+        ? prisma.subscription.findFirst({
+            where: { businessId: business.id, status: "ACTIVE" },
+            orderBy: { createdAt: "desc" },
+            select: { plan: true, proAccessGranted: true, proTrialEndsAt: true },
+          })
+        : null,
     ])
+
+    if (activeSubscription?.plan === "LITE" && activeSubscription.proAccessGranted) {
+      proTrialEndsAt = activeSubscription.proTrialEndsAt
+    }
 
     cards = fetchedCards
     allLogs = fetchedLogs
@@ -153,6 +166,13 @@ export default async function DashboardPage() {
     timeZone: business.timezone, day: "numeric", month: "short",
   })
 
+  const proTrialEndLabel = proTrialEndsAt && proTrialEndsAt.getTime() - ahora.getTime() <= 7 * 24 * 60 * 60 * 1000
+    ? new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeZone: business.timezone }).format(proTrialEndsAt)
+    : null
+
+  const proTrialDatePassed = proTrialEndsAt !== null
+    && fechaLocal(ahora, business.timezone) > fechaLocal(proTrialEndsAt, business.timezone)
+
   const hayAtencion = aUnSello.length > 0 || soonExpiring.length > 0
 
   return (
@@ -171,6 +191,20 @@ export default async function DashboardPage() {
             </Link>
           </Button>}
       </DashboardPageHeader>
+
+      {proTrialEndLabel && (
+        <aside aria-labelledby="pro-trial-notice-title" className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-800 dark:bg-amber-950/20">
+          <AlertTriangle aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <div>
+            <h2 id="pro-trial-notice-title" className="text-sm font-semibold text-foreground">
+              {proTrialDatePassed ? "Tu mes Pro terminó" : "Tu mes Pro está por terminar"}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Tu mes Pro {proTrialDatePassed ? "terminó" : "termina"} el {proTrialEndLabel}. Seguirás teniendo acceso a Pro hasta que el equipo de Koda aplique un cambio de plan.
+            </p>
+          </div>
+        </aside>
+      )}
 
       {hayAtencion && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800 px-4 py-3 flex gap-3">
