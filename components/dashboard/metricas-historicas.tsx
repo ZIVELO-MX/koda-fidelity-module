@@ -4,12 +4,13 @@ import { ActivityRow } from "./activity-row"
 import { CustomerCardListIcon } from "./customer-card-list-icon"
 import { RetryAlert } from "@/components/ui/retry-alert"
 import { useCallback, useEffect, useState } from "react"
-import { Loader2, TrendingUp } from "lucide-react"
+import { Download, Loader2, TrendingUp } from "lucide-react"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
 import { fallaDe, SIN_CONEXION, type Fallo } from "@/lib/fallos-de-api"
 import { cn } from "@/lib/utils"
+import styles from "./metricas-historicas.module.css"
 
 /**
  * El histórico del panel, servido por `GET /api/dashboard/stats`.
@@ -47,7 +48,17 @@ const DIA_CORTO = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "sho
 
 const numero = new Intl.NumberFormat("es-MX")
 
-export function MetricasHistoricas({ businessLogo = null }: { businessLogo?: string | null }) {
+const metricasPendientes = [
+  { titulo: "Clientes registrados", detalle: "Total de clientes del negocio." },
+  { titulo: "Clientes activos", detalle: "Clientes que cumplen el criterio de actividad." },
+  { titulo: "Frecuencia de visitas", detalle: "Tiempo habitual entre visitas." },
+  { titulo: "Retención de clientes", detalle: "Clientes nuevos que regresaron." },
+]
+
+export function MetricasHistoricas({ businessLogo = null, mostrarBorrador = false }: {
+  businessLogo?: string | null
+  mostrarBorrador?: boolean
+}) {
   const [dias, setDias] = useState<Periodo>(30)
   const [resultado, setResultado] = useState<{ datos: Estadisticas; dias: Periodo } | null>(null)
   const [intento, setIntento] = useState(0)
@@ -176,7 +187,7 @@ export function MetricasHistoricas({ businessLogo = null }: { businessLogo?: str
       )}
 
       {resultado && (
-        <div key={resultado.dias} className="dashboard-section-enter">
+        <div key={resultado.dias} data-slot="period-results" className={cn(styles.periodEnter, "space-y-6")}>
           {sinActividad ? (
             <Empty>
               <EmptyHeader>
@@ -187,6 +198,27 @@ export function MetricasHistoricas({ businessLogo = null }: { businessLogo?: str
             </Empty>
           ) : (
             <Resumen datos={resultado.datos} dias={resultado.dias} businessLogo={businessLogo} />
+          )}
+
+          {mostrarBorrador && (
+            <section aria-labelledby="metricas-pendientes-titulo" className="space-y-3 border-t border-border pt-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 id="metricas-pendientes-titulo" className="text-sm font-semibold text-foreground">Próximas métricas</h3>
+                <Button type="button" variant="outline" size="sm" disabled>
+                  <Download aria-hidden="true" />
+                  Exportar CSV · Próximamente
+                </Button>
+              </div>
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {metricasPendientes.map(({ titulo, detalle }) => (
+                  <li key={titulo} className="rounded-xl border border-dashed border-border bg-muted/30 p-4">
+                    <p className="text-sm font-medium text-foreground">{titulo}</p>
+                    <p className="mt-2 text-sm text-muted-foreground">Por implementar</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{detalle}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
         </div>
       )}

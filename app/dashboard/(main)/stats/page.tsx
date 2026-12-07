@@ -24,7 +24,7 @@ export default async function StatsPage() {
       <DashboardPageHeader title="Estadísticas" description="Consulta el desempeño y la actividad de tu programa de lealtad.">
         {null}
       </DashboardPageHeader>
-      <MetricasHistoricas businessLogo={member.business.logoUrl} />
+      <MetricasHistoricas businessLogo={member.business.logoUrl} mostrarBorrador />
       <ActividadPaginada businessLogo={member.business.logoUrl} />
     </div>
   )
