@@ -218,11 +218,30 @@ test("el cliente se inscribe y el operador sella y canjea en Supabase local", as
     ])
 
     await operator.goto("/dashboard/customers")
+    const row = operator.getByRole("row").filter({ hasText: name })
+    await operator.setViewportSize({ width: 2560, height: 1080 })
+    for (const action of ["Sellar", "Editar datos", "Archivar"]) {
+      await expect(row.getByRole("button", { name: action, exact: true })).toBeVisible()
+    }
+    await expect(row.getByRole("button", { name: `Más acciones para ${name}` })).toBeHidden()
+    await operator.setViewportSize({ width: 390, height: 844 })
     await operator.getByRole("button", { name: `Más acciones para ${name}` }).click()
-    await operator.getByRole("menuitem", { name: "Corregir correo" }).click()
+    await expect(operator.getByRole("menuitem", { name: "Sellar", exact: true })).toBeVisible()
+    await expect(operator.getByRole("menuitem", { name: "Archivar", exact: true })).toBeVisible()
+    await operator.getByRole("menuitem", { name: "Editar datos" }).click()
+    const updatedName = `${name} Actualizado`
+    await operator.getByLabel("Nombre", { exact: true }).fill(updatedName)
+    await operator.getByRole("button", { name: "Guardar datos" }).click()
+    await expect(operator.getByText(updatedName, { exact: true })).toBeVisible()
+    expect((await (await lookup()).json()).customers).toEqual([
+      expect.objectContaining({ id: customer.id, name: updatedName, stamps: 0 }),
+    ])
+
+    await operator.getByRole("button", { name: `Más acciones para ${updatedName}` }).click()
+    await operator.getByRole("menuitem", { name: "Editar datos" }).click()
     await operator.getByLabel("Correo electrónico").fill(`corregido-${id}@example.com`)
-    await operator.getByRole("button", { name: "Guardar correo" }).click()
-    await expect(operator.getByText("Correo corregido", { exact: true })).toBeVisible()
+    await operator.getByRole("button", { name: "Guardar datos" }).click()
+    await expect(operator.getByRole("dialog", { name: "Editar datos" })).toBeHidden()
     expect((await (await lookup()).json()).customers).toEqual([])
   } finally {
     await operator.close()

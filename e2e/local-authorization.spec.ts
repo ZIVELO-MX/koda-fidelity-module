@@ -106,7 +106,8 @@ test("la API aplica roles, titularidad y aislamiento entre negocios", async ({ b
 
       await actions.click()
       const actionMenu = operator.getByRole("menu")
-      await expect(actionMenu.getByRole("menuitem", { name: "Corregir correo" })).toBeVisible()
+      await expect(actionMenu.getByRole("menuitem", { name: "Sellar", exact: true })).toBeVisible()
+      await expect(actionMenu.getByRole("menuitem", { name: "Editar datos", exact: true })).toBeVisible()
       await expect(actionMenu.getByRole("menuitem", { name: "Archivar" })).toBeVisible()
       await expect.poll(() => actionMenu.evaluate(menu => {
         const bounds = menu.getBoundingClientRect()
