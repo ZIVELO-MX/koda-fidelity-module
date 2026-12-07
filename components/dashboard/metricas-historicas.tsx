@@ -24,6 +24,7 @@ import styles from "./metricas-historicas.module.css"
  * hay de dónde sacarlo, y una tarjeta sin movimiento no lleva fecha falsa.
  */
 
+const CARGA_MINIMA_MS = 1_000
 const PERIODOS = [7, 30, 90] as const
 
 type Periodo = (typeof PERIODOS)[number]
@@ -66,7 +67,7 @@ export function MetricasHistoricas({ businessLogo = null, mostrarBorrador = fals
   const [fallo, setFallo] = useState<Fallo | null>(null)
   const [cargando, setCargando] = useState(true)
 
-  const pedir = useCallback(async (periodo: Periodo, vivo: () => boolean) => {
+  const pedir = useCallback(async (periodo: Periodo, alTerminar: (actualizar: () => void) => void) => {
     setCargando(true)
     setFallo(null)
     let respuesta: Response
@@ -74,39 +75,48 @@ export function MetricasHistoricas({ businessLogo = null, mostrarBorrador = fals
       respuesta = await fetch(`/api/dashboard/stats?days=${periodo}`)
     } catch {
       // Sin respuesta no hay `requestId` que enseñar: la petición no llegó.
-      if (vivo()) {
-        setFallo(SIN_CONEXION)
-        setCargando(false)
-      }
+      alTerminar(() => setFallo(SIN_CONEXION))
       return
     }
     const requestId = respuesta.headers.get("x-request-id") ?? undefined
     const cuerpo = (await respuesta.json().catch(() => null)) as Record<string, unknown> | null
-    if (!vivo()) return
-    if (!respuesta.ok) {
-      setFallo(fallaDe(respuesta.status, cuerpo, requestId, "tus métricas"))
-      if (respuesta.status === 401 || respuesta.status === 403) setResultado(null)
-    } else if (!cuerpo || typeof cuerpo !== "object" || !("totals" in cuerpo)) {
-      // Contrato roto: se dice, no se pinta un panel vacío como si no hubiera
-      // pasado nada.
-      setFallo({ titulo: "La respuesta no tiene la forma esperada", detalle: "El servidor contestó algo que esta pantalla no sabe leer.", requestId, reintentable: true })
-    } else {
-      setResultado({ datos: cuerpo as unknown as Estadisticas, dias: periodo })
-    }
-    setCargando(false)
+    alTerminar(() => {
+      if (!respuesta.ok) {
+        setFallo(fallaDe(respuesta.status, cuerpo, requestId, "tus métricas"))
+        if (respuesta.status === 401 || respuesta.status === 403) setResultado(null)
+      } else if (!cuerpo || typeof cuerpo !== "object" || !("totals" in cuerpo)) {
+        // Contrato roto: se dice, no se pinta un panel vacío como si no hubiera
+        // pasado nada.
+        setFallo({ titulo: "La respuesta no tiene la forma esperada", detalle: "El servidor contestó algo que esta pantalla no sabe leer.", requestId, reintentable: true })
+      } else {
+        setResultado({ datos: cuerpo as unknown as Estadisticas, dias: periodo })
+      }
+    })
   }, [])
 
   useEffect(() => {
     let activo = true
+    let fin: number | undefined
+    const inicio = performance.now()
     // El primer pedido sale en el siguiente turno, no dentro del efecto: pone
     // el estado de carga, y React avisa de un setState síncrono aquí. Es el
     // mismo rodeo que usa el panel de cierre de cuenta.
     const turno = window.setTimeout(() => {
-      void pedir(dias, () => activo)
+      void pedir(dias, actualizar => {
+        if (!activo) return
+        const restante = Math.max(0, CARGA_MINIMA_MS - (performance.now() - inicio))
+        const terminar = () => {
+          actualizar()
+          setCargando(false)
+        }
+        if (restante > 0) fin = window.setTimeout(terminar, restante)
+        else terminar()
+      })
     }, 0)
     return () => {
       activo = false
       window.clearTimeout(turno)
+      window.clearTimeout(fin)
     }
   }, [dias, intento, pedir])
 
@@ -152,7 +162,7 @@ export function MetricasHistoricas({ businessLogo = null, mostrarBorrador = fals
       </div>
 
       {cargando && (
-        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+        <p role="status" className="flex min-h-16 flex-col items-center justify-center gap-2 text-center text-sm text-muted-foreground">
           <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden="true" />
           Cargando tus métricas de {dias} días…
         </p>

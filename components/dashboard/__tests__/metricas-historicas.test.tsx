@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, afterEach } from "vitest"
-import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react"
+import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from "vitest"
+import { render, screen, cleanup, fireEvent, waitFor, configure, getConfig } from "@testing-library/react"
 import { MetricasHistoricas } from "../metricas-historicas"
 
 const DATOS = {
@@ -36,6 +36,10 @@ afterEach(() => {
 })
 
 describe("MetricasHistoricas", () => {
+  const timeoutOriginal = getConfig().asyncUtilTimeout
+  beforeAll(() => configure({ asyncUtilTimeout: 2_500 }))
+  afterAll(() => configure({ asyncUtilTimeout: timeoutOriginal }))
+
   it("pide el periodo por defecto y lo cambia sin recargar la página", async () => {
     const llamadas = responder(200, DATOS)
     render(<MetricasHistoricas />)
@@ -54,6 +58,7 @@ describe("MetricasHistoricas", () => {
     render(<MetricasHistoricas />)
     expect(await screen.findByText("Club Café")).toBeInTheDocument()
 
+    const inicio = performance.now()
     fireEvent.click(screen.getByRole("radio", { name: "7 días" }))
     expect(screen.getByRole("status")).toHaveTextContent("Cargando tus métricas de 7 días")
     expect(screen.getByText("Mostrando el último resultado de 30 días.")).toBeInTheDocument()
@@ -61,6 +66,7 @@ describe("MetricasHistoricas", () => {
 
     pending.resolve(Response.json({ ...DATOS, topCards: [{ ...DATOS.topCards[0], name: "Club Nuevo" }] }))
     expect(await screen.findByText("Club Nuevo")).toBeInTheDocument()
+    expect(performance.now() - inicio).toBeGreaterThanOrEqual(1_000)
     expect(screen.queryByText("Club Café")).not.toBeInTheDocument()
     expect(screen.queryByRole("status")).not.toBeInTheDocument()
   })
