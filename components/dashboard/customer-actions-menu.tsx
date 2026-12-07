@@ -103,7 +103,7 @@ export function CustomerActionsMenu({ customerId, customerName, customerEmail, c
               <Button type="button" variant="outline" size="sm" className="min-h-10" onClick={openEdit}>
                 <Pencil aria-hidden="true" /> Editar datos
               </Button>
-              <Button type="button" variant="ghost" size="sm" className="min-h-10" onClick={() => setArchiveOpen(true)}>
+              <Button type="button" variant="outline" size="sm" className="min-h-10" onClick={() => setArchiveOpen(true)}>
                 <Archive aria-hidden="true" /> Archivar
               </Button>
             </div>
