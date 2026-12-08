@@ -208,6 +208,11 @@ const options: swaggerJsdoc.Options = {
           properties: {
             period: { type: "object", properties: { from: { type: "string", format: "date-time" }, to: { type: "string", format: "date-time" }, timezone: { type: "string" } } },
             totals: { type: "object", properties: { activeCards: { type: "integer" }, activeCustomers: { type: "integer" }, stamps: { type: "integer" }, redemptions: { type: "integer" }, completedCycles: { type: "integer" }, redemptionRate: { type: "number", nullable: true } } },
+            previousPeriod: { type: "object", properties: { from: { type: "string", format: "date-time" }, to: { type: "string", format: "date-time" } } },
+            previousTotals: { type: "object", properties: { stamps: { type: "integer" }, redemptions: { type: "integer" }, completedCycles: { type: "integer" } } },
+            customers: { type: "object", properties: { registered: { type: "integer" }, registeredAtStart: { type: "integer" }, newInPeriod: { type: "integer" }, withActiveMembership: { type: "integer" }, withVisits: { type: "integer" }, withVisitsPrevious: { type: "integer" } } },
+            visits: { type: "object", properties: { total: { type: "integer" }, previous: { type: "integer" }, interval: { type: "object", properties: { days: { type: "number", nullable: true }, sample: { type: "integer" } } }, previousInterval: { type: "object", properties: { days: { type: "number", nullable: true }, sample: { type: "integer" } } } } },
+            retention: { type: "object", properties: { cohort: { type: "integer" }, returned: { type: "integer" }, rate: { type: "number", nullable: true } } },
             daily: { type: "array", items: { type: "object" } },
             weeklyNewCustomers: { type: "array", items: { type: "object" } },
             topCards: { type: "array", items: { type: "object" } },

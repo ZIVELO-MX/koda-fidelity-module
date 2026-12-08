@@ -2,6 +2,7 @@ import { PrismaClient } from "@prisma/client"
 import { createAdminClient } from "../lib/supabase-admin"
 import { isLoopbackUrl, localDemoAccounts, localDemoPassword } from "../lib/local-demo-accounts"
 import { ensureSeedAuthUser } from "../prisma/seed-auth"
+import { cuentasDeEstadisticas, prepararEstadisticasLocales } from "./estadisticas-local"
 
 const prisma = new PrismaClient()
 
@@ -63,7 +64,10 @@ async function main() {
     if (result.error) throw result.error
   }
 
+  await prepararEstadisticasLocales(prisma, supabase.auth.admin)
+
   console.log(`Operador: ${operator.email} · Tarjeta: /join/${cardId}`)
+  console.log(`Estadísticas: ${cuentasDeEstadisticas.conDatos.email} · Sin actividad: ${cuentasDeEstadisticas.vacio.email}`)
 }
 
 main()

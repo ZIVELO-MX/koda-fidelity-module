@@ -34,9 +34,30 @@ describe("GET /api/dashboard/stats en la zona del negocio", () => {
   })
 
   // `createdAt` es TIMESTAMP sin zona: hay que declararlo UTC antes de convertir.
-  it("convierte la hora guardada desde UTC antes de agrupar por día y semana", async () => {
+  it("convierte la hora guardada desde UTC antes de agrupar por día, semana y visita", async () => {
     await pedir(7)
     const sql = queryRaw.mock.calls.map((llamada) => (llamada[0] as TemplateStringsArray).join("?"))
-    expect(sql.filter((texto) => texto.includes(`AT TIME ZONE 'UTC') AT TIME ZONE`))).toHaveLength(2)
+    expect(sql.filter((texto) => texto.includes(`AT TIME ZONE 'UTC') AT TIME ZONE`))).toHaveLength(3)
+  })
+
+  it("entrega el periodo anterior, los clientes y el resumen de visitas", async () => {
+    const mediodia = (dia: number) => new Date(Date.UTC(2026, 8, dia, 18))
+    queryRaw
+      .mockResolvedValueOnce([{ activeCards: 1, activeCustomers: 3, stamps: 5, redemptions: 1, completedCycles: 0, previousStamps: 0, previousRedemptions: 1, previousCompletedCycles: 0 }])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ registered: 4, registeredAtStart: 3, withActiveMembership: 3 }])
+      .mockResolvedValueOnce([
+        { persona: "ana", en: mediodia(20), intervalo: 4, primera: mediodia(1) },
+        { persona: "ana", en: mediodia(27), intervalo: 7, primera: mediodia(1) },
+        { persona: "luis", en: mediodia(28), intervalo: null, primera: mediodia(28) },
+      ])
+    const cuerpo = await (await pedir(7)).json()
+    expect(cuerpo.previousPeriod).toEqual({ from: "2026-09-17T06:00:00.000Z", to: "2026-09-23T20:00:00.000Z" })
+    expect(cuerpo.previousTotals).toEqual({ stamps: 0, redemptions: 1, completedCycles: 0 })
+    expect(cuerpo.customers).toEqual({ registered: 4, registeredAtStart: 3, newInPeriod: 1, withActiveMembership: 3, withVisits: 2, withVisitsPrevious: 1 })
+    expect(cuerpo.visits).toEqual({ total: 2, previous: 1, interval: { days: null, sample: 1 }, previousInterval: { days: null, sample: 1 } })
+    expect(cuerpo.retention).toEqual({ cohort: 0, returned: 0, rate: null })
   })
 })

@@ -3,12 +3,14 @@
 import { ActivityRow } from "./activity-row"
 import { CustomerCardListIcon } from "./customer-card-list-icon"
 import { RetryAlert } from "@/components/ui/retry-alert"
-import { useCallback, useEffect, useState } from "react"
-import { Download, TrendingUp } from "lucide-react"
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
+import { ArrowDown, ArrowUp, Download, Minus, TrendingUp } from "lucide-react"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Spinner } from "@/components/ui/spinner"
 import { Button } from "@/components/ui/button"
+import { Disclosure } from "@/components/ui/disclosure"
 import { fallaDe, SIN_CONEXION, type Fallo } from "@/lib/fallos-de-api"
+import { csvDeEstadisticas, DEFINICIONES, fechaEnZona, MUESTRA_MINIMA, PERIODOS, variacion, type Estadisticas, type Periodo } from "@/lib/estadisticas"
 import { cn } from "@/lib/utils"
 import styles from "./metricas-historicas.module.css"
 
@@ -21,44 +23,22 @@ import styles from "./metricas-historicas.module.css"
  * tiene que sostenerse entero: carga, vacío, permiso, error y dato parcial.
  *
  * Nada se inventa. Un canje sin ciclos completados no es 0%, es que todavía no
- * hay de dónde sacarlo, y una tarjeta sin movimiento no lleva fecha falsa.
+ * hay de dónde sacarlo, y una tarjeta sin movimiento no lleva fecha falsa. Las
+ * definiciones y los cálculos viven en `lib/estadisticas.ts`; aquí solo se pintan.
  */
 
 const CARGA_MINIMA_MS = 1_000
-const PERIODOS = [7, 30, 90] as const
-
-type Periodo = (typeof PERIODOS)[number]
-
-type Estadisticas = {
-  period: { from: string; to: string; timezone: string }
-  totals: {
-    activeCards: number
-    activeCustomers: number
-    stamps: number
-    redemptions: number
-    completedCycles: number
-    /** `null` cuando no hay ciclos completados: es falta de dato, no un cero. */
-    redemptionRate: number | null
-  }
-  daily: { date: string; stamps: number; redemptions: number }[]
-  weeklyNewCustomers: { weekStart: string; count: number }[]
-  topCards: { id: string; name: string; brandColor?: string; iconName?: string | null; stamps: number; redemptions: number; lastActivityAt: string | null }[]
-}
 
 const DIA_CORTO = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short" })
 
 const numero = new Intl.NumberFormat("es-MX")
 
-const metricasPendientes = [
-  { titulo: "Clientes registrados", detalle: "Total de clientes del negocio." },
-  { titulo: "Clientes activos", detalle: "Clientes que cumplen el criterio de actividad." },
-  { titulo: "Frecuencia de visitas", detalle: "Tiempo habitual entre visitas." },
-  { titulo: "Retención de clientes", detalle: "Clientes nuevos que regresaron." },
-]
+const PASO_DE_TECLA: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
-export function MetricasHistoricas({ businessLogo = null, mostrarBorrador = false }: {
+/** `detalle` es la vista de Estadísticas del administrador: clientes, CSV y definiciones. */
+export function MetricasHistoricas({ businessLogo = null, detalle = false }: {
   businessLogo?: string | null
-  mostrarBorrador?: boolean
+  detalle?: boolean
 }) {
   const [dias, setDias] = useState<Periodo>(30)
   const [resultado, setResultado] = useState<{ datos: Estadisticas; dias: Periodo } | null>(null)
@@ -66,6 +46,7 @@ export function MetricasHistoricas({ businessLogo = null, mostrarBorrador = fals
   const datos = resultado?.datos ?? null
   const [fallo, setFallo] = useState<Fallo | null>(null)
   const [cargando, setCargando] = useState(true)
+  const radios = useRef<(HTMLButtonElement | null)[]>([])
 
   const pedir = useCallback(async (periodo: Periodo, alTerminar: (actualizar: () => void) => void) => {
     setCargando(true)
@@ -120,6 +101,22 @@ export function MetricasHistoricas({ businessLogo = null, mostrarBorrador = fals
     }
   }, [dias, intento, pedir])
 
+  const elegir = (periodo: Periodo) => {
+    if (periodo === dias) return
+    setCargando(true)
+    setDias(periodo)
+  }
+
+  // Patrón de radiogroup: las flechas mueven el foco y eligen; Tab entra y sale.
+  const conTeclado = (evento: KeyboardEvent, indice: number) => {
+    const paso = PASO_DE_TECLA[evento.key]
+    if (!paso) return
+    evento.preventDefault()
+    const siguiente = (indice + paso + PERIODOS.length) % PERIODOS.length
+    radios.current[siguiente]?.focus()
+    elegir(PERIODOS[siguiente])
+  }
+
   const sinActividad =
     datos !== null && datos.totals.stamps === 0 && datos.totals.redemptions === 0 && datos.totals.completedCycles === 0
 
@@ -139,19 +136,18 @@ export function MetricasHistoricas({ businessLogo = null, mostrarBorrador = fals
         </div>
 
         <div role="radiogroup" aria-label="Periodo" className="inline-flex rounded-full border border-border p-1">
-          {PERIODOS.map((periodo) => (
+          {PERIODOS.map((periodo, indice) => (
             <button
               key={periodo}
+              ref={boton => { radios.current[indice] = boton }}
               type="button"
               role="radio"
               aria-checked={dias === periodo}
-              onClick={() => {
-                if (periodo === dias) return
-                setCargando(true)
-                setDias(periodo)
-              }}
+              tabIndex={dias === periodo ? 0 : -1}
+              onClick={() => elegir(periodo)}
+              onKeyDown={evento => conTeclado(evento, indice)}
               className={cn(
-                "inline-flex min-h-10 min-w-11 items-center justify-center rounded-full px-4 text-sm font-medium transition-colors",
+                "inline-flex min-h-10 min-w-11 items-center justify-center rounded-full px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                 dias === periodo ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -185,6 +181,18 @@ export function MetricasHistoricas({ businessLogo = null, mostrarBorrador = fals
 
       {!cargando && !fallo && resultado?.dias === dias && (
         <div key={resultado.dias} data-slot="period-results" className={cn(styles.periodEnter, "space-y-6")}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">
+              {rango(resultado.datos.period.from, resultado.datos.period.to, resultado.datos.period.timezone)} · Zona horaria del negocio: {resultado.datos.period.timezone}
+            </p>
+            {detalle && (
+              <Button type="button" variant="outline" size="sm" onClick={() => descargar(resultado.datos)}>
+                <Download aria-hidden="true" />
+                Exportar CSV
+              </Button>
+            )}
+          </div>
+
           {sinActividad ? (
             <Empty>
               <EmptyHeader>
@@ -197,25 +205,19 @@ export function MetricasHistoricas({ businessLogo = null, mostrarBorrador = fals
             <Resumen datos={resultado.datos} dias={resultado.dias} businessLogo={businessLogo} />
           )}
 
-          {mostrarBorrador && (
-            <section aria-labelledby="metricas-pendientes-titulo" className="space-y-3 border-t border-border pt-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 id="metricas-pendientes-titulo" className="text-sm font-semibold text-foreground">Próximas métricas</h3>
-                <Button type="button" variant="outline" size="sm" disabled>
-                  <Download aria-hidden="true" />
-                  Exportar CSV · Próximamente
-                </Button>
-              </div>
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {metricasPendientes.map(({ titulo, detalle }) => (
-                  <li key={titulo} className="rounded-xl border border-dashed border-border bg-muted/30 p-4">
-                    <p className="text-sm font-medium text-foreground">{titulo}</p>
-                    <p className="mt-2 text-sm text-muted-foreground">Por implementar</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{detalle}</p>
-                  </li>
+          {detalle && resultado.datos.customers.registered > 0 && <Clientes datos={resultado.datos} dias={resultado.dias} />}
+
+          {detalle && (
+            <Disclosure title="Cómo se calculan estas cifras" description="Definiciones, periodo anterior y muestras mínimas">
+              <dl className="space-y-3 text-sm">
+                {DEFINICIONES.map(({ termino, texto }) => (
+                  <div key={termino}>
+                    <dt className="font-medium text-foreground">{termino}</dt>
+                    <dd className="text-muted-foreground">{texto}</dd>
+                  </div>
                 ))}
-              </ul>
-            </section>
+              </dl>
+            </Disclosure>
           )}
         </div>
       )}
@@ -224,15 +226,15 @@ export function MetricasHistoricas({ businessLogo = null, mostrarBorrador = fals
 }
 
 function Resumen({ datos, dias, businessLogo }: { datos: Estadisticas; dias: Periodo; businessLogo: string | null }) {
-  const { totals, daily, topCards } = datos
+  const { totals, previousTotals, daily, topCards } = datos
   const tope = Math.max(1, ...daily.map((d) => d.stamps + d.redemptions))
 
   return (
     <div className="space-y-6">
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <Dato etiqueta="Sellos" valor={numero.format(totals.stamps)} />
-        <Dato etiqueta="Canjes" valor={numero.format(totals.redemptions)} />
-        <Dato etiqueta="Tarjetas llenadas" valor={numero.format(totals.completedCycles)} />
+        <Dato etiqueta="Sellos otorgados" valor={numero.format(totals.stamps)} cambio={<Cambio actual={totals.stamps} anterior={previousTotals.stamps} dias={dias} />} />
+        <Dato etiqueta="Recompensas canjeadas" valor={numero.format(totals.redemptions)} cambio={<Cambio actual={totals.redemptions} anterior={previousTotals.redemptions} dias={dias} />} />
+        <Dato etiqueta="Tarjetas llenadas" valor={numero.format(totals.completedCycles)} cambio={<Cambio actual={totals.completedCycles} anterior={previousTotals.completedCycles} dias={dias} />} />
         {/* `null` no es cero: es que no hay ciclos completados de los que salga
             un porcentaje. Decir 0% sería inventar un dato malo. */}
         <Dato
@@ -300,12 +302,96 @@ function Resumen({ datos, dias, businessLogo }: { datos: Estadisticas; dias: Per
   )
 }
 
-function Dato({ etiqueta, valor, nota }: { etiqueta: string; valor: string; nota?: string }) {
+/** Clientes registrados, activos, visitas, frecuencia y retención (solo administrador). */
+function Clientes({ datos, dias }: { datos: Estadisticas; dias: Periodo }) {
+  const { customers, visits, retention, previousPeriod, period } = datos
+  const zona = period.timezone
+  const retencion =
+    retention.cohort === 0 ? `Sin clientes nuevos en los ${dias} días anteriores`
+    : retention.rate === null ? `Muestra insuficiente: ${retention.cohort} de ${MUESTRA_MINIMA} clientes nuevos`
+    : `${retention.returned} de ${retention.cohort} clientes con primera visita del ${rango(previousPeriod.from, previousPeriod.to, zona)} volvieron`
+
+  return (
+    <section aria-labelledby="clientes-titulo" className="space-y-3 border-t border-border pt-5">
+      <h3 id="clientes-titulo" className="text-sm font-semibold text-foreground">Clientes y visitas</h3>
+      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Dato
+          etiqueta="Clientes registrados"
+          valor={numero.format(customers.registered)}
+          nota={`Acumulado al cierre del periodo: ${numero.format(customers.newInPeriod)} ${customers.newInPeriod === 1 ? "nuevo" : "nuevos"} · ${numero.format(customers.withActiveMembership)} con membresía vigente hoy`}
+        />
+        <Dato
+          etiqueta="Clientes con visitas"
+          valor={numero.format(customers.withVisits)}
+          nota="Activos por actividad: visitaron al menos una vez en el periodo"
+          cambio={<Cambio actual={customers.withVisits} anterior={customers.withVisitsPrevious} dias={dias} />}
+        />
+        <Dato
+          etiqueta="Visitas"
+          valor={numero.format(visits.total)}
+          nota="Una por cliente y día local"
+          cambio={<Cambio actual={visits.total} anterior={visits.previous} dias={dias} />}
+        />
+        <Dato
+          etiqueta="Días entre visitas"
+          valor={visits.interval.days === null ? "—" : `${numero.format(visits.interval.days)} días`}
+          nota={visits.interval.days === null
+            ? `Muestra insuficiente: ${visits.interval.sample} de ${MUESTRA_MINIMA} intervalos`
+            : `Mediana de ${numero.format(visits.interval.sample)} intervalos`}
+          cambio={visits.previousInterval.days === null ? undefined : (
+            <span className="text-xs text-muted-foreground">Antes: {numero.format(visits.previousInterval.days)} días en los {dias} días anteriores</span>
+          )}
+        />
+        <Dato
+          etiqueta="Clientes nuevos que volvieron"
+          valor={retention.rate === null ? "—" : `${Math.round(retention.rate * 100)}%`}
+          nota={retencion}
+        />
+      </dl>
+    </section>
+  )
+}
+
+function Dato({ etiqueta, valor, nota, cambio }: { etiqueta: string; valor: string; nota?: string; cambio?: ReactNode }) {
   return (
     <div className="space-y-1">
       <dt className="text-sm text-muted-foreground">{etiqueta}</dt>
       <dd className="text-2xl font-bold tracking-tight text-foreground tabular-nums">{valor}</dd>
-      {nota && <p className="text-xs text-muted-foreground">{nota}</p>}
+      {nota && <dd className="text-xs text-muted-foreground">{nota}</dd>}
+      {/* text-xs en el dd para que el renglón no herede el alto del texto base. */}
+      {cambio && <dd className="text-xs">{cambio}</dd>}
     </div>
   )
+}
+
+/** Cambio frente al periodo anterior: flecha, signo y texto, sin depender del color. */
+function Cambio({ actual, anterior, dias }: { actual: number; anterior: number; dias: Periodo }) {
+  const cambio = variacion(actual, anterior)
+  if (cambio.tipo === "sin-datos") return null
+  const contra = `los ${dias} días anteriores`
+  if (cambio.tipo === "sin-porcentaje") {
+    return <span className="text-xs text-muted-foreground">Antes: {numero.format(cambio.anterior)} en {contra}</span>
+  }
+  const Icono = cambio.valor > 0 ? ArrowUp : cambio.valor < 0 ? ArrowDown : Minus
+  return (
+    <span className="flex items-center gap-1 text-xs text-muted-foreground">
+      <Icono aria-hidden="true" className="size-3.5 shrink-0" />
+      {cambio.valor === 0 ? `Igual que ${contra}` : `${cambio.valor > 0 ? "+" : "−"}${Math.abs(cambio.valor)}% frente a ${contra}`}
+    </span>
+  )
+}
+
+function rango(desde: string, hasta: string, zona: string) {
+  return new Intl.DateTimeFormat("es-MX", { timeZone: zona, day: "numeric", month: "short", year: "numeric" }).formatRange(new Date(desde), new Date(hasta))
+}
+
+function descargar(datos: Estadisticas) {
+  const zona = datos.period.timezone
+  const url = URL.createObjectURL(new Blob([csvDeEstadisticas(datos)], { type: "text/csv;charset=utf-8" }))
+  const enlace = document.createElement("a")
+  enlace.href = url
+  enlace.download = `estadisticas-${fechaEnZona(datos.period.from, zona)}-a-${fechaEnZona(datos.period.to, zona)}.csv`
+  enlace.click()
+  // El clic ya entregó el archivo al navegador; soltar la URL después.
+  window.setTimeout(() => URL.revokeObjectURL(url), 0)
 }

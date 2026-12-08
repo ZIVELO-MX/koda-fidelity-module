@@ -3,8 +3,13 @@ import { render, screen, cleanup, fireEvent, waitFor, configure, getConfig } fro
 import { MetricasHistoricas } from "../metricas-historicas"
 
 const DATOS = {
-  period: { from: "2026-08-24T00:00:00.000Z", to: "2026-09-23T00:00:00.000Z", timezone: "America/Mexico_City" },
+  period: { from: "2026-08-24T06:00:00.000Z", to: "2026-09-22T20:00:00.000Z", timezone: "America/Mexico_City" },
+  previousPeriod: { from: "2026-07-25T06:00:00.000Z", to: "2026-08-23T20:00:00.000Z" },
   totals: { activeCards: 2, activeCustomers: 40, stamps: 120, redemptions: 8, completedCycles: 10, redemptionRate: 0.8 },
+  previousTotals: { stamps: 100, redemptions: 3, completedCycles: 0 },
+  customers: { registered: 17, registeredAtStart: 16, newInPeriod: 1, withActiveMembership: 16, withVisits: 8, withVisitsPrevious: 15 },
+  visits: { total: 15, previous: 15, interval: { days: 14, sample: 15 }, previousInterval: { days: null, sample: 2 } },
+  retention: { cohort: 13, returned: 6, rate: 6 / 13 },
   daily: [
     { date: "2026-09-21", stamps: 4, redemptions: 1 },
     { date: "2026-09-22", stamps: 9, redemptions: 0 },
@@ -120,6 +125,64 @@ describe("MetricasHistoricas", () => {
     responder(200, { algo: "que no es el contrato" })
     render(<MetricasHistoricas />)
     expect(await screen.findByText(/no tiene la forma esperada/i)).toBeInTheDocument()
+  })
+
+  it("compara con el periodo anterior con flecha y texto, y sin porcentaje si la base es chica", async () => {
+    responder(200, DATOS)
+    render(<MetricasHistoricas />)
+    expect(await screen.findByText("+20% frente a los 30 días anteriores")).toBeInTheDocument()
+    expect(screen.getByText("Antes: 3 en los 30 días anteriores")).toBeInTheDocument()
+    expect(screen.getByText("Antes: 0 en los 30 días anteriores")).toBeInTheDocument()
+    expect(screen.getByText(/zona horaria del negocio: America\/Mexico_City/i)).toBeInTheDocument()
+    // Clientes, CSV y definiciones son del detalle del administrador.
+    expect(screen.queryByText("Clientes y visitas")).toBeNull()
+    expect(screen.queryByRole("button", { name: /exportar csv/i })).toBeNull()
+  })
+
+  it("en el detalle muestra clientes, visitas, frecuencia y retención con su grupo", async () => {
+    responder(200, DATOS)
+    render(<MetricasHistoricas detalle />)
+    const clientes = await screen.findByRole("region", { name: "Clientes y visitas" })
+    expect(clientes).toHaveTextContent("Clientes registrados17")
+    expect(clientes).toHaveTextContent("1 nuevo · 16 con membresía vigente hoy")
+    expect(clientes).toHaveTextContent("Clientes con visitas8")
+    expect(clientes).toHaveTextContent("−47% frente a los 30 días anteriores")
+    expect(clientes).toHaveTextContent("Igual que los 30 días anteriores")
+    expect(clientes).toHaveTextContent("14 díasMediana de 15 intervalos")
+    expect(clientes).toHaveTextContent("46%6 de 13 clientes con primera visita del")
+  })
+
+  it("con muestra insuficiente dice cuánto falta y no da cifra", async () => {
+    responder(200, { ...DATOS, visits: { ...DATOS.visits, interval: { days: null, sample: 5 } }, retention: { cohort: 4, returned: 1, rate: null } })
+    render(<MetricasHistoricas detalle />)
+    expect(await screen.findByText("Muestra insuficiente: 5 de 10 intervalos")).toBeInTheDocument()
+    expect(screen.getByText("Muestra insuficiente: 4 de 10 clientes nuevos")).toBeInTheDocument()
+  })
+
+  it("exporta el CSV de las cifras visibles con el rango en el nombre", async () => {
+    responder(200, DATOS)
+    let blob: Blob | undefined
+    URL.createObjectURL = vi.fn((b: Blob) => { blob = b; return "blob:csv" })
+    URL.revokeObjectURL = vi.fn()
+    const clic = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      expect(this.download).toBe("estadisticas-2026-08-24-a-2026-09-22.csv")
+    })
+    render(<MetricasHistoricas detalle />)
+    fireEvent.click(await screen.findByRole("button", { name: /exportar csv/i }))
+    expect(clic).toHaveBeenCalledOnce()
+    expect(await blob!.text()).toContain("Resumen,Sellos otorgados,120,100,2026-08-24,2026-09-22,America/Mexico_City,")
+  })
+
+  it("las flechas mueven el periodo y el foco se queda en el selector", async () => {
+    const llamadas = responder(200, DATOS)
+    render(<MetricasHistoricas />)
+    await screen.findByText("Club Café")
+    const treinta = screen.getByRole("radio", { name: "30 días" })
+    expect(treinta).toHaveAttribute("tabindex", "0")
+    expect(screen.getByRole("radio", { name: "7 días" })).toHaveAttribute("tabindex", "-1")
+    fireEvent.keyDown(treinta, { key: "ArrowRight" })
+    expect(screen.getByRole("radio", { name: "90 días" })).toHaveFocus()
+    await waitFor(() => expect(llamadas).toContain("/api/dashboard/stats?days=90"))
   })
 
   it("sin conexión no promete una referencia que no existe", async () => {
