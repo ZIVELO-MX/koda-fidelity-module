@@ -1,22 +1,39 @@
 "use client"
 
 import { startTransition, useActionState } from "react"
-import { ChevronDown, Code2 } from "lucide-react"
+import { ArrowDownCircle, ArrowUpCircle, BellRing, CalendarCheck, CalendarClock, ChevronDown, Code2, RotateCcw } from "lucide-react"
+import { toast } from "sonner"
 import { simulateLocalDemoEvent } from "@/lib/actions/local-demo-events"
-import { localDemoEvents } from "@/lib/local-demo-events"
+import { localDemoEvents, type LocalDemoEvent } from "@/lib/local-demo-events"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
+const eventIcons = {
+  "pro-to-lite": ArrowDownCircle,
+  "lite-to-pro": ArrowUpCircle,
+  "pro-ending": CalendarClock,
+  "pro-ended": CalendarCheck,
+  "historical-notice": BellRing,
+  reset: RotateCcw,
+} satisfies Record<LocalDemoEvent, typeof Code2>
+
 export function LocalDemoEventsMenu() {
-  const [state, simulate, pending] = useActionState(simulateLocalDemoEvent, {})
+  const [, simulate, pending] = useActionState(async (_previous: null, input: { event: LocalDemoEvent; requestId: string }) => {
+    try {
+      const result = await simulateLocalDemoEvent({}, input)
+      if (result.error) toast.error(result.error)
+      if (result.message) toast.success(result.message, { duration: 3000 })
+    } catch {
+      toast.error("No se pudo simular el evento. Inténtalo de nuevo.")
+    }
+    return null
+  }, null)
 
   return (
     <div className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 flex max-w-[calc(100%-2rem)] flex-col items-end gap-2 lg:bottom-4">
-      {state.error && <p role="alert" className="rounded-lg border border-border bg-card p-3 text-sm text-destructive">{state.error}</p>}
-      {state.message && <p role="status" className="rounded-lg border border-border bg-card p-3 text-sm">{state.message}</p>}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button type="button" variant="outline" disabled={pending}
@@ -30,15 +47,21 @@ export function LocalDemoEventsMenu() {
           className="w-68 max-w-[calc(100vw-2rem)] rounded-2xl border-border p-1.5 shadow-lg">
           <DropdownMenuLabel>Simular evento</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          {localDemoEvents.map(({ id, label }) => (
-            <DropdownMenuItem key={id} className="min-h-11 cursor-pointer rounded-xl px-2.5"
-              onSelect={() => {
-                const requestId = crypto.randomUUID()
-                startTransition(() => simulate({ event: id, requestId }))
-              }}>
-              {label}
-            </DropdownMenuItem>
-          ))}
+          {localDemoEvents.map(({ id, label }) => {
+            const Icon = eventIcons[id]
+            return (
+              <DropdownMenuItem key={id} className="min-h-11 cursor-pointer rounded-xl px-2.5"
+                onSelect={() => {
+                  const requestId = crypto.randomUUID()
+                  startTransition(() => simulate({ event: id, requestId }))
+                }}>
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                  <Icon aria-hidden="true" className="size-4" />
+                </span>
+                {label}
+              </DropdownMenuItem>
+            )
+          })}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

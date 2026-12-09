@@ -19,6 +19,19 @@ describe("AccountPlanChangeNotice", () => {
     expect(screen.getByText("No tienes notificaciones por ahora.")).toBeInTheDocument()
   })
 
+  it("shows the Pro month reminder even without a plan change", () => {
+    render(<AccountPlanChangeNotice notice={null} collapsed={false} proMonthNotice={{
+      title: "Tu mes Pro está por terminar",
+      description: "Tu mes Pro termina el 12 de diciembre de 2026.",
+    }} />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Notificaciones, aviso del mes Pro" }))
+
+    expect(screen.getByRole("heading", { name: "Tu mes Pro está por terminar" })).toBeInTheDocument()
+    expect(screen.getByText("Tu mes Pro termina el 12 de diciembre de 2026.")).toBeInTheDocument()
+    expect(screen.queryByText("No tienes notificaciones por ahora.")).not.toBeInTheDocument()
+  })
+
   it.each([
     ["PRO", "LITE", "Pro", "Lite"],
     ["LITE", "PRO", "Lite", "Pro"],
