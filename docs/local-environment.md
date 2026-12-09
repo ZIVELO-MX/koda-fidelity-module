@@ -28,20 +28,20 @@ conservando los datos locales. Para reconstruir el proyecto local desde cero,
 usa `supabase stop --no-backup` antes de `pnpm local:setup`. La opción
 `--no-backup` elimina los datos del proyecto local.
 
-## Propuesta: simulación de eventos en el panel
+## Simulación de eventos en el panel
 
-El menú flotante **Demos** ya permite elegir un perfil de prueba. Reutilizar su
-patrón visual en el panel autenticado para un menú **Eventos**, con una opción
-por escenario y un estado pendiente mientras se aplica. Ejecutar sobre el
-negocio de la sesión actual, conservando el perfil que está viendo el panel.
+Entra como **Administrador** desde el menú flotante **Demos**. En el panel
+encontrarás **Eventos** en la esquina inferior derecha. Cada opción se aplica
+al negocio local del perfil con el que entraste.
 
 | Evento | Cómo forzarlo en local | Resultado esperado |
 | --- | --- | --- |
 | **Pro → Lite** | Partir de un negocio demo con acceso efectivo Pro y aplicar Lite sin acceso Pro incluido mediante el servicio de suscripciones. | Actualizar el acceso y las tarjetas según Lite. Mostrar el aviso de cambio de plan en la barra lateral. |
 | **Lite → Pro** | Partir de acceso efectivo Lite y aplicar Pro mediante el mismo servicio. | Actualizar el acceso a Pro y mostrar el aviso de cambio en el sentido inverso. |
 | **El mes Pro está por terminar** | Preparar una suscripción Lite con Pro incluido y fijar el fin dentro de los próximos siete días, con la zona horaria del negocio. | Mostrar el aviso en Panel y conservar el acceso Pro. |
-| **El mes Pro terminó** | Usar la misma suscripción demo y fijar el fin en el día anterior según la zona horaria del negocio, bajo la política manual vigente. | Mostrar el aviso de que terminó. El acceso sigue en Pro hasta aplicar un cambio de plan. |
+| **El mes Pro terminó** | Usar la misma suscripción demo y fijar el fin en una fecha pasada, bajo la política manual vigente. | Mostrar el aviso de que terminó. El acceso sigue en Pro hasta aplicar un cambio de plan. |
 | **Aviso de un cambio anterior** | Preparar una transición histórica elegible y usar el flujo de `notify-plan-change` para registrar el aviso. | Mostrar el aviso en la barra lateral con el plan efectivo actual. La suscripción conserva su estado. |
+| **Restablecer escenario** | Aplicar Pro al negocio demo y marcar sus avisos actuales como vistos para este perfil. | Volver a un punto de partida con Pro y sin avisos de cambio pendientes para ese perfil. Se conserva el historial y los datos de clientes. |
 
 Para el primer escenario, el servicio registra `previousPlan: "PRO"` y
 `effectivePlan: "LITE"` en `BillingAuditEvent`. Al refrescar el panel, su
@@ -51,12 +51,9 @@ real dentro de la app, incluido marcarlo como visto. La entrega por correo
 queda fuera de este escenario. Si más adelante se prueba correo, usar
 Mailpit como destino local.
 
-Validar en el servidor las mismas condiciones de `localDemoEnabled()` y
-origen local que usa el menú actual. Limitar las operaciones a negocios
-sembrados de demostración y a sus administradores. Resolver el negocio en
-servidor desde la sesión y aceptar únicamente escenarios predefinidos. Usar
-una clave de idempotencia por ejecución y disponer de un restablecimiento
-del negocio demo para repetir cada escenario con el mismo estado de partida.
+El servidor valida `localDemoEnabled()`, el origen local y que la sesión
+corresponda al administrador sembrado de Koda Local. Cada ejecución tiene
+una clave de idempotencia y sus cambios se guardan en una sola transacción.
 Al validar, comprobar que volver a cargar el panel conserva el cambio y que
 marcar el aviso como visto lo oculta para ese usuario. Preparar un segundo
 negocio de prueba para verificar que sus datos y avisos quedan intactos.

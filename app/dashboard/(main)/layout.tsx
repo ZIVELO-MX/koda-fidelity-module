@@ -1,9 +1,11 @@
 import { DashboardLayoutClient } from "@/components/dashboard/dashboard-layout-client"
+import { LocalDemoEventsMenu } from "@/components/dashboard/local-demo-events-menu"
 import { derivarMarca } from "@/lib/color-marca"
 import { prisma } from "@/lib/prisma"
 import { createClient } from "@/lib/supabase-server"
 import { resolveEffectiveEntitlements, syncExpiredEntitlements } from "@/lib/account-lifecycle"
 import { latestPlanChangeNotice } from "@/lib/plan-change-notice"
+import { isLocalDemoAdmin, localDemoEnabled } from "@/lib/local-demo-accounts"
 import { redirect } from "next/navigation"
 
 export default async function DashboardLayout({
@@ -79,6 +81,7 @@ export default async function DashboardLayout({
       >
         {children}
       </DashboardLayoutClient>
+      {localDemoEnabled() && isLocalDemoAdmin(userRecord) && <LocalDemoEventsMenu />}
     </div>
   )
 }
