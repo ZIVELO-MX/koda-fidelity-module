@@ -10,6 +10,7 @@ const DATOS = {
   customers: { registered: 17, registeredAtStart: 16, newInPeriod: 1, withActiveMembership: 16, withVisits: 8, withVisitsPrevious: 15 },
   visits: { total: 15, previous: 15, interval: { days: 14, sample: 15 }, previousInterval: { days: null, sample: 2 } },
   retention: { cohort: 13, returned: 6, rate: 6 / 13 },
+  frequentCustomers: [] as { name: string; cards: string; visits: number }[],
   daily: [
     { date: "2026-09-21", stamps: 4, redemptions: 1 },
     { date: "2026-09-22", stamps: 9, redemptions: 0 },
@@ -150,6 +151,42 @@ describe("MetricasHistoricas", () => {
     expect(clientes).toHaveTextContent("Igual que los 30 días anteriores")
     expect(clientes).toHaveTextContent("14 díasMediana de 15 intervalos")
     expect(clientes).toHaveTextContent("46%6 de 13 clientes con primera visita del")
+  })
+
+  it("enseña los clientes más frecuentes también fuera del detalle", async () => {
+    responder(200, { ...DATOS, frequentCustomers: [{ name: "Ana", cards: "Club Café", visits: 9 }] })
+    render(<MetricasHistoricas />)
+    expect(await screen.findByText("Tus clientes más frecuentes")).toBeInTheDocument()
+    expect(screen.getByText("Ana")).toBeInTheDocument()
+    expect(screen.getByText("9 visitas")).toBeInTheDocument()
+  })
+
+  it("con la respuesta del sellador el detalle no pinta clientes ni falla", async () => {
+    const { customers, visits, retention, ...delSellador } = DATOS
+    expect([customers, visits, retention]).toHaveLength(3)
+    responder(200, delSellador)
+    render(<MetricasHistoricas detalle />)
+    await screen.findByText("Club Café")
+    expect(screen.queryByRole("region", { name: "Clientes y visitas" })).toBeNull()
+  })
+
+  it("en el detalle muestra el efecto del premio solo si es visible y la lista por recuperar", async () => {
+    const efecto = { near: { days: 4, sample: 12 }, rest: { days: 7, sample: 12 } }
+    responder(200, { ...DATOS, rewardEffect: { ...efecto, visible: true }, toRecover: [{ name: "Juan", card: "Club Café", daysAway: 21, missing: 2 }] })
+    render(<MetricasHistoricas detalle />)
+    expect(await screen.findByText("Cerca del premio vuelven en")).toBeInTheDocument()
+    expect(screen.getByText(/con 3 o más, en 7 días/)).toBeInTheDocument()
+    const lista = screen.getByRole("region", { name: "Por recuperar (1)" })
+    expect(lista).toHaveTextContent("Juan")
+    expect(lista).toHaveTextContent("Club Café · le faltan 2 sellos")
+    expect(lista).toHaveTextContent("hace 21 días")
+
+    cleanup()
+    responder(200, { ...DATOS, rewardEffect: { ...efecto, visible: false }, toRecover: [] })
+    render(<MetricasHistoricas detalle />)
+    await screen.findByRole("region", { name: "Clientes y visitas" })
+    expect(screen.queryByText("Cerca del premio vuelven en")).toBeNull()
+    expect(screen.queryByRole("region", { name: /por recuperar/i })).toBeNull()
   })
 
   it("con muestra insuficiente dice cuánto falta y no da cifra", async () => {

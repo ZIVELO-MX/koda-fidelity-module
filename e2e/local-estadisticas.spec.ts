@@ -49,6 +49,16 @@ test("las cifras salen de la zona del negocio y coinciden con la vista y el CSV"
   expect(treinta.customers).toEqual({ registered: 17, registeredAtStart: 16, newInPeriod: 1, withActiveMembership: 16, withVisits: 8, withVisitsPrevious: 15 })
   expect(treinta.visits).toEqual({ total: 15, previous: 15, interval: { days: 14, sample: 15 }, previousInterval: { days: null, sample: 2 } })
   expect(treinta.retention).toEqual({ cohort: 13, returned: 6, rate: 6 / 13 })
+  // MET-06: las dos membresías de Ana son una persona; el canje de José es visita.
+  expect(treinta.frequentCustomers.slice(0, 3)).toEqual([
+    { name: "Ana Núñez", cards: 'Café de la casa, Postres "de temporada", fríos', visits: 5 },
+    { name: 'José "Pepe" Ruiz', cards: "Café de la casa", visits: 3 },
+    { name: "Sofía Ortega", cards: "Café de la casa", visits: 2 },
+  ])
+  expect(treinta.frequentCustomers).toHaveLength(5)
+  // Aquí nadie lleva el doble de su ritmo sin venir ni hay sellos con meta registrada.
+  expect(treinta.toRecover).toEqual([])
+  expect(treinta.rewardEffect.visible).toBe(false)
 
   // 7 días: 23:30 y 00:10 locales son dos visitas (en UTC serían una) y la muestra no alcanza.
   const siete = await estadisticas(page, 7)
@@ -76,6 +86,8 @@ test("las cifras salen de la zona del negocio y coinciden con la vista y el CSV"
   await expect(clientes).toContainText("Visitas15Una por cliente y día localIgual que los 30 días anteriores")
   await expect(clientes).toContainText("Días entre visitas14 díasMediana de 15 intervalos")
   await expect(clientes).toContainText("Clientes nuevos que volvieron46%6 de 13 clientes con primera visita del")
+  await expect(resultados).toContainText("Tus clientes más frecuentes")
+  await expect(resultados).toContainText("Ana NúñezCafé de la casa, Postres \"de temporada\", fríos5 visitas")
   await page.screenshot({ path: test.info().outputPath("escritorio-30-dias.png"), fullPage: true })
 
   const descarga = page.waitForEvent("download")
@@ -98,6 +110,7 @@ test("las cifras salen de la zona del negocio y coinciden con la vista y el CSV"
     `Resumen,Clientes nuevos que volvieron (%),46,,${rango},6 de 13 clientes con primera visita en el periodo anterior`,
     `Por tarjeta,"Sellos · Postres ""de temporada"", fríos",1,,${rango},`,
     `Por tarjeta,Canjes · Café de la casa,2,,${rango},`,
+    `Clientes frecuentes,"Ana Núñez · Café de la casa, Postres ""de temporada"", fríos",5,,${rango},Visitas`,
   ]) expect(csv.split("\r\n")).toContain(fila)
 
   // Teclado: la flecha elige 7 días, el foco se queda en el selector y la muestra insuficiente se nombra.
@@ -160,6 +173,35 @@ test("móvil, movimiento reducido y error con reintento", async ({ browser }) =>
   await contexto.close()
 })
 
+test("cerca del premio vuelven antes y la lista por recuperar sale a hoy", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 1400 } })
+  await login(page, cuentasDeEstadisticas.premio.email)
+  const datos = await estadisticas(page, 30)
+  expect(datos.rewardEffect).toEqual({ near: { days: 4, sample: 12 }, rest: { days: 7, sample: 12 }, visible: true })
+  // Rosa está de baja y Pedro pasa de 90 días.
+  expect(datos.toRecover).toEqual([
+    { name: "Lupita Gómez", card: "Café de diario", daysAway: 26, missing: 2 },
+    { name: "Juan Pérez", card: "Café de diario", daysAway: 46, missing: 7 },
+  ])
+  // No depende del periodo elegido.
+  const siete = await estadisticas(page, 7)
+  expect([siete.rewardEffect, siete.toRecover]).toEqual([datos.rewardEffect, datos.toRecover])
+
+  await page.goto("/dashboard/stats")
+  await expect(page.getByRole("region", { name: "Clientes y visitas" })).toContainText("Cerca del premio vuelven en4 díasCuando les faltan 1 o 2 sellos; con 3 o más, en 7 días.")
+  const lista = page.getByRole("region", { name: "Por recuperar (2)" })
+  await expect(lista).toContainText("Lupita GómezCafé de diario · le faltan 2 sellos")
+  await expect(lista).toContainText("hace 46 días")
+  await page.screenshot({ path: test.info().outputPath("escritorio-premio-y-recuperar.png"), fullPage: true })
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(lista).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  // La página desplaza un contenedor interno: la captura de página completa repetiría el encabezado.
+  await lista.screenshot({ path: test.info().outputPath("movil-por-recuperar.png") })
+  await page.close()
+})
+
 test("permisos por rol y por negocio", async ({ browser, request }) => {
   expect((await request.get("/api/dashboard/stats?days=30")).status()).toBe(401)
 
@@ -177,7 +219,11 @@ test("permisos por rol y por negocio", async ({ browser, request }) => {
   // El sellador conserva el histórico del Panel y su API, pero no Estadísticas ni el CSV.
   const sellador = await browser.newPage()
   await login(sellador, "seller.local@dev.invalid")
-  expect((await sellador.request.get("/api/dashboard/stats?days=30")).status()).toBe(200)
+  const delSellador = await sellador.request.get("/api/dashboard/stats?days=30")
+  expect(delSellador.status()).toBe(200)
+  const cuerpo = await delSellador.json()
+  for (const campo of ["customers", "visits", "retention", "rewardEffect", "toRecover"]) expect(cuerpo).not.toHaveProperty(campo)
+  expect(Array.isArray(cuerpo.frequentCustomers)).toBe(true)
   await sellador.goto("/dashboard/stats")
   await sellador.waitForURL(/\/dashboard$/)
   await expect(sellador.getByRole("heading", { name: "Cómo va tu programa" })).toBeVisible()

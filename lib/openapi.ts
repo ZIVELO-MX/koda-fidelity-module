@@ -204,7 +204,8 @@ const options: swaggerJsdoc.Options = {
         },
         DashboardStatsV2: {
           type: "object",
-          required: ["period", "totals", "daily", "weeklyNewCustomers", "topCards"],
+          required: ["period", "totals", "frequentCustomers", "daily", "weeklyNewCustomers", "topCards"],
+          description: "customers, visits, retention, rewardEffect y toRecover solo vienen para el rol admin.",
           properties: {
             period: { type: "object", properties: { from: { type: "string", format: "date-time" }, to: { type: "string", format: "date-time" }, timezone: { type: "string" } } },
             totals: { type: "object", properties: { activeCards: { type: "integer" }, activeCustomers: { type: "integer" }, stamps: { type: "integer" }, redemptions: { type: "integer" }, completedCycles: { type: "integer" }, redemptionRate: { type: "number", nullable: true } } },
@@ -213,6 +214,9 @@ const options: swaggerJsdoc.Options = {
             customers: { type: "object", properties: { registered: { type: "integer" }, registeredAtStart: { type: "integer" }, newInPeriod: { type: "integer" }, withActiveMembership: { type: "integer" }, withVisits: { type: "integer" }, withVisitsPrevious: { type: "integer" } } },
             visits: { type: "object", properties: { total: { type: "integer" }, previous: { type: "integer" }, interval: { type: "object", properties: { days: { type: "number", nullable: true }, sample: { type: "integer" } } }, previousInterval: { type: "object", properties: { days: { type: "number", nullable: true }, sample: { type: "integer" } } } } },
             retention: { type: "object", properties: { cohort: { type: "integer" }, returned: { type: "integer" }, rate: { type: "number", nullable: true } } },
+            rewardEffect: { type: "object", properties: { near: { type: "object", properties: { days: { type: "number", nullable: true }, sample: { type: "integer" } } }, rest: { type: "object", properties: { days: { type: "number", nullable: true }, sample: { type: "integer" } } }, visible: { type: "boolean" } } },
+            toRecover: { type: "array", maxItems: 20, items: { type: "object", properties: { name: { type: "string" }, card: { type: "string" }, daysAway: { type: "integer" }, missing: { type: "integer" } } } },
+            frequentCustomers: { type: "array", maxItems: 5, items: { type: "object", properties: { name: { type: "string" }, cards: { type: "string" }, visits: { type: "integer" } } } },
             daily: { type: "array", items: { type: "object" } },
             weeklyNewCustomers: { type: "array", items: { type: "object" } },
             topCards: { type: "array", items: { type: "object" } },

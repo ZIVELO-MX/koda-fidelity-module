@@ -4,13 +4,13 @@ import { ActivityRow } from "./activity-row"
 import { CustomerCardListIcon } from "./customer-card-list-icon"
 import { RetryAlert } from "@/components/ui/retry-alert"
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
-import { ArrowDown, ArrowUp, Download, Minus, TrendingUp } from "lucide-react"
+import { ArrowDown, ArrowUp, Clock, Download, Minus, TrendingUp, UserRound, type LucideIcon } from "lucide-react"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Spinner } from "@/components/ui/spinner"
 import { Button } from "@/components/ui/button"
 import { Disclosure } from "@/components/ui/disclosure"
 import { fallaDe, SIN_CONEXION, type Fallo } from "@/lib/fallos-de-api"
-import { csvDeEstadisticas, DEFINICIONES, fechaEnZona, MUESTRA_MINIMA, PERIODOS, variacion, type Estadisticas, type Periodo } from "@/lib/estadisticas"
+import { csvDeEstadisticas, DEFINICIONES, fechaEnZona, MUESTRA_MINIMA, PERIODOS, VENTANA_DEL_PREMIO, variacion, type Estadisticas, type Periodo } from "@/lib/estadisticas"
 import { cn } from "@/lib/utils"
 import styles from "./metricas-historicas.module.css"
 
@@ -205,7 +205,9 @@ export function MetricasHistoricas({ businessLogo = null, detalle = false }: {
             <Resumen datos={resultado.datos} dias={resultado.dias} businessLogo={businessLogo} />
           )}
 
-          {detalle && resultado.datos.customers.registered > 0 && <Clientes datos={resultado.datos} dias={resultado.dias} />}
+          {detalle && conClientes(resultado.datos) && resultado.datos.customers.registered > 0 && <Clientes datos={resultado.datos} dias={resultado.dias} />}
+
+          {detalle && resultado.datos.toRecover && resultado.datos.toRecover.length > 0 && <PorRecuperar clientes={resultado.datos.toRecover} />}
 
           {detalle && (
             <Disclosure title="Cómo se calculan estas cifras" description="Definiciones, periodo anterior y muestras mínimas">
@@ -298,13 +300,64 @@ function Resumen({ datos, dias, businessLogo }: { datos: Estadisticas; dias: Per
           </ul>
         )}
       </div>
+
+      {/* MET-06: el sellador también lo ve; los nombres ya los ve en Clientes y en el escáner. */}
+      {datos.frequentCustomers.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-sm font-medium text-foreground">Tus clientes más frecuentes</h3>
+          <ul className="divide-y divide-border">
+            {datos.frequentCustomers.map((cliente, indice) => (
+              <ActivityRow
+                key={`${indice}-${cliente.name}`}
+                icon={<IconoDeLista icono={UserRound} />}
+                title={cliente.name}
+                detail={cliente.cards}
+                trailing={`${numero.format(cliente.visits)} ${cliente.visits === 1 ? "visita" : "visitas"}`}
+              />
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  )
+}
+
+type ConClientes = Estadisticas & Required<Pick<Estadisticas, "customers" | "visits" | "retention">>
+
+const conClientes = (datos: Estadisticas): datos is ConClientes => Boolean(datos.customers && datos.visits && datos.retention)
+
+/** MET-07, a hoy y sin acción todavía: solo se consulta. */
+function PorRecuperar({ clientes }: { clientes: NonNullable<Estadisticas["toRecover"]> }) {
+  return (
+    <section aria-labelledby="recuperar-titulo" className="space-y-2 border-t border-border pt-5">
+      <h3 id="recuperar-titulo" className="text-sm font-semibold text-foreground">Por recuperar ({clientes.length})</h3>
+      <p className="text-xs text-muted-foreground">Clientes que solían venir y llevan más tiempo del habitual sin visitarte. Calculado a hoy.</p>
+      <ul className="divide-y divide-border">
+        {clientes.map((cliente, indice) => (
+          <ActivityRow
+            key={`${indice}-${cliente.name}`}
+            icon={<IconoDeLista icono={Clock} />}
+            title={cliente.name}
+            detail={`${cliente.card} · ${cliente.missing === 0 ? "ya puede canjear" : cliente.missing === 1 ? "le falta 1 sello" : `le faltan ${cliente.missing} sellos`}`}
+            trailing={`hace ${numero.format(cliente.daysAway)} días`}
+          />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function IconoDeLista({ icono: Icono }: { icono: LucideIcon }) {
+  return (
+    <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10">
+      <Icono className="size-4 text-primary" />
     </div>
   )
 }
 
 /** Clientes registrados, activos, visitas, frecuencia y retención (solo administrador). */
-function Clientes({ datos, dias }: { datos: Estadisticas; dias: Periodo }) {
-  const { customers, visits, retention, previousPeriod, period } = datos
+function Clientes({ datos, dias }: { datos: ConClientes; dias: Periodo }) {
+  const { customers, visits, retention, rewardEffect, previousPeriod, period } = datos
   const zona = period.timezone
   const retencion =
     retention.cohort === 0 ? `Sin clientes nuevos en los ${dias} días anteriores`
@@ -347,6 +400,14 @@ function Clientes({ datos, dias }: { datos: Estadisticas; dias: Periodo }) {
           valor={retention.rate === null ? "—" : `${Math.round(retention.rate * 100)}%`}
           nota={retencion}
         />
+        {/* MET-04 solo aparece si los datos lo muestran; si no, no se dice nada. */}
+        {rewardEffect?.visible && rewardEffect.near.days !== null && rewardEffect.rest.days !== null && (
+          <Dato
+            etiqueta="Cerca del premio vuelven en"
+            valor={`${numero.format(rewardEffect.near.days)} días`}
+            nota={`Cuando les faltan 1 o 2 sellos; con 3 o más, en ${numero.format(rewardEffect.rest.days)} días. Últimos ${VENTANA_DEL_PREMIO} días.`}
+          />
+        )}
       </dl>
     </section>
   )

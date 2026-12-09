@@ -67,7 +67,7 @@ async function main() {
   await prepararEstadisticasLocales(prisma, supabase.auth.admin)
 
   console.log(`Operador: ${operator.email} · Tarjeta: /join/${cardId}`)
-  console.log(`Estadísticas: ${cuentasDeEstadisticas.conDatos.email} · Sin actividad: ${cuentasDeEstadisticas.vacio.email}`)
+  console.log(`Estadísticas: ${cuentasDeEstadisticas.conDatos.email} · Sin actividad: ${cuentasDeEstadisticas.vacio.email} · Cerca del premio: ${cuentasDeEstadisticas.premio.email}`)
 }
 
 main()

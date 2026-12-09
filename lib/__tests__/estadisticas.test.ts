@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { csvDeEstadisticas, limitesDelPeriodo, medianaConMuestra, resumirVisitas, variacion, type Estadisticas, type Visita } from "../estadisticas"
+import { csvDeEstadisticas, efectoDelPremio, limitesDelPeriodo, medianaConMuestra, resumirVisitas, variacion, type Estadisticas, type Visita } from "../estadisticas"
 
 const ZONA = "America/Mexico_City"
 // 14:00 en Ciudad de México del 30 de septiembre.
@@ -58,6 +58,24 @@ describe("medianaConMuestra", () => {
   })
 })
 
+describe("efectoDelPremio", () => {
+  const grupo = (faltantes: number, dias: number, n = 10) => Array.from({ length: n }, () => ({ faltantes, dias }))
+
+  it("compara 1 o 2 faltantes contra 3 o más y deja fuera los de 0", () => {
+    const r = efectoDelPremio([...grupo(1, 4, 5), ...grupo(2, 4, 5), ...grupo(3, 7, 5), ...grupo(5, 7, 5), ...grupo(0, 1, 30)])
+    expect(r).toEqual({ near: { days: 4, sample: 10 }, rest: { days: 7, sample: 10 }, visible: true })
+  })
+
+  it("no se muestra si un grupo tiene menos de 10 intervalos", () => {
+    expect(efectoDelPremio([...grupo(1, 4), ...grupo(3, 7, 9)]).visible).toBe(false)
+  })
+
+  it("no se muestra si cerca del premio no vuelven al menos un día antes", () => {
+    expect(efectoDelPremio([...grupo(1, 6.5), ...grupo(3, 7)]).visible).toBe(false)
+    expect(efectoDelPremio([...grupo(1, 6), ...grupo(3, 7)]).visible).toBe(true)
+  })
+})
+
 describe("variacion", () => {
   it("da porcentaje solo con al menos 10 en el periodo anterior", () => {
     expect(variacion(17, 15)).toEqual({ tipo: "porcentaje", valor: 13 })
@@ -77,6 +95,8 @@ describe("csvDeEstadisticas", () => {
     customers: { registered: 17, registeredAtStart: 17, newInPeriod: 0, withActiveMembership: 16, withVisits: 3, withVisitsPrevious: 1 },
     visits: { total: 5, previous: 1, interval: { days: null, sample: 5 }, previousInterval: { days: null, sample: 0 } },
     retention: { cohort: 0, returned: 0, rate: null },
+    rewardEffect: { near: { days: 4, sample: 12 }, rest: { days: 7, sample: 12 }, visible: true },
+    frequentCustomers: [{ name: "Ana", cards: "Café de la casa", visits: 9 }],
     daily: [{ date: "2026-09-30", stamps: 2, redemptions: 0 }],
     weeklyNewCustomers: [],
     topCards: [
@@ -103,5 +123,17 @@ describe("csvDeEstadisticas", () => {
   it("entrecomilla comas y comillas y no deja que un nombre abra la celda", () => {
     expect(filas).toContain('Por tarjeta,"Sellos · Postres ""de temporada"", fríos",1,,2026-09-24,2026-09-30,America/Mexico_City,')
     expect(filas).toContain("Por tarjeta,Sellos · =HYPERLINK(1),0,,2026-09-24,2026-09-30,America/Mexico_City,")
+  })
+
+  it("lleva clientes frecuentes y el efecto del premio con su ventana de 90 días", () => {
+    expect(filas).toContain("Clientes frecuentes,Ana · Café de la casa,9,,2026-09-24,2026-09-30,America/Mexico_City,Visitas")
+    expect(filas).toContain("Cerca del premio,\"Días hasta volver, faltando 1 o 2 sellos (mediana)\",4,,2026-07-03,2026-09-30,America/Mexico_City,Muestra: 12 intervalos")
+  })
+
+  it("sin los agregados del administrador no escribe filas de clientes", () => {
+    const texto = csvDeEstadisticas({ ...datos, customers: undefined, visits: undefined, retention: undefined, rewardEffect: undefined })
+    expect(texto).not.toContain("Clientes registrados")
+    expect(texto).not.toContain("Cerca del premio")
+    expect(texto).toContain("Resumen,Sellos otorgados,5,0")
   })
 })

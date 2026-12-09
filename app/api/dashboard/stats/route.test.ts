@@ -14,7 +14,7 @@ describe("GET /api/dashboard/stats en la zona del negocio", () => {
     vi.useFakeTimers()
     // 14:00 en Ciudad de México del 30 de septiembre.
     vi.setSystemTime(new Date("2026-09-30T20:00:00Z"))
-    getBusinessFromSession.mockResolvedValue({ business: { id: "biz1", timezone: "America/Mexico_City" } })
+    getBusinessFromSession.mockResolvedValue({ business: { id: "biz1", timezone: "America/Mexico_City" }, user: { role: "admin" } })
     queryRaw.mockResolvedValue([])
   })
   afterEach(() => vi.useRealTimers())
@@ -27,7 +27,7 @@ describe("GET /api/dashboard/stats en la zona del negocio", () => {
 
   it("cuenta los días de calendario aunque el día anterior haya durado 23 horas", async () => {
     vi.setSystemTime(new Date("2026-03-09T07:30:00Z"))
-    getBusinessFromSession.mockResolvedValue({ business: { id: "biz1", timezone: "America/Tijuana" } })
+    getBusinessFromSession.mockResolvedValue({ business: { id: "biz1", timezone: "America/Tijuana" }, user: { role: "admin" } })
     const body = await (await pedir(2)).json()
     expect(body.daily.map((day: { date: string }) => day.date)).toEqual(["2026-03-08", "2026-03-09"])
     expect(body.period.from).toBe("2026-03-08T08:00:00.000Z")
@@ -37,13 +37,31 @@ describe("GET /api/dashboard/stats en la zona del negocio", () => {
   it("convierte la hora guardada desde UTC antes de agrupar por día, semana y visita", async () => {
     await pedir(7)
     const sql = queryRaw.mock.calls.map((llamada) => (llamada[0] as TemplateStringsArray).join("?"))
-    expect(sql.filter((texto) => texto.includes(`AT TIME ZONE 'UTC') AT TIME ZONE`))).toHaveLength(3)
+    // Día, semana, clientes frecuentes, visitas, cerca del premio y por recuperar.
+    expect(sql.filter((texto) => texto.includes(`AT TIME ZONE 'UTC') AT TIME ZONE`))).toHaveLength(6)
+  })
+
+  it("al sellador no le entrega agregados de clientes ni visitas, y ni los consulta", async () => {
+    getBusinessFromSession.mockResolvedValue({ business: { id: "biz1", timezone: "America/Mexico_City" }, user: { role: "sellador" } })
+    const cuerpo = await (await pedir(7)).json()
+    expect(queryRaw).toHaveBeenCalledTimes(5)
+    for (const campo of ["customers", "visits", "retention", "rewardEffect", "toRecover"]) expect(cuerpo).not.toHaveProperty(campo)
+    expect(cuerpo.frequentCustomers).toEqual([])
+  })
+
+  it("muestra clientes frecuentes solo si el primero visitó al menos 2 días", async () => {
+    const ranking = (visitas: number) => [{ name: "Ana", cards: "Café", visits: BigInt(visitas) }]
+    queryRaw.mockImplementation(async (partes: TemplateStringsArray) => partes.join("?").includes("LIMIT 5") ? ranking(1) : [])
+    expect((await (await pedir(7)).json()).frequentCustomers).toEqual([])
+    queryRaw.mockImplementation(async (partes: TemplateStringsArray) => partes.join("?").includes("LIMIT 5") ? ranking(2) : [])
+    expect((await (await pedir(7)).json()).frequentCustomers).toEqual([{ name: "Ana", cards: "Café", visits: 2 }])
   })
 
   it("entrega el periodo anterior, los clientes y el resumen de visitas", async () => {
     const mediodia = (dia: number) => new Date(Date.UTC(2026, 8, dia, 18))
     queryRaw
       .mockResolvedValueOnce([{ activeCards: 1, activeCustomers: 3, stamps: 5, redemptions: 1, completedCycles: 0, previousStamps: 0, previousRedemptions: 1, previousCompletedCycles: 0 }])
+      .mockResolvedValueOnce([])
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([])
