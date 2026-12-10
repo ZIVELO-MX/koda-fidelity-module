@@ -1,20 +1,22 @@
 import { PrismaClient } from "@prisma/client"
 import { createAdminClient } from "../lib/supabase-admin"
-import { ensureSeedAuthUser, seedRoleUsers } from "../prisma/seed-auth"
+import { isLoopbackUrl, localDemoAccounts, localDemoPassword } from "../lib/local-demo-accounts"
+import { ensureSeedAuthUser } from "../prisma/seed-auth"
 
 const prisma = new PrismaClient()
 
 async function main() {
   for (const name of ["DATABASE_URL", "DIRECT_URL", "NEXT_PUBLIC_SUPABASE_URL"] as const) {
-    const host = new URL(process.env[name] ?? "").hostname
-    if (!["localhost", "127.0.0.1", "[::1]"].includes(host)) {
+    if (!isLoopbackUrl(process.env[name])) {
       throw new Error(`El fixture local rechaza ${name} fuera de loopback`)
     }
   }
 
   const supabase = createAdminClient()
-  const operator = { ...seedRoleUsers[0], email: "operator.local@dev.invalid", name: "Operador local" }
-  const authUserId = await ensureSeedAuthUser(supabase.auth.admin, operator, "KodaLocal123!")
+  const [operator, seller, customer] = localDemoAccounts
+  const operatorAuthId = await ensureSeedAuthUser(supabase.auth.admin, operator, localDemoPassword)
+  const sellerAuthId = await ensureSeedAuthUser(supabase.auth.admin, seller, localDemoPassword)
+  const customerAuthId = await ensureSeedAuthUser(supabase.auth.admin, customer, localDemoPassword)
   const businessId = "business-local-fidelity"
   const cardId = "card-local-fidelity"
 
@@ -24,21 +26,29 @@ async function main() {
       create: { id: businessId, name: "Koda Local", email: operator.email },
       update: {},
     })
-    await tx.user.upsert({
-      where: { authUserId },
-      create: {
-        authUserId,
-        email: operator.email,
-        name: operator.name,
-        role: operator.role,
-        businessId,
-        passwordSetupRequired: false,
-      },
-      update: { businessId, passwordSetupRequired: false },
-    })
+    for (const { account, authUserId } of [
+      { account: operator, authUserId: operatorAuthId },
+      { account: seller, authUserId: sellerAuthId },
+    ]) {
+      await tx.user.upsert({
+        where: { authUserId },
+        create: { authUserId, email: account.email, name: account.name, role: account.id, businessId, passwordSetupRequired: false },
+        update: { role: account.id, businessId, passwordSetupRequired: false },
+      })
+    }
     await tx.loyaltyCard.upsert({
       where: { id: cardId },
       create: { id: cardId, businessId, name: "Café local", reward: "Café gratis", stampsRequired: 2 },
+      update: {},
+    })
+    const profile = await tx.customerProfile.upsert({
+      where: { emailNormalized: customer.email },
+      create: { authUserId: customerAuthId, emailNormalized: customer.email, name: customer.name },
+      update: { authUserId: customerAuthId },
+    })
+    await tx.customer.upsert({
+      where: { cardId_profileId: { cardId, profileId: profile.id } },
+      create: { cardId, profileId: profile.id, name: customer.name, email: customer.email },
       update: {},
     })
   })

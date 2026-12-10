@@ -17,6 +17,8 @@ import {
   Camera,
   Menu,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -36,13 +38,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import {
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { SidebarProfile } from "./sidebar-profile"
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 import { logout } from "@/lib/actions/auth"
 import { ThemeToggle } from "@/components/theme-toggle"
@@ -132,6 +131,28 @@ function visibleOpenGroups(value: string | null) {
 }
 
 
+function MobileNavLink({ href, name, icon: Icon, pathname }: {
+  href: string
+  name: string
+  icon: React.ComponentType<{ className?: string }>
+  pathname: string
+}) {
+  const active = pathname === href || (href !== "/dashboard" && pathname.startsWith(href + "/"))
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex min-w-0 flex-col items-center justify-end gap-1 rounded-lg px-1 pb-2 pt-1 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-nav-active",
+        active ? "text-nav-active" : "text-muted-foreground",
+      )}
+    >
+      <Icon className={cn("size-5", active && "text-primary")} />
+      <span className="w-full truncate text-center text-[10px] font-medium leading-3">{name}</span>
+    </Link>
+  )
+}
+
 function NavLink({
   href,
   icon: Icon,
@@ -155,10 +176,11 @@ function NavLink({
       className={cn(
         "flex items-center rounded-lg text-sm font-medium transition-colors",
         collapsed ? "justify-center p-2 min-h-11" : "gap-3 px-3 min-h-11",
-        isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+        isActive ? "bg-primary/10 text-nav-active" : "text-muted-foreground",
+        "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
       )}
     >
-      <Icon className={cn("h-5 w-5 flex-shrink-0", isActive ? "text-primary" : "text-muted-foreground")} />
+      <Icon className={cn("size-5 shrink-0 stroke-2", isActive ? "text-primary" : "text-muted-foreground")} />
       {!collapsed && children}
     </Link>
   )
@@ -186,11 +208,12 @@ function CollapsedNavLink({
           // que sin esto el destino no se anuncia con lector de pantalla.
           aria-label={label}
           className={cn(
-            "flex items-center justify-center p-2 min-h-11 rounded-lg transition-colors",
-            isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+            "mx-auto flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors",
+            isActive ? "bg-primary/10 text-nav-active" : "text-muted-foreground",
+            "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
           )}
         >
-          <Icon className={cn("h-5 w-5 flex-shrink-0", isActive ? "text-primary" : "text-muted-foreground")} />
+          <Icon className={cn("size-5 shrink-0 stroke-2", isActive ? "text-primary" : "text-muted-foreground")} />
         </Link>
       </TooltipTrigger>
       <TooltipContent side="right">{label}</TooltipContent>
@@ -226,6 +249,16 @@ export function DashboardSidebar({
 
   const visibleGroups = navGroups.filter((g) => g.roles.includes(role))
   const accountPlanLabel = accountPlan === "PRO" ? "Pro" : accountPlan === "LITE" ? "Lite" : "Sin plan"
+  const profileHeading = (
+    <div className="flex items-center gap-2">
+      <span className="min-w-0 truncate text-sm font-medium text-foreground">
+        {nickname || businessName}
+      </span>
+      <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+        {accountPlanLabel}
+      </span>
+    </div>
+  )
 
   // El panel de "más" repite los mismos grupos del rol. El escáner no entra:
   // ya tiene su botón central en la barra móvil.
@@ -252,47 +285,61 @@ export function DashboardSidebar({
     <>
       {/* Desktop sidebar */}
       <aside
+        id="fidelity-sidebar"
         className={cn(
-          "hidden lg:flex sticky top-0 self-start z-40 h-screen bg-card border-r border-border flex-col transition-all duration-300",
+          "hidden lg:flex sticky top-0 self-start z-40 h-screen bg-card border-r border-border flex-col motion-safe:transition-[width] motion-safe:duration-300",
           collapsed ? "w-16" : "w-64 max-w-[calc(100vw-2rem)]",
         )}
       >
         <div
           className={cn(
-            "flex items-center border-b border-border shrink-0",
-            collapsed ? "justify-center px-0 py-5" : "gap-2 px-6 py-5",
+            "flex items-center border-b border-border shrink-0 py-5",
+            collapsed ? "justify-center" : "gap-2 px-4",
           )}
         >
-          {/* Colapsada, el propio logo recupera la barra. Así no hace falta un
-              botón de expandir suelto, que además quedaba lejos del sitio donde
-              se plegó. Solo en escritorio: este aside no existe en móvil. */}
-          {collapsed ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  onClick={onToggleCollapse}
-                  aria-label="Expandir barra lateral"
-                  aria-expanded={false}
-                  className="flex min-h-11 min-w-11 items-center justify-center rounded-lg transition-colors hover:bg-muted"
-                >
-                  <Image src="/short-logo.svg" alt="" width={36} height={36} className="size-9 shrink-0" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="right">Expandir barra lateral</TooltipContent>
-            </Tooltip>
-          ) : (
+          {!collapsed && (
             <>
-              <Image src="/short-logo.svg" alt="Koda" width={36} height={36} className="size-9 shrink-0" />
-              <div className="flex flex-col">
-                <span className="font-semibold text-foreground">Koda Fidelity</span>
-                <span className="text-xs text-muted-foreground">Plataforma de Lealtad</span>
+              <Image src="/short-logo.svg" alt="" width={36} height={36} className="size-9 shrink-0" />
+              <div className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate font-semibold text-foreground">Koda Fidelity</span>
+                <span className="truncate text-xs text-muted-foreground">Plataforma de Lealtad</span>
               </div>
             </>
           )}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                aria-label={collapsed ? "Expandir menú" : "Colapsar menú"}
+                aria-expanded={!collapsed}
+                aria-controls="fidelity-sidebar"
+                className="group relative flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 focus-visible:bg-muted focus-visible:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                {collapsed ? (
+                  <>
+                    <Image
+                      src="/short-logo.svg"
+                      alt=""
+                      width={36}
+                      height={36}
+                      className="size-9 motion-safe:transition-opacity group-hover:opacity-0 group-focus-visible:opacity-0"
+                    />
+                    <PanelLeftOpen
+                      aria-hidden="true"
+                      className="absolute size-5 stroke-2 opacity-0 motion-safe:transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                    />
+                  </>
+                ) : (
+                  <PanelLeftClose aria-hidden="true" className="size-5 stroke-2" />
+                )}
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="right">{collapsed ? "Expandir menú" : "Colapsar menú"}</TooltipContent>
+          </Tooltip>
         </div>
 
-        <nav className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <nav className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto", collapsed && "mt-2 gap-2")}>
           {/* Grouped sections with Accordion */}
           {!collapsed && (
             <Accordion
@@ -303,7 +350,7 @@ export function DashboardSidebar({
             >
               {visibleGroups.map((group) => (
                 <AccordionItem key={group.label} value={group.label} className="border-b-0">
-                  <AccordionTrigger className="min-h-10 items-center px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground hover:no-underline">
+                  <AccordionTrigger className="min-h-10 items-center px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 hover:no-underline">
                     {group.label}
                   </AccordionTrigger>
                   <AccordionContent>
@@ -335,94 +382,49 @@ export function DashboardSidebar({
 
         {/* Perfil fijado abajo */}
         <div className="border-t border-border p-2 shrink-0">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                // Plegada, la barra deja solo las iniciales del avatar: sin
-                // nombre, el único destino que lleva a cerrar sesión no tiene
-                // cómo llamarse.
-                aria-label="Abrir menú de perfil"
-                className={cn(
-                  "flex w-full items-center rounded-lg transition-colors hover:bg-muted",
-                  collapsed ? "justify-center p-2" : "gap-3 px-3 py-2",
-                )}
-              >
-                <Avatar className={cn("shrink-0", collapsed ? "h-8 w-8" : "h-9 w-9")}>
-                  <AvatarFallback
-                    className="text-sm font-medium text-white"
-                    style={{ backgroundColor: brandColor }}
-                  >
-                    {businessName.charAt(0).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                {!collapsed && (
-                  <div className="flex flex-col items-start text-sm min-w-0">
-                    <span className="font-medium text-foreground truncate w-full text-left">
-                      {nickname || businessName}
-                    </span>
-                    <span className="text-xs text-muted-foreground w-full text-left break-words">
-                      {userEmail}<span className="whitespace-nowrap"> · {accountPlanLabel}</span>
-                    </span>
-                  </div>
-                )}
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent side="right" align="end" className="w-56">
-              <div className="flex items-center gap-3 px-2 py-2">
-                <Avatar className="h-10 w-10">
-                  <AvatarFallback
-                    className="text-sm font-medium text-white"
-                    style={{ backgroundColor: brandColor }}
-                  >
-                    {businessName.charAt(0).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="flex flex-col min-w-0">
-                  <span className="text-sm font-medium text-foreground truncate">
-                    {nickname || businessName}
-                  </span>
-                  <span className="text-xs text-muted-foreground break-words">{userEmail}<span className="whitespace-nowrap"> · {accountPlanLabel}</span></span>
-                </div>
-              </div>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link href="/dashboard/my-cards" className="cursor-pointer">
-                  <Smartphone className="mr-2 h-4 w-4" />
-                  Mis Tarjetas
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/dashboard/settings" className="cursor-pointer">
-                  <Settings className="mr-2 h-4 w-4" />
-                  Configuración
-                </Link>
-              </DropdownMenuItem>
+          <SidebarProfile
+            heading={profileHeading}
+            email={userEmail}
+            initial={businessName.charAt(0).toUpperCase()}
+            color={brandColor}
+            collapsed={collapsed}
+          >
+            <DropdownMenuItem asChild>
+              <Link href="/dashboard/my-cards" className="cursor-pointer">
+                <Smartphone className="mr-2 h-4 w-4" />
+                Mis Tarjetas
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/dashboard/settings" className="cursor-pointer">
+                <Settings className="mr-2 h-4 w-4" />
+                Configuración
+              </Link>
+            </DropdownMenuItem>
 
-              {/* El tema es una preferencia de quien mira, no un dato del
-                  negocio, así que vive con la cuenta y no en Configuración.
-                  onSelect preventDefault: cambiarlo no debe cerrar el menú. */}
-              <DropdownMenuItem
-                onSelect={(e) => e.preventDefault()}
-                className="cursor-default justify-between focus:bg-transparent"
-              >
-                <span className="flex items-center">
-                  <Moon className="mr-2 h-4 w-4" />
-                  Modo oscuro
-                </span>
-                <ThemeToggle />
-              </DropdownMenuItem>
+            {/* El tema es una preferencia de quien mira, no un dato del
+                negocio, así que vive con la cuenta y no en Configuración.
+                onSelect preventDefault: cambiarlo no debe cerrar el menú. */}
+            <DropdownMenuItem
+              onSelect={(e) => e.preventDefault()}
+              className="cursor-default justify-between focus:bg-transparent"
+            >
+              <span className="flex items-center">
+                <Moon className="mr-2 h-4 w-4" />
+                Modo oscuro
+              </span>
+              <ThemeToggle />
+            </DropdownMenuItem>
 
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => setLogoutOpen(true)}
-                className="text-destructive cursor-pointer"
-              >
-                <LogOut className="mr-2 h-4 w-4" />
-                Cerrar Sesión
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() => setLogoutOpen(true)}
+              className="text-destructive cursor-pointer"
+            >
+              <LogOut className="mr-2 h-4 w-4" />
+              Cerrar Sesión
+            </DropdownMenuItem>
+          </SidebarProfile>
         </div>
 
         <AlertDialog open={logoutOpen} onOpenChange={setLogoutOpen}>
@@ -448,55 +450,34 @@ export function DashboardSidebar({
       </aside>
 
       {/* Mobile bottom navbar */}
-      <nav
+      <nav aria-label="Navegación del panel"
         className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-card border-t border-border"
         style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
-        <div className="flex items-end justify-around h-16 px-2">
-          {mobileIzquierda.map((item) => {
-            const isActive =
-              pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href))
-            return (
-              <Link
-                key={item.name}
-                href={item.href}
-                aria-current={isActive ? "page" : undefined}
-                className="flex flex-col items-center justify-center gap-0.5 min-h-11 min-w-0 px-2 py-1 rounded-lg transition-colors"
-              >
-                <item.icon className={cn("h-5 w-5", isActive ? "text-primary" : "text-muted-foreground")} />
-                <span
-                  className={cn(
-                    "text-[10px] font-medium leading-tight truncate w-full text-center",
-                    isActive ? "text-primary" : "text-muted-foreground",
-                  )}
-                >
-                  {item.name}
-                </span>
-              </Link>
-            )
-          })}
+        <div className="grid h-16 auto-cols-fr grid-flow-col items-stretch gap-2 px-2">
+          {mobileIzquierda.map(item => <MobileNavLink key={item.href} {...item} pathname={pathname} />)}
 
           {/* Center: Escáner FAB */}
           <Link
             href="/dashboard/scan"
             aria-current={isScanActive ? "page" : undefined}
-            className="flex flex-col items-center gap-0.5 -mt-4 pb-1"
+            className="flex min-w-0 flex-col items-center justify-end gap-1 rounded-lg px-1 pb-2 pt-1 relative focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-nav-active"
             aria-label="Abrir escáner"
           >
             <div
               className={cn(
-                "h-14 w-14 rounded-full flex items-center justify-center shadow-lg transition-all",
+                "absolute bottom-6 left-1/2 flex size-12 -translate-x-1/2 items-center justify-center rounded-full shadow-lg transition-all",
                 isScanActive
-                  ? "bg-primary scale-105 shadow-primary/40"
-                  : "bg-primary/90 hover:bg-primary shadow-primary/20",
+                  ? "bg-primary/15"
+                  : "bg-muted hover:bg-accent",
               )}
             >
-              <Camera className="h-6 w-6 text-primary-foreground" />
+              <Camera className={cn("size-5 stroke-2", isScanActive ? "text-primary" : "text-muted-foreground")} />
             </div>
             <span
               className={cn(
-                "text-[10px] font-medium leading-tight",
-                isScanActive ? "text-primary" : "text-muted-foreground",
+                "text-[10px] font-medium leading-3",
+                isScanActive ? "text-nav-active" : "text-muted-foreground",
               )}
             >
               Escáner
@@ -504,40 +485,21 @@ export function DashboardSidebar({
           </Link>
 
           {/* Clientes */}
-          {mobileDerecha.map((item) => {
-            const isActive = pathname.startsWith(item.href)
-            return (
-              <Link
-                key={item.name}
-                href={item.href}
-                aria-current={isActive ? "page" : undefined}
-                className="flex flex-col items-center justify-center gap-0.5 min-h-11 min-w-0 px-2 py-1 rounded-lg transition-colors"
-              >
-                <item.icon className={cn("h-5 w-5", isActive ? "text-primary" : "text-muted-foreground")} />
-                <span
-                  className={cn(
-                    "text-[10px] font-medium leading-tight truncate w-full text-center",
-                    isActive ? "text-primary" : "text-muted-foreground",
-                  )}
-                >
-                  {item.name}
-                </span>
-              </Link>
-            )
-          })}
+          {mobileDerecha.map(item => <MobileNavLink key={item.href} {...item} pathname={pathname} />)}
 
           {/* Menú button */}
           <button
             ref={menuTrigger}
             onClick={() => setMoreOpen(true)}
-            className="flex flex-col items-center justify-center gap-0.5 min-h-11 min-w-0 px-2 py-1 rounded-lg transition-colors"
+            className="flex min-w-0 flex-col items-center justify-end gap-1 rounded-lg px-1 pb-2 pt-1 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-nav-active"
             aria-label="Abrir menú"
+            aria-expanded={moreOpen}
           >
             <Menu className={cn("h-5 w-5", isMenuActive ? "text-primary" : "text-muted-foreground")} />
             <span
               className={cn(
-                "text-[10px] font-medium leading-tight truncate w-full text-center",
-                isMenuActive ? "text-primary" : "text-muted-foreground",
+                "text-[10px] font-medium leading-3 truncate w-full text-center",
+                isMenuActive ? "text-nav-active" : "text-muted-foreground",
               )}
             >
               Menú

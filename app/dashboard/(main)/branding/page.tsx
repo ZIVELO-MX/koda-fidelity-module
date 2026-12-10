@@ -1,19 +1,18 @@
 "use client"
 
+import { BrandColorField } from "@/components/ui/brand-color-field"
+import { Disclosure } from "@/components/ui/disclosure"
 import { useRouter } from "next/navigation"
 import { useState, useEffect, useRef } from "react"
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Label } from "@/components/ui/label"
 import { IconPicker } from "@/components/dashboard/icon-picker"
 import { LoyaltyCardPreview } from "@/components/loyalty-card-preview"
-import { Upload, Check, ChevronDown, Loader2 } from "lucide-react"
+import { Upload, Check, Loader2 } from "lucide-react"
 import { getCardIcon } from "@/lib/card-icons"
-
-const colorPresets = [
-  "#f97316", "#3b82f6", "#10b981", "#8b5cf6", "#ec4899", "#f59e0b",
-]
 
 export default function BrandingPage() {
   const router = useRouter()
@@ -27,6 +26,7 @@ export default function BrandingPage() {
   const [saved, setSaved] = useState(false)
   const [loading, setLoading] = useState(true)
   const [fetchError, setFetchError] = useState(false)
+  const [loadAttempt, setLoadAttempt] = useState(0)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [logoError, setLogoError] = useState<string | null>(null)
@@ -37,12 +37,14 @@ export default function BrandingPage() {
 
   useEffect(() => {
     // Una respuesta de error también trae JSON: sin revisar `ok` se mostraba un formulario vacío.
-    fetch("/api/business")
+    const controller = new AbortController()
+    fetch("/api/business", { signal: controller.signal })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         return res.json()
       })
       .then((data) => {
+        if (controller.signal.aborted) return
         if (data.business) {
           setBusinessName(data.business.name)
           setBrandColor(data.business.brandColor || "#f97316")
@@ -52,9 +54,10 @@ export default function BrandingPage() {
           setStampIconName(data.business.stampIconName || null)
         }
       })
-      .catch(() => setFetchError(true))
-      .finally(() => setLoading(false))
-  }, [])
+      .catch(() => { if (!controller.signal.aborted) setFetchError(true) })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [loadAttempt])
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -125,8 +128,26 @@ export default function BrandingPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div className="space-y-6">
+        <p role="status" className="sr-only">Cargando datos de Marca…</p>
+        <div aria-hidden="true" className="space-y-6">
+          <div className="space-y-2">
+            <Skeleton className="h-8 w-24" />
+            <Skeleton className="h-5 w-full max-w-md" />
+          </div>
+          <div className="grid gap-8 lg:grid-cols-2">
+            <div className="space-y-5 rounded-2xl border border-border bg-card p-6">
+              <Skeleton className="h-5 w-36" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-28 w-full" />
+              <Skeleton className="h-24 w-full" />
+            </div>
+            <div className="space-y-4 rounded-2xl border border-border bg-card p-6">
+              <Skeleton className="h-5 w-40" />
+              <Skeleton className="mx-auto aspect-[1.6] w-full max-w-sm" />
+            </div>
+          </div>
+        </div>
       </div>
     )
   }
@@ -136,13 +157,17 @@ export default function BrandingPage() {
       <div className="text-center py-20">
         <h3 className="text-lg font-semibold text-foreground mb-2">Error al cargar</h3>
         <p className="text-muted-foreground mb-6">No pudimos cargar los datos de tu marca.</p>
-        <Button onClick={() => window.location.reload()}>Reintentar</Button>
+        <Button onClick={() => {
+          setLoading(true)
+          setFetchError(false)
+          setLoadAttempt(attempt => attempt + 1)
+        }}>Reintentar</Button>
       </div>
     )
   }
 
   return (
-    <div className="space-y-6">
+    <div className="dashboard-content-enter space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-foreground text-balance">Marca</h1>
         <p className="text-muted-foreground">
@@ -166,7 +191,7 @@ export default function BrandingPage() {
             name="businessName"
             value={businessName}
             onChange={(e) => setBusinessName(e.target.value)}
-            placeholder="Ingresa el nombre de tu negocio…"
+            placeholder="Escribe el nombre del negocio"
           />
           <p className="text-xs text-muted-foreground">
             Aparece en las tarjetas de lealtad y comunicaciones con clientes.
@@ -220,59 +245,14 @@ export default function BrandingPage() {
 
         {/* Color, a la vista: junto con el logo es lo que de verdad cambia la
             tarjeta. */}
-        <div className="space-y-3">
-          <Label>Color de marca</Label>
-          <div className="flex flex-wrap gap-3">
-            {colorPresets.map((color) => (
-              <button
-                key={color}
-                type="button"
-                onClick={() => setBrandColor(color)}
-                aria-label={`Usar color ${color}`}
-                aria-pressed={brandColor === color}
-                className={`h-10 w-10 rounded-xl transition-transform focus-visible:ring-[3px] focus-visible:ring-ring/50 ${
-                  brandColor === color
-                    ? "ring-2 ring-offset-2 ring-foreground scale-110"
-                    : "hover:scale-105"
-                }`}
-                style={{ backgroundColor: color }}
-              />
-            ))}
-          </div>
-          <div className="flex items-center gap-3">
-            <input
-              type="color"
-              id="customColor"
-              name="customColor"
-              aria-label="Color personalizado"
-              value={brandColor}
-              onChange={(e) => setBrandColor(e.target.value)}
-              className="h-10 w-10 cursor-pointer rounded-lg border-0"
-            />
-            <Input
-              name="brandColor"
-              aria-label="Color de marca en hexadecimal"
-              value={brandColor}
-              onChange={(e) => setBrandColor(e.target.value)}
-              className="w-28 font-mono text-sm"
-              placeholder="#f97316"
-            />
-          </div>
-        </div>
+        <BrandColorField value={brandColor} onChange={setBrandColor} />
       </div>
 
       {/* Los dos selectores de ícono se pliegan: se tocan una vez y luego
           estorban entre el logo y el color, que son los que se ajustan. */}
-      <details className="group rounded-2xl border border-border bg-card">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 p-6 [&::-webkit-details-marker]:hidden">
-          <span className="min-w-0">
-            <span className="block font-medium text-foreground">Íconos</span>
-            <span className="block text-xs text-muted-foreground">{resumenDeIconos}</span>
-          </span>
-          <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
-        </summary>
+      <Disclosure title="Íconos" description={resumenDeIconos}>
 
-        <div className="space-y-6 border-t border-border p-6">
+        <div className="space-y-6">
           <div className="space-y-3">
             <Label>Ícono de la tarjeta</Label>
             <p className="text-xs text-muted-foreground">
@@ -291,7 +271,7 @@ export default function BrandingPage() {
             <IconPicker value={stampIconName} onChange={setStampIconName} businessLogoUrl={logoUrl || undefined} />
           </div>
         </div>
-      </details>
+      </Disclosure>
     </div>
 
     {/* La vista previa se queda fija al lado, con el guardado debajo. Antes

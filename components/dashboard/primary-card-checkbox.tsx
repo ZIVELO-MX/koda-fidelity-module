@@ -1,5 +1,7 @@
 "use client"
 
+import { Checkbox } from "@/components/ui/checkbox"
+
 type PrimaryCardCheckboxProps = {
   checked: boolean
   onCheckedChange: (checked: boolean) => void
@@ -57,15 +59,14 @@ export function PrimaryCardCheckbox({
         htmlFor={inputId}
         className={`flex min-h-11 items-center gap-3 text-sm font-medium text-foreground ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}
       >
-        <input
+        <Checkbox
           id={inputId}
           name="isPrimary"
-          type="checkbox"
           checked={checked}
           disabled={disabled}
-          onChange={(event) => onCheckedChange(event.currentTarget.checked)}
+          onCheckedChange={(value) => onCheckedChange(value === true)}
           aria-describedby={`${inputId}-description`}
-          className="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed"
+          className="size-5"
         />
         <span>Marcar como tarjeta principal</span>
       </label>

@@ -1,7 +1,11 @@
 "use client"
 
+import { ActivityRow } from "./activity-row"
+import { CustomerCardListIcon } from "./customer-card-list-icon"
+import { RetryAlert } from "@/components/ui/retry-alert"
 import { useCallback, useEffect, useState } from "react"
-import { AlertCircle, Loader2, TrendingUp } from "lucide-react"
+import { Loader2, TrendingUp } from "lucide-react"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
 import { fallaDe, SIN_CONEXION, type Fallo } from "@/lib/fallos-de-api"
 import { cn } from "@/lib/utils"
@@ -35,16 +39,18 @@ type Estadisticas = {
   }
   daily: { date: string; stamps: number; redemptions: number }[]
   weeklyNewCustomers: { weekStart: string; count: number }[]
-  topCards: { id: string; name: string; stamps: number; redemptions: number; lastActivityAt: string | null }[]
+  topCards: { id: string; name: string; brandColor?: string; iconName?: string | null; stamps: number; redemptions: number; lastActivityAt: string | null }[]
 }
 
 const DIA_CORTO = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short" })
 
 const numero = new Intl.NumberFormat("es-MX")
 
-export function MetricasHistoricas() {
+export function MetricasHistoricas({ businessLogo = null }: { businessLogo?: string | null }) {
   const [dias, setDias] = useState<Periodo>(30)
-  const [datos, setDatos] = useState<Estadisticas | null>(null)
+  const [resultado, setResultado] = useState<{ datos: Estadisticas; dias: Periodo } | null>(null)
+  const [intento, setIntento] = useState(0)
+  const datos = resultado?.datos ?? null
   const [fallo, setFallo] = useState<Fallo | null>(null)
   const [cargando, setCargando] = useState(true)
 
@@ -67,14 +73,13 @@ export function MetricasHistoricas() {
     if (!vivo()) return
     if (!respuesta.ok) {
       setFallo(fallaDe(respuesta.status, cuerpo, requestId, "tus métricas"))
-      setDatos(null)
+      if (respuesta.status === 401 || respuesta.status === 403) setResultado(null)
     } else if (!cuerpo || typeof cuerpo !== "object" || !("totals" in cuerpo)) {
       // Contrato roto: se dice, no se pinta un panel vacío como si no hubiera
       // pasado nada.
       setFallo({ titulo: "La respuesta no tiene la forma esperada", detalle: "El servidor contestó algo que esta pantalla no sabe leer.", requestId, reintentable: true })
-      setDatos(null)
     } else {
-      setDatos(cuerpo as unknown as Estadisticas)
+      setResultado({ datos: cuerpo as unknown as Estadisticas, dias: periodo })
     }
     setCargando(false)
   }, [])
@@ -91,7 +96,7 @@ export function MetricasHistoricas() {
       activo = false
       window.clearTimeout(turno)
     }
-  }, [dias, pedir])
+  }, [dias, intento, pedir])
 
   const sinActividad =
     datos !== null && datos.totals.stamps === 0 && datos.totals.redemptions === 0 && datos.totals.completedCycles === 0
@@ -118,7 +123,11 @@ export function MetricasHistoricas() {
               type="button"
               role="radio"
               aria-checked={dias === periodo}
-              onClick={() => setDias(periodo)}
+              onClick={() => {
+                if (periodo === dias) return
+                setCargando(true)
+                setDias(periodo)
+              }}
               className={cn(
                 "inline-flex min-h-10 min-w-11 items-center justify-center rounded-full px-4 text-sm font-medium transition-colors",
                 dias === periodo ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
@@ -131,53 +140,58 @@ export function MetricasHistoricas() {
       </div>
 
       {cargando && (
-        <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden="true" />
           Cargando tus métricas de {dias} días…
+        </p>
+      )}
+
+      {cargando && !resultado && (
+        <div aria-hidden="true" className="space-y-6">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {["sellos", "canjes", "tarjetas", "proporción"].map(indicador => (
+              <Skeleton key={indicador} className="h-20 w-full" />
+            ))}
+          </div>
+          <Skeleton className="h-24 w-full" />
         </div>
       )}
 
       {!cargando && fallo && (
-        <div role="alert" className="space-y-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
-          <div className="flex gap-3">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
-            <div className="space-y-1">
-              <p className="font-medium text-foreground">{fallo.titulo}</p>
-              <p className="text-sm text-muted-foreground">{fallo.detalle}</p>
-              {fallo.accion && <p className="text-sm text-muted-foreground">{fallo.accion}</p>}
-              {/* El identificador es lo único que vuelve útil un reporte de
-                  soporte, así que se enseña en vez de esconderse en la consola. */}
-              {fallo.requestId && (
-                <p className="font-mono text-xs text-muted-foreground">Referencia: {fallo.requestId}</p>
-              )}
-            </div>
-          </div>
-          {fallo.reintentable && (
-            <Button type="button" variant="outline" className="min-h-11" onClick={() => void pedir(dias, () => true)}>
-              Reintentar
-            </Button>
-          )}
-        </div>
+        <RetryAlert
+          title={fallo.titulo}
+          detail={fallo.detalle}
+          action={fallo.accion}
+          reference={fallo.requestId}
+          onRetry={fallo.reintentable ? () => {
+            setCargando(true)
+            setIntento(actual => actual + 1)
+          } : undefined}
+        />
       )}
 
-      {!cargando && !fallo && datos && sinActividad && (
+      {resultado && resultado.dias !== dias && (
+        <p className="text-sm text-muted-foreground">Mostrando el último resultado de {resultado.dias} días.</p>
+      )}
+
+      {resultado && sinActividad && (
         <p className="py-10 text-center text-sm text-muted-foreground">
-          Todavía no hay movimiento en estos {dias} días. En cuanto selles la primera tarjeta, aquí
+          Todavía no hay movimiento en estos {resultado.dias} días. En cuanto selles la primera tarjeta, aquí
           aparece.
         </p>
       )}
 
-      {!cargando && !fallo && datos && !sinActividad && <Resumen datos={datos} dias={dias} />}
+      {resultado && !sinActividad && <Resumen key={resultado.dias} datos={resultado.datos} dias={resultado.dias} businessLogo={businessLogo} />}
     </section>
   )
 }
 
-function Resumen({ datos, dias }: { datos: Estadisticas; dias: Periodo }) {
+function Resumen({ datos, dias, businessLogo }: { datos: Estadisticas; dias: Periodo; businessLogo: string | null }) {
   const { totals, daily, topCards } = datos
   const tope = Math.max(1, ...daily.map((d) => d.stamps + d.redemptions))
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200">
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Dato etiqueta="Sellos" valor={numero.format(totals.stamps)} />
         <Dato etiqueta="Canjes" valor={numero.format(totals.redemptions)} />
@@ -224,16 +238,23 @@ function Resumen({ datos, dias }: { datos: Estadisticas; dias: Periodo }) {
         ) : (
           <ul className="divide-y divide-border">
             {topCards.map((tarjeta) => (
-              <li key={tarjeta.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
-                <span className="font-medium text-foreground">{tarjeta.name}</span>
-                <span className="text-sm text-muted-foreground">
-                  {numero.format(tarjeta.stamps)} sellos · {numero.format(tarjeta.redemptions)} canjes ·{" "}
-                  {/* Sin actividad no se inventa una fecha. */}
-                  {tarjeta.lastActivityAt
-                    ? DIA_CORTO.format(new Date(tarjeta.lastActivityAt))
-                    : "sin movimiento"}
-                </span>
-              </li>
+              <ActivityRow
+                key={tarjeta.id}
+                icon={
+                  <CustomerCardListIcon
+                    iconName={tarjeta.iconName ?? null}
+                    businessLogo={businessLogo}
+                    businessName={tarjeta.name}
+                    brandColor={tarjeta.brandColor ?? "var(--primary)"}
+                    className="size-8 rounded-lg"
+                  />
+                }
+                title={tarjeta.name}
+                detail={`${numero.format(tarjeta.stamps)} sellos · ${numero.format(tarjeta.redemptions)} canjes`}
+                trailing={tarjeta.lastActivityAt ? (
+                  <time dateTime={tarjeta.lastActivityAt}>{DIA_CORTO.format(new Date(tarjeta.lastActivityAt))}</time>
+                ) : "Sin movimiento"}
+              />
             ))}
           </ul>
         )}

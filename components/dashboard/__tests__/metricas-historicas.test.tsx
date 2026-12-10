@@ -46,6 +46,25 @@ describe("MetricasHistoricas", () => {
     await waitFor(() => expect(llamadas).toContain("/api/dashboard/stats?days=7"))
   })
 
+  it("mantiene el resultado anterior durante la carga y lo reemplaza al recibir el periodo nuevo", async () => {
+    const pending = Promise.withResolvers<Response>()
+    global.fetch = vi.fn()
+      .mockResolvedValueOnce(Response.json(DATOS))
+      .mockReturnValueOnce(pending.promise)
+    render(<MetricasHistoricas />)
+    expect(await screen.findByText("Club Café")).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("radio", { name: "7 días" }))
+    expect(screen.getByRole("status")).toHaveTextContent("Cargando tus métricas de 7 días")
+    expect(screen.getByText("Mostrando el último resultado de 30 días.")).toBeInTheDocument()
+    expect(screen.getByText("Club Café")).toBeVisible()
+
+    pending.resolve(Response.json({ ...DATOS, topCards: [{ ...DATOS.topCards[0], name: "Club Nuevo" }] }))
+    expect(await screen.findByText("Club Nuevo")).toBeInTheDocument()
+    expect(screen.queryByText("Club Café")).not.toBeInTheDocument()
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+  })
+
   it("un canje sin tarjetas llenas no se pinta como 0%", async () => {
     responder(200, { ...DATOS, totals: { ...DATOS.totals, completedCycles: 0, redemptionRate: null } })
     render(<MetricasHistoricas />)
@@ -58,7 +77,7 @@ describe("MetricasHistoricas", () => {
     responder(200, DATOS)
     render(<MetricasHistoricas />)
     await waitFor(() => expect(screen.getByText("Club Postres")).toBeInTheDocument())
-    expect(screen.getByText(/sin movimiento/)).toBeInTheDocument()
+    expect(screen.getByText(/sin movimiento/i)).toBeInTheDocument()
   })
 
   it("sin actividad lo dice, en vez de pintar un panel en ceros", async () => {

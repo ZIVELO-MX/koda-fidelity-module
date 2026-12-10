@@ -1,15 +1,18 @@
+import { DashboardPageHeader } from "@/components/dashboard/page-header"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { StatCard } from "@/components/dashboard/stat-card"
 import { MetricasHistoricas } from "@/components/dashboard/metricas-historicas"
+import { ActivityRow } from "@/components/dashboard/activity-row"
 import { ActividadPaginada } from "@/components/dashboard/actividad-paginada"
 import type { LoyaltyCard, StampLog } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
+import { isAutomaticProExpiryEnabled } from "@/lib/config"
 import { createClient } from "@/lib/supabase-server"
 import { getCardIcon } from "@/lib/card-icons"
 import { daysUntilExpiry } from "@/lib/card-utils"
-import { inicioDelDia, inicioDelDiaAnterior } from "@/lib/dia-local"
+import { fechaLocal, inicioDelDia, inicioDelDiaAnterior } from "@/lib/dia-local"
 import { findNearRewardPreview, summarizeActiveCardCustomers } from "@/lib/dashboard-card-metrics"
 import { Users, Stamp, Gift, Plus, ArrowRight, AlertCircle, Eye, AlertTriangle } from "lucide-react"
 
@@ -61,6 +64,7 @@ export default async function DashboardPage() {
   // del día. Si no, la comparación diría "menos que ayer" toda la mañana.
   const corteDeAyer = new Date(inicioDeAyer.getTime() + (ahora.getTime() - inicioDeHoy.getTime()))
 
+  let proTrialEndsAt: Date | null = null
   let loadingError = false
   let cards: LoyaltyCard[] = []
   let allLogs: (StampLog & { customer: { name: string; card: { name: string } } | null })[] = []
@@ -70,7 +74,7 @@ export default async function DashboardPage() {
   let altasDelPeriodo: { createdAt: Date }[] = []
 
   try {
-    const [fetchedCards, fetchedLogs, fetchedPeriodo, fetchedAltas, fetchedTotals, fetchedNearReward] = await Promise.all([
+    const [fetchedCards, fetchedLogs, fetchedPeriodo, fetchedAltas, fetchedTotals, fetchedNearReward, activeSubscription] = await Promise.all([
       prisma.loyaltyCard.findMany({
         where: { businessId: business.id, isActive: true },
         orderBy: { createdAt: "desc" },
@@ -98,7 +102,18 @@ export default async function DashboardPage() {
       }),
       summarizeActiveCardCustomers(business.id),
       findNearRewardPreview(business.id),
+      userRecord.role === "admin" && !isAutomaticProExpiryEnabled()
+        ? prisma.subscription.findFirst({
+            where: { businessId: business.id, status: "ACTIVE" },
+            orderBy: { createdAt: "desc" },
+            select: { plan: true, proAccessGranted: true, proTrialEndsAt: true },
+          })
+        : null,
     ])
+
+    if (activeSubscription?.plan === "LITE" && activeSubscription.proAccessGranted) {
+      proTrialEndsAt = activeSubscription.proTrialEndsAt
+    }
 
     cards = fetchedCards
     allLogs = fetchedLogs
@@ -151,30 +166,45 @@ export default async function DashboardPage() {
     timeZone: business.timezone, day: "numeric", month: "short",
   })
 
+  const proTrialEndLabel = proTrialEndsAt && proTrialEndsAt.getTime() - ahora.getTime() <= 7 * 24 * 60 * 60 * 1000
+    ? new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeZone: business.timezone }).format(proTrialEndsAt)
+    : null
+
+  const proTrialDatePassed = proTrialEndsAt !== null
+    && fechaLocal(ahora, business.timezone) > fechaLocal(proTrialEndsAt, business.timezone)
+
   const hayAtencion = aUnSello.length > 0 || soonExpiring.length > 0
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Panel</h1>
-          <p className="text-muted-foreground">¡Bienvenido, {business.nickname ?? business.name}! Esto es lo que está pasando.</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" className="min-h-11" asChild>
+    <div className="dashboard-content-enter space-y-8">
+      <DashboardPageHeader title="Panel" description={<>¡Bienvenido, {business.nickname ?? business.name}! Esto es lo que está pasando.</>}>
+          <Button size="touch" variant="outline" asChild>
             <Link href="/dashboard/scan">
-              <Stamp className="h-4 w-4 mr-2" />
+              <Stamp className="size-4" aria-hidden="true" />
               Escáner
             </Link>
           </Button>
-          {userRecord.role === "admin" && <Button className="min-h-11" asChild>
+          {userRecord.role === "admin" && <Button size="touch" asChild>
             <Link href="/dashboard/cards/new">
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="size-4" aria-hidden="true" />
               Crear Tarjeta
             </Link>
           </Button>}
-        </div>
-      </div>
+      </DashboardPageHeader>
+
+      {proTrialEndLabel && (
+        <aside aria-labelledby="pro-trial-notice-title" className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-800 dark:bg-amber-950/20">
+          <AlertTriangle aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <div>
+            <h2 id="pro-trial-notice-title" className="text-sm font-semibold text-foreground">
+              {proTrialDatePassed ? "Tu mes Pro terminó" : "Tu mes Pro está por terminar"}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Tu mes Pro {proTrialDatePassed ? "terminó" : "termina"} el {proTrialEndLabel}. Seguirás teniendo acceso a Pro hasta que el equipo de Koda aplique un cambio de plan.
+            </p>
+          </div>
+        </aside>
+      )}
 
       {hayAtencion && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800 px-4 py-3 flex gap-3">
@@ -347,29 +377,26 @@ export default async function DashboardPage() {
             ) : (
               <ul className="divide-y divide-border">
                 {allLogs.map((log) => (
-                  <li key={log.id} className="flex items-center gap-3 py-3">
-                    <div
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                  <ActivityRow
+                    key={log.id}
+                    icon={
+                      <div className={`flex size-8 items-center justify-center rounded-lg ${
                         log.type === "stamp" ? "bg-primary/10 text-primary" : "bg-green-100 text-green-700"
-                      }`}
-                    >
-                      {log.type === "stamp" ? <Stamp className="h-4 w-4" /> : <Gift className="h-4 w-4" />}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-foreground truncate">{log.customer?.name ?? "Cliente"}</p>
-                      <p className="text-xs text-muted-foreground truncate">
-                        {log.type === "stamp" ? "Recibió un sello" : "Canjeó su recompensa"}
-                        {" · "}
-                        {log.customer?.card.name}
-                      </p>
-                    </div>
-                    <time
-                      dateTime={log.createdAt.toISOString()}
-                      className="font-mono tabular-nums text-xs text-muted-foreground shrink-0"
-                    >
-                      {(deHoy(log.createdAt) ? hora : dia).format(log.createdAt)}
-                    </time>
-                  </li>
+                      }`}>
+                        {log.type === "stamp" ? <Stamp className="size-4" /> : <Gift className="size-4" />}
+                      </div>
+                    }
+                    title={log.customer?.name ?? "Cliente"}
+                    detail={[
+                      log.type === "stamp" ? "Recibió un sello" : "Canjeó su recompensa",
+                      log.customer?.card.name,
+                    ].filter(Boolean).join(" · ")}
+                    trailing={
+                      <time dateTime={log.createdAt.toISOString()}>
+                        {(deHoy(log.createdAt) ? hora : dia).format(log.createdAt)}
+                      </time>
+                    }
+                  />
                 ))}
               </ul>
             )}
@@ -377,9 +404,9 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      <MetricasHistoricas />
+      <MetricasHistoricas businessLogo={business.logoUrl} />
 
-      <ActividadPaginada />
+      <ActividadPaginada businessLogo={business.logoUrl} />
 
       {/* Mobile: link to docs */}
       <div className="lg:hidden">

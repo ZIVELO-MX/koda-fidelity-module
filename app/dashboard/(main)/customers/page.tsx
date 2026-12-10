@@ -1,3 +1,5 @@
+import { DashboardPageHeader } from "@/components/dashboard/page-header"
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Input } from "@/components/ui/input"
@@ -5,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Gift, Search } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { createClient } from "@/lib/supabase-server"
+import { CustomerCardListIcon } from "@/components/dashboard/customer-card-list-icon"
 import { CustomersTable, SortField, SortOrder } from "@/components/dashboard/customers-table"
 
 export default async function CustomersPage({
@@ -30,7 +33,7 @@ export default async function CustomersPage({
   const [loyaltyCards, customers] = await Promise.all([
     prisma.loyaltyCard.findMany({
       where: { businessId: business.id, isActive: true },
-      select: { id: true, name: true },
+      select: { id: true, name: true, iconName: true, brandColor: true },
       orderBy: { name: "asc" },
     }),
     prisma.customer.findMany({
@@ -41,7 +44,7 @@ export default async function CustomersPage({
         ...(cardFilter ? { cardId: cardFilter } : {}),
       },
       include: {
-        card: { select: { name: true, stampsRequired: true, reward: true, brandColor: true } },
+        card: { select: { name: true, stampsRequired: true, reward: true, brandColor: true, iconName: true } },
         _count: { select: { stampsLog: { where: { type: "redeem" } }, milestoneClaims: true } },
         currentCycle: { select: { configuration: { select: { stampsRequired: true } } } },
       },
@@ -86,15 +89,11 @@ export default async function CustomersPage({
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground text-balance">Clientes</h1>
-          <p className="text-muted-foreground">Consulta y gestiona los miembros de tu programa de lealtad</p>
-        </div>
-        <Button asChild variant="outline" className="w-full sm:w-auto">
+      <DashboardPageHeader title="Clientes" description="Consulta y gestiona los miembros de tu programa de lealtad">
+        <Button size="touch" asChild variant="outline" className="w-full sm:w-auto">
           <Link href="/dashboard/cards">Ver tarjetas</Link>
         </Button>
-      </div>
+      </DashboardPageHeader>
 
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row gap-3">
@@ -103,6 +102,7 @@ export default async function CustomersPage({
             <form method="GET">
               <Input
                 name="q"
+                aria-label="Buscar clientes"
                 placeholder="Buscar clientes…"
                 className="pl-10"
                 defaultValue={q ?? ""}
@@ -114,7 +114,7 @@ export default async function CustomersPage({
               {orderParam && <input type="hidden" name="order" value={orderParam} />}
             </form>
           </div>
-          {(q || cardFilter || soloListos) && (
+          {visibles.length > 0 && (q || cardFilter || soloListos) && (
             <Button asChild variant="ghost">
               <Link href="/dashboard/customers">Limpiar filtros</Link>
             </Button>
@@ -152,12 +152,17 @@ export default async function CustomersPage({
               <Link
                 key={card.id}
                 href={conFiltros({ card: card.id })}
-                className={`shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 ${
+                aria-current={cardFilter === card.id ? "true" : undefined}
+                className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 ${
                   cardFilter === card.id
                     ? "bg-primary/10 text-primary"
                     : "bg-muted text-muted-foreground hover:text-foreground"
                 }`}
               >
+                <span aria-hidden="true">
+                  <CustomerCardListIcon iconName={card.iconName} businessLogo={business.logoUrl}
+                    businessName={card.name} brandColor={card.brandColor} className="size-6 rounded-full [&_svg]:size-3.5" />
+                </span>
                 {card.name}
               </Link>
             ))}
@@ -166,27 +171,30 @@ export default async function CustomersPage({
       </div>
 
       {visibles.length === 0 ? (
-        <div className="text-center py-20">
-          <h3 className="text-lg font-semibold text-foreground mb-2">
-            {q || cardFilter || soloListos ? "No se encontraron clientes" : "Aún no tienes clientes"}
-          </h3>
-          <p className="text-muted-foreground mb-6">
-            {soloListos
-              ? "Nadie tiene la tarjeta completa con estos filtros"
-              : q
-              ? "Intenta con otro término de búsqueda"
-              : cardFilter
-              ? `No hay clientes en "${activeCard?.name ?? "esta tarjeta"}"`
-              : "Los clientes se registrarán al unirse a tus tarjetas"}
-          </p>
-          {!q && !cardFilter && !soloListos && (
+        <Empty className="border border-border bg-card">
+          <EmptyHeader>
+            <EmptyTitle>{q || cardFilter || soloListos ? "No se encontraron clientes" : "Aún no tienes clientes"}</EmptyTitle>
+            <EmptyDescription>
+              {soloListos
+                ? "Nadie tiene la tarjeta completa con estos filtros"
+                : q
+                ? "Intenta con otro término de búsqueda"
+                : cardFilter
+                ? `No hay clientes en "${activeCard?.name ?? "esta tarjeta"}"`
+                : "Los clientes se registrarán al unirse a tus tarjetas"}
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
             <Button asChild variant="outline">
-              <Link href="/dashboard/cards">Ver tarjetas</Link>
+              {q || cardFilter || soloListos
+                ? <Link href="/dashboard/customers">Limpiar filtros</Link>
+                : <Link href="/dashboard/cards">Ver tarjetas</Link>}
             </Button>
-          )}
-        </div>
+          </EmptyContent>
+        </Empty>
       ) : (
         <CustomersTable
+          businessLogo={business.logoUrl}
           customers={visibles}
           sort={sort}
           order={order}
