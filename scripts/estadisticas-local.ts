@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client"
-import { inicioDelDia } from "../lib/dia-local"
+import { inicioDeFechaLocal, inicioDelDia } from "../lib/dia-local"
+import { desplazarMes, ultimoMesCerrado } from "../lib/resumen-mensual"
 import { localDemoPassword } from "../lib/local-demo-accounts"
 import { ensureSeedAuthUser } from "../prisma/seed-auth"
 
@@ -18,6 +19,7 @@ export const cuentasDeEstadisticas = {
   conDatos: { email: "stats.local@dev.invalid", name: "Admin de Estadísticas" },
   vacio: { email: "empty.local@dev.invalid", name: "Admin sin actividad" },
   premio: { email: "premio.local@dev.invalid", name: "Admin de Café Ritmo" },
+  mensual: { email: "mensual.local@dev.invalid", name: "Admin de Café Mensual" },
 } as const
 
 const ZONA = "America/Mexico_City"
@@ -27,6 +29,9 @@ const PREMIO = "business-local-premio"
 const CAFE = "card-local-estadisticas-cafe"
 const POSTRES = "card-local-estadisticas-postres"
 const RITMO = "card-local-premio"
+const MENSUAL = "business-local-mensual"
+const TARJETA_MENSUAL = "card-local-mensual"
+const NEGOCIOS = [NEGOCIO, VACIO, PREMIO, MENSUAL]
 
 /** `saldo` y `meta` son `balanceAfter` y `stampsRequiredSnapshot`: MET-04 los necesita. */
 type Evento = { tipo: "stamp" | "redeem" | "completion"; dia: number; hora?: string; tarjeta?: string; saldo?: number; meta?: number }
@@ -87,11 +92,34 @@ function clientesDeCafeRitmo(): Cliente[] {
   ]
 }
 
+/**
+ * Café Mensual, meta de 5 sellos, para el resumen del último mes cerrado (M).
+ * En M: diez ciclos de 8 días con 5 visitas y canje el día 20, dos de un solo
+ * día y uno que empezó el 25 del mes anterior. 61 sellos, 13 tarjetas
+ * llenadas y 10 canjes; mediana de 8 días y 5 visitas con 13 tarjetas. El mes
+ * anterior: 12 sellos (+408%). Dos meses antes no hay actividad. Los días van
+ * del 2 al 25: existen en cualquier mes.
+ */
+function actividadMensual(ahora: Date) {
+  const M = ultimoMesCerrado(ahora, ZONA)
+  const M1 = desplazarMes(M, -1)
+  const en = (mes: string, dia: number, minuto = 0) =>
+    new Date(inicioDeFechaLocal(`${mes}-${String(dia).padStart(2, "0")}`, ZONA).getTime() + (12 * 60 + minuto) * 60_000)
+  const clientes: { id: string; nombre: string; sellos: Date[]; lleno?: boolean; canje?: Date }[] = [
+    ...Array.from({ length: 10 }, (_, i) => ({ id: `cust-mensual-puntual${i + 1}`, nombre: `Cliente puntual ${i + 1}`, sellos: [2, 4, 6, 8, 10].map(d => en(M, d)), lleno: true, canje: en(M, 20) })),
+    ...Array.from({ length: 2 }, (_, i) => ({ id: `cust-mensual-rapido${i + 1}`, nombre: `Cliente de un día ${i + 1}`, sellos: [0, 1, 2, 3, 4].map(m => en(M, 12, m * 10)), lleno: true })),
+    { id: "cust-mensual-cruce", nombre: "Cliente de fin de mes", sellos: [...[0, 1, 2, 3].map(m => en(M1, 25, m * 10)), en(M, 5)], lleno: true },
+    ...[1, 2].map(i => ({ id: `cust-mensual-antes${i}`, nombre: `Cliente de antes ${i}`, sellos: [3, 6, 9, 12].map(d => en(M1, d)) })),
+  ]
+  return { alta: en(desplazarMes(M, -2), 1), clientes }
+}
+
 export async function prepararEstadisticasLocales(prisma: PrismaClient, auth: SeedAuthAdmin, ahora = new Date()) {
-  const [conDatos, vacio, premio] = [
+  const [conDatos, vacio, premio, mensual] = [
     await ensureSeedAuthUser(auth, cuentasDeEstadisticas.conDatos, localDemoPassword),
     await ensureSeedAuthUser(auth, cuentasDeEstadisticas.vacio, localDemoPassword),
     await ensureSeedAuthUser(auth, cuentasDeEstadisticas.premio, localDemoPassword),
+    await ensureSeedAuthUser(auth, cuentasDeEstadisticas.mensual, localDemoPassword),
   ]
   const instante = (dia: number, hora = "12:00") => {
     const [h, m] = hora.split(":").map(Number)
@@ -103,6 +131,7 @@ export async function prepararEstadisticasLocales(prisma: PrismaClient, auth: Se
       [NEGOCIO, "Café Estadísticas", cuentasDeEstadisticas.conDatos, conDatos],
       [VACIO, "Negocio sin actividad", cuentasDeEstadisticas.vacio, vacio],
       [PREMIO, "Café Ritmo", cuentasDeEstadisticas.premio, premio],
+      [MENSUAL, "Café Mensual", cuentasDeEstadisticas.mensual, mensual],
     ] as const) {
       await tx.business.upsert({ where: { id }, create: { id, name, email: cuenta.email, timezone: ZONA }, update: { timezone: ZONA } })
       await tx.user.upsert({
@@ -116,11 +145,15 @@ export async function prepararEstadisticasLocales(prisma: PrismaClient, auth: Se
       [POSTRES, NEGOCIO, 'Postres "de temporada", fríos', 8],
       ["card-local-vacio", VACIO, "Tarjeta sin uso", 10],
       [RITMO, PREMIO, "Café de diario", 10],
+      [TARJETA_MENSUAL, MENSUAL, "Café del mes", 5],
     ] as const) {
       await tx.loyaltyCard.upsert({ where: { id }, create: { id, businessId, name, reward: "Premio", stampsRequired }, update: { name, isActive: true, status: "ACTIVE" } })
     }
 
-    await tx.stampLog.deleteMany({ where: { businessId: { in: [NEGOCIO, VACIO, PREMIO] } } })
+    await tx.stampLog.deleteMany({ where: { businessId: { in: NEGOCIOS } } })
+    // Las instantáneas dependen de la fecha en que se corre: se rehacen con el fixture.
+    await tx.monthlySummary.deleteMany({ where: { businessId: { in: NEGOCIOS } } })
+    await tx.user.updateMany({ where: { businessId: { in: NEGOCIOS } }, data: { monthlySummarySeenMonth: null } })
     for (const cliente of clientes) {
       const cardId = cliente.tarjeta ?? CAFE
       const datos = { name: cliente.nombre, email: cliente.correo, cardId, stamps: cliente.sellos ?? 0, isActive: cliente.activo ?? true, createdAt: instante(cliente.altaHace, "09:00") }
@@ -135,6 +168,31 @@ export async function prepararEstadisticasLocales(prisma: PrismaClient, auth: Se
           stampsRequiredSnapshot: evento.meta,
           createdAt: instante(evento.dia, evento.hora),
         })),
+      })
+    }
+
+    const { alta, clientes: delMes } = actividadMensual(ahora)
+    await tx.business.update({ where: { id: MENSUAL }, data: { createdAt: alta } })
+    const configuracion = await tx.cardConfiguration.upsert({
+      where: { cardId_version: { cardId: TARJETA_MENSUAL, version: 1 } },
+      create: { cardId: TARJETA_MENSUAL, version: 1, stampsRequired: 5, reward: "Premio", milestones: [] },
+      update: { stampsRequired: 5 },
+    })
+    await tx.loyaltyCycle.deleteMany({ where: { cardId: TARJETA_MENSUAL } })
+    for (const cliente of delMes) {
+      const datos = { name: cliente.nombre, email: `${cliente.id}@dev.invalid`, cardId: TARJETA_MENSUAL, stamps: 0, currentCycleId: null, isActive: true, createdAt: alta }
+      await tx.customer.upsert({ where: { id: cliente.id }, create: { id: cliente.id, ...datos }, update: datos })
+      const lleno = cliente.lleno ? cliente.sellos[cliente.sellos.length - 1] : undefined
+      const ciclo = cliente.lleno
+        ? await tx.loyaltyCycle.create({ data: { customerId: cliente.id, cardId: TARJETA_MENSUAL, configurationId: configuracion.id, balance: cliente.canje ? 0 : 5, completedAt: lleno, redeemedAt: cliente.canje, createdAt: cliente.sellos[0] } })
+        : null
+      const base = { businessId: MENSUAL, cardId: TARJETA_MENSUAL, customerId: cliente.id, cycleId: ciclo?.id, stampsRequiredSnapshot: 5 }
+      await tx.stampLog.createMany({
+        data: [
+          ...cliente.sellos.map((createdAt, i) => ({ ...base, type: "stamp" as const, balanceAfter: i + 1, createdAt })),
+          ...(lleno ? [{ ...base, type: "completion" as const, balanceAfter: 5, createdAt: lleno }] : []),
+          ...(cliente.canje ? [{ ...base, type: "redeem" as const, balanceAfter: 0, createdAt: cliente.canje }] : []),
+        ],
       })
     }
   })
