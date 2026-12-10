@@ -38,6 +38,8 @@ export default async function CardsPage({
     include: { users: { where: { authUserId: user.id }, select: { role: true }, take: 1 } },
   })
   if (!business) redirect("/login")
+  // El sellador ve las tarjetas, pero crearlas y editarlas es del administrador.
+  const esAdmin = business.users[0]?.role === "admin"
   await syncExpiredEntitlements(prisma, business.id)
 
   const where: Prisma.LoyaltyCardWhereInput = {
@@ -82,7 +84,7 @@ export default async function CardsPage({
   return (
     <div className="dashboard-content-enter space-y-8">
       <DashboardPageHeader title="Tarjetas de Lealtad" description="Gestiona tus campañas de tarjetas de lealtad digitales">
-          {business.users[0]?.role === "admin" && subscription && primaryCards.length > 0 && (
+          {esAdmin && subscription && primaryCards.length > 0 && (
             <PrimaryCardConfigurator
               cards={primaryCards.filter((card) => card.status === "ACTIVE" || card.status === "LOCKED_BY_PLAN")}
               primaryCardId={primaryCardId}
@@ -95,12 +97,14 @@ export default async function CardsPage({
               Archivadas
             </Link>
           </Button>
-          <Button size="touch" asChild>
-            <Link href="/dashboard/cards/new">
-              <Plus className="size-4" aria-hidden="true" />
-              Crear Tarjeta
-            </Link>
-          </Button>
+          {esAdmin && (
+            <Button size="touch" asChild>
+              <Link href="/dashboard/cards/new">
+                <Plus className="size-4" aria-hidden="true" />
+                Crear Tarjeta
+              </Link>
+            </Button>
+          )}
       </DashboardPageHeader>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -143,7 +147,7 @@ export default async function CardsPage({
               : status === "expired" ? "Todas tus tarjetas están activas 🎉"
               : "Crea tu primera tarjeta de lealtad para empezar"}
           </p>
-          {!q && status !== "expired" && (
+          {esAdmin && !q && status !== "expired" && (
             <Button asChild>
               <Link href="/dashboard/cards/new"><Plus className="h-4 w-4 mr-2" />Crear Tarjeta</Link>
             </Button>
@@ -227,15 +231,15 @@ export default async function CardsPage({
                 </div>
 
                 <Button asChild variant="outline" className="min-h-11 w-full self-end">
-                  <Link href={card.status === "LOCKED_BY_PLAN" ? `/dashboard/cards/${card.id}/edit` : `/dashboard/cards/${card.id}`}>
-                    {card.status === "LOCKED_BY_PLAN" ? "Editar tarjeta" : "Ver tarjeta"}
+                  <Link href={esAdmin && card.status === "LOCKED_BY_PLAN" ? `/dashboard/cards/${card.id}/edit` : `/dashboard/cards/${card.id}`}>
+                    {esAdmin && card.status === "LOCKED_BY_PLAN" ? "Editar tarjeta" : "Ver tarjeta"}
                   </Link>
                 </Button>
               </div>
             )
           })}
 
-          {status !== "expired" && (
+          {esAdmin && status !== "expired" && (
             <Link
               href="/dashboard/cards/new"
               className="row-span-5 flex min-h-[200px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-muted/30 p-8 text-center transition-[border-color,background-color] hover:border-primary/50 hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:min-h-[400px]"
