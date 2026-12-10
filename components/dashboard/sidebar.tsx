@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
 import {
   LayoutDashboard,
+  ChartNoAxesCombined,
   CreditCard,
   Users,
   QrCode,
@@ -59,6 +60,7 @@ interface DashboardSidebarProps {
   role: Role
   accountPlan: AccountPlan | null
   planChangeNotice: { eventId: string; from: AccountPlan; to: AccountPlan } | null
+  monthlySummaryNotice?: { month: string; label: string } | null
   collapsed: boolean
   onToggleCollapse: () => void
 }
@@ -84,6 +86,7 @@ const navGroups = [
     label: "Negocio",
     roles: ["admin"] as Role[],
     items: [
+      { name: "Estadísticas", href: "/dashboard/stats", icon: ChartNoAxesCombined },
       { name: "Marca", href: "/dashboard/branding", icon: Palette },
       { name: "Equipo", href: "/dashboard/team", icon: UserCog },
       { name: "Configuración", href: "/dashboard/settings", icon: Settings },
@@ -229,6 +232,7 @@ export function DashboardSidebar({
   role,
   accountPlan,
   planChangeNotice,
+  monthlySummaryNotice = null,
   collapsed,
   onToggleCollapse,
 }: DashboardSidebarProps) {
@@ -376,7 +380,7 @@ export function DashboardSidebar({
             )}
 
           <div className={cn("mt-auto shrink-0 pb-2", collapsed ? "flex justify-center px-2" : "px-2")}>
-            <AccountPlanChangeNotice notice={planChangeNotice} collapsed={collapsed} />
+            <AccountPlanChangeNotice notice={planChangeNotice} monthlySummary={monthlySummaryNotice} collapsed={collapsed} />
           </div>
         </nav>
 

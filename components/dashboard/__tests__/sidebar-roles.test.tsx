@@ -56,6 +56,7 @@ describe("DashboardSidebar — role-based navigation", () => {
     it("shows Panel", () => expect(hasText("Panel")).toBe(true))
     it("shows Tarjetas", () => expect(hasText("Tarjetas")).toBe(true))
     it("shows Clientes", () => expect(hasText("Clientes")).toBe(true))
+    it("muestra Estadísticas", () => expect(hasText("Estadísticas")).toBe(true))
     it("shows Marca", () => expect(hasText("Marca")).toBe(true))
     it("shows Configuración", () => expect(hasText("Configuración")).toBe(true))
     it("places Notificaciones below Configuración in the nav and before the profile divider", () => {
@@ -125,6 +126,7 @@ describe("DashboardSidebar — role-based navigation", () => {
         const allHrefs = capturedProps.current.navGroups.flatMap((g: any) =>
           g.items.map((i: any) => i.href)
         )
+        expect(allHrefs).toContain("/dashboard/stats")
         expect(allHrefs).toContain("/dashboard/branding")
         expect(allHrefs).toContain("/dashboard/settings")
         expect(allHrefs).toContain("/dashboard/team")
@@ -140,6 +142,7 @@ describe("DashboardSidebar — role-based navigation", () => {
 
     it("shows Panel", () => expect(hasText("Panel")).toBe(true))
     it("shows Clientes", () => expect(hasText("Clientes")).toBe(true))
+    it("oculta Estadísticas", () => expect(lacksText("Estadísticas")).toBe(true))
     it("does NOT show Marca", () => expect(lacksText("Marca")).toBe(true))
     it("does NOT show Equipo", () => expect(lacksText("Equipo")).toBe(true))
     it("does NOT show Documentación", () => expect(lacksText("Documentación")).toBe(true))
