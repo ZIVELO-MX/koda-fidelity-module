@@ -54,7 +54,7 @@ export function Testimonios({ testimonios = TESTIMONIOS }: { testimonios?: Testi
         </h2>
         <div className="grid gap-8 sm:grid-cols-2">
           {testimonios.map((testimonio) => (
-            <figure key={`${testimonio.nombre}-${testimonio.negocio}`} className="border-t border-border pt-6">
+            <figure key={testimonio.cita} className="border-t border-border pt-6">
               <blockquote className="text-lg leading-relaxed text-foreground">
                 {testimonio.cita}
               </blockquote>
