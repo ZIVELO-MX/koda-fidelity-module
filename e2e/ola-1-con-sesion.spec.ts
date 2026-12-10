@@ -128,10 +128,17 @@ test.describe("superficies de la ola 1, con sesión", () => {
 
         const filas = page.locator("tbody tr")
         if ((await filas.count()) > 0) {
-          // Sellar y canjear salieron del menú de tres puntos a la propia fila.
-          await expect(
-            filas.first().getByRole("button", { name: /sellar|canjear/i }),
-          ).toBeVisible()
+          // El sellador sella desde la fila; el administrador, desde «Más
+          // acciones», junto a editar y archivar.
+          const fila = filas.first()
+          const masAcciones = fila.getByRole("button", { name: /más acciones/i })
+          if (await masAcciones.count()) {
+            await masAcciones.click()
+            await expect(page.getByRole("menuitem", { name: /sellar|canjear/i })).toBeVisible()
+            await page.keyboard.press("Escape")
+          } else {
+            await expect(fila.getByRole("button", { name: /sellar|canjear/i })).toBeVisible()
+          }
         }
 
         expect(await desborda(page), `clientes en ${ancho.nombre}`).toBe(false)
