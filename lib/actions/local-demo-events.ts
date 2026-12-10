@@ -6,6 +6,7 @@ import { headers } from "next/headers"
 import { activateManualSubscription, assertBusinessWritable, getEntitlements } from "@/lib/account-lifecycle"
 import { AccountReadOnlyError, ConflictError } from "@/lib/api-utils"
 import { isAutomaticProExpiryEnabled } from "@/lib/config"
+import { cargarEstadisticasDePrueba } from "@/lib/estadisticas-de-prueba"
 import { isLocalDemoAdmin, isLoopbackUrl, localDemoEnabled } from "@/lib/local-demo-accounts"
 import { localDemoEvents, type LocalDemoEventResult } from "@/lib/local-demo-events"
 import { issueManualPlanChangeNotice, previewManualPlanChangeNotice } from "@/lib/manual-plan-change-notice"
@@ -36,6 +37,7 @@ export async function simulateLocalDemoEvent(
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: "Inicia sesión como administrador de demo." }
 
+  let href: string | undefined
   try {
     await withSerializableRetry(() => prisma.$transaction(async tx => {
       const member = await tx.user.findUnique({
@@ -118,6 +120,11 @@ export async function simulateLocalDemoEvent(
           await issueManualPlanChangeNotice(tx, { ...candidate, operator, summary: "Simulación local de un cambio anterior" })
           break
         }
+        case "test-stats": {
+          const { M } = await cargarEstadisticasDePrueba(tx)
+          href = `/dashboard/stats?mes=${M}#resumenes`
+          break
+        }
         case "reset": {
           await changePlan("PRO", "reset")
           const latest = await tx.billingAuditEvent.findFirst({ where: { businessId }, orderBy: { createdAt: "desc" } })
@@ -139,5 +146,6 @@ export async function simulateLocalDemoEvent(
   }
 
   revalidatePath("/dashboard/(main)", "layout")
+  if (event.id === "test-stats") return { message: "Estadísticas de prueba cargadas en Koda Local.", href }
   return { message: event.id === "reset" ? "Escenario restablecido a Pro." : `Evento aplicado: ${event.label}.` }
 }
