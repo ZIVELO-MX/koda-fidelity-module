@@ -124,7 +124,9 @@ export async function signup(_prev: AuthResult, formData: FormData): Promise<Aut
 
   if (!email || !email.includes("@") || !password || !["BUSINESS", "CUSTOMER"].includes(String(accountType))) return { error: "Completa todos los campos con información válida" }
   if (!confirm || password !== confirm) return { error: "Las contraseñas no coinciden" }
-  if (password.length < 8) return { error: "La contraseña debe tener al menos 8 caracteres" }
+  // El formulario ya lo exige, pero una petición directa a la acción no pasa por él.
+  const missingRule = reglaQueFalta(password)
+  if (missingRule) return { error: `A la contraseña le falta: ${missingRule.toLowerCase()}` }
   if (accountType === "CUSTOMER" && (!name || name.length > 120)) return { error: "Ingresa tu nombre (máximo 120 caracteres)" }
 
   const requestId = randomUUID()

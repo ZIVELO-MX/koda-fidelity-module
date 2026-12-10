@@ -31,7 +31,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }))
 vi.mock("next/navigation", () => ({ redirect }))
 
-import { login } from "./auth"
+import { login, signup } from "./auth"
 
 describe("login destination for a QR customer", () => {
   beforeEach(() => {
@@ -73,4 +73,15 @@ describe("login destination for a QR customer", () => {
     }
   })
 
+})
+
+describe("signup password rules on the server", () => {
+  it("rejects a weak password sent straight to the action, before contacting Supabase", async () => {
+    vi.clearAllMocks()
+    const form = new FormData()
+    for (const [key, value] of Object.entries({ email: "nuevo@example.com", password: "aaaaaaaa", confirm: "aaaaaaaa", accountType: "BUSINESS" })) form.set(key, value)
+
+    await expect(signup({}, form)).resolves.toEqual({ error: "A la contraseña le falta: una letra mayúscula (a–z)" })
+    expect(rateLimit).not.toHaveBeenCalled()
+  })
 })
