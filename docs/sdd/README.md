@@ -68,3 +68,4 @@ para desarrollo local. Pendientes de especificar; no representan alcance aprobad
 - [Placeholders y trazabilidad de formularios](./1.3.0-placeholders.md).
 - [Mapa de cambios y trazabilidad de diseño](./1.3.0-trazabilidad-diseno.md).
 - [Revisión de las ramas conservadas](./1.3.0-ramas-conservadas.md).
+- [Salida a producción](./1.3.0-salida-a-produccion.md): migraciones, configuración, bucket de logos y prueba rápida para desplegar 1.3.0.
