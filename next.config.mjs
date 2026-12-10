@@ -1,5 +1,19 @@
+// Valen para todas las respuestas. La política solo fija lo que no rompe nada
+// hoy: nadie puede incrustar la app en un iframe (clickjacking sobre sellar,
+// borrar o cambiar el plan), ni inyectar <base>, <object> o un formulario que
+// envíe a otro dominio. La cámara queda solo para el escáner propio.
+const cabecerasDeSeguridad = [
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
+  { key: "Strict-Transport-Security", value: "max-age=63072000" },
+]
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
   images: {
     unoptimized: true,
   },
@@ -11,10 +25,13 @@ const nextConfig = {
       "customers", "dashboard", "join", "me", "my-cards", "onboarding", "passes",
       "stamps", "subscription", "subscription-requests", "users",
     ]
-    return privateEndpoints.map(endpoint => ({
-      source: `/api/${endpoint}/:path*`,
-      headers: [{ key: "Cache-Control", value: "private, no-store" }],
-    }))
+    return [
+      { source: "/:path*", headers: cabecerasDeSeguridad },
+      ...privateEndpoints.map(endpoint => ({
+        source: `/api/${endpoint}/:path*`,
+        headers: [{ key: "Cache-Control", value: "private, no-store" }],
+      })),
+    ]
   },
 }
 
