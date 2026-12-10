@@ -39,6 +39,7 @@ export const NOMBRES_DE_TEMA: Record<string, string> = {
   veterinaria: "Veterinaria",
   farmacia: "Farmacia",
   heladeria: "Heladería",
+  navidad: "Navidad",
   gradiente: "Gradiente vivo",
   foil: "Foil holográfico",
   cinetico: "Patrón cinético",
@@ -60,6 +61,8 @@ const ICONOS_POR_GIRO: Record<string, string[]> = {
   veterinaria: ["paw-print", "bone", "heart", "stethoscope"],
   farmacia: ["pill", "cross", "syringe", "thermometer"],
   heladeria: ["ice-cream-cone", "ice-cream-bowl", "cherry", "candy"],
+  // De temporada, no de giro: es Lite para que cualquier negocio la use en diciembre.
+  navidad: ["tree-pine", "snowflake", "gift", "candy-cane"],
 }
 
 export function esAcabadoPro(codigo: string | null | undefined): codigo is AcabadoPro {

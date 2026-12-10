@@ -14,6 +14,7 @@ const suggestedColors: Readonly<Partial<Record<string, string>>> = {
   gimnasio: "#4b3b74",
   hamburguesas: "#8a451b",
   heladeria: "#943d71",
+  navidad: "#14532d",
   panaderia: "#8b5519",
   pizzeria: "#8a3826",
   "salon-belleza": "#774382",

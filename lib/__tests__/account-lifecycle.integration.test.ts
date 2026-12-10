@@ -324,8 +324,8 @@ integration("account lifecycle PostgreSQL integration", () => {
     await expect(prisma.onboardingProgress.findFirstOrThrow({ where: { businessId } })).resolves.toMatchObject({ status: "ACTIVE", step: "PAYWALL" })
   })
 
-  it("offers the card icon pattern on Lite and reserves catalog patterns and finishes for Pro", async () => {
-    expect(await prisma.loyaltyTheme.findMany({ where: { plan: "LITE", isActive: true }, select: { code: true } })).toEqual([{ code: "icono-tarjeta" }])
+  it("offers the card icon and Christmas patterns on Lite and reserves catalog patterns and finishes for Pro", async () => {
+    expect(await prisma.loyaltyTheme.findMany({ where: { plan: "LITE", isActive: true }, select: { code: true }, orderBy: { code: "asc" } })).toEqual([{ code: "icono-tarjeta" }, { code: "navidad" }])
     expect(await prisma.loyaltyTheme.count({ where: { plan: "PRO", isActive: true } })).toBe(17)
   })
 

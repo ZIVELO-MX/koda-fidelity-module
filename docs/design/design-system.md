@@ -199,8 +199,9 @@ La forma es invariable. Lo que cambia es la piel.
 **Pro.** Cuatro acabados: gradiente vivo, foil holográfico, patrón cinético y vidrio premium. Los
 tres que se mueven se congelan bajo `prefers-reduced-motion`.
 
-**Trece categorías**, cada una con su acento, su ícono de cabecera y el juego de íconos con el que
-se genera su patrón. Los nombres son de Lucide.
+**Trece categorías y un patrón de temporada**, cada uno con su acento, su ícono de cabecera y el
+juego de íconos con el que se genera su patrón. Los nombres son de Lucide. Navidad es Lite, como
+«Ícono de la tarjeta»; los patrones por categoría son Pro.
 
 | Categoría | Acento | Ícono de cabecera | Juego de íconos del patrón |
 |---|---|---|---|
@@ -217,6 +218,7 @@ se genera su patrón. Los nombres son de Lucide.
 | Veterinaria | `#7c3aed` | `paw-print` | `paw-print, bone, heart, stethoscope` |
 | Farmacia | `#0369a1` | `cross` | `pill, cross, syringe, thermometer` |
 | Heladería | `#db2777` | `ice-cream-cone` | `ice-cream-cone, ice-cream-bowl, cherry, candy` |
+| Navidad (temporada) | `#14532d` | `tree-pine` | `tree-pine, snowflake, gift, candy-cane` |
 
 
 **El patrón se genera**, con un solo grosor, escala y densidad para todas las categorías, de modo
