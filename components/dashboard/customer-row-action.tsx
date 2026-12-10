@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useState } from "react"
+import { useCallback, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { ejecutarSellado } from "@/lib/sellado"
 import { Button } from "@/components/ui/button"
@@ -16,6 +16,13 @@ interface CustomerRowActionProps {
   customerId: string
   currentStamps: number
   maxStamps: number
+  renderControls?: (action: {
+    button: ReactNode
+    run: () => void
+    label: string
+    complete: boolean
+    busy: boolean
+  }) => ReactNode
 }
 
 type Estado = "idle" | "loading" | "hecho" | "error"
@@ -24,7 +31,7 @@ type Estado = "idle" | "loading" | "hecho" | "error"
  * Sellar o canjear desde la propia fila. Antes vivía detrás del menú de tres
  * puntos, que escondía la acción que más se usa detrás de dos toques.
  */
-export function CustomerRowAction({ customerId, currentStamps, maxStamps }: CustomerRowActionProps) {
+export function CustomerRowAction({ customerId, currentStamps, maxStamps, renderControls }: CustomerRowActionProps) {
   const router = useRouter()
   const [estado, setEstado] = useState<Estado>("idle")
   const [bono, setBono] = useState<MilestoneClaim | null>(null)
@@ -46,25 +53,30 @@ export function CustomerRowAction({ customerId, currentStamps, maxStamps }: Cust
     }
   }, [customerId, completa, router])
 
+  const label = completa ? "Canjear" : "Sellar"
+  const button = (
+    <Button
+      type="button"
+      onClick={ejecutar}
+      disabled={estado === "loading"}
+      size="sm"
+      variant={completa ? "default" : "outline"}
+      className={completa ? "min-h-10 bg-green-600 text-white hover:bg-green-700" : "min-h-10"}
+    >
+      {estado === "loading" ? (
+        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+      ) : completa ? (
+        <Gift className="h-4 w-4 mr-2" />
+      ) : (
+        <Stamp className="h-4 w-4 mr-2" />
+      )}
+      {label}
+    </Button>
+  )
+
   return (
-    <div className="flex flex-col items-end gap-1">
-      <Button
-        type="button"
-        onClick={ejecutar}
-        disabled={estado === "loading"}
-        size="sm"
-        variant={completa ? "default" : "outline"}
-        className={completa ? "min-h-10 bg-green-600 text-white hover:bg-green-700" : "min-h-10"}
-      >
-        {estado === "loading" ? (
-          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-        ) : completa ? (
-          <Gift className="h-4 w-4 mr-2" />
-        ) : (
-          <Stamp className="h-4 w-4 mr-2" />
-        )}
-        {completa ? "Canjear" : "Sellar"}
-      </Button>
+    <div className="flex min-w-0 flex-col items-end gap-1">
+      {renderControls ? renderControls({ button, run: ejecutar, label, complete: completa, busy: estado === "loading" }) : button}
 
       {estado === "error" && (
         <p role="alert" className="text-xs text-red-600">

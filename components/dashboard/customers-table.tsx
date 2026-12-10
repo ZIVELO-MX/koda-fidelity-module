@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { CustomerActionsMenu } from "@/components/dashboard/customer-actions-menu"
+import { CustomerCardListIcon } from "@/components/dashboard/customer-card-list-icon"
 import { CustomerRowAction } from "@/components/dashboard/customer-row-action"
 import { Gift, Calendar, Stamp, ChevronUp, ChevronDown, ChevronsUpDown } from "lucide-react"
 
@@ -20,6 +21,7 @@ export interface TableCustomer {
     stampsRequired: number
     reward: string
     brandColor: string
+    iconName?: string | null
   }
   _count: {
     stampsLog: number
@@ -34,6 +36,7 @@ export interface CustomersTableProps {
   basePath: string
   baseParams: URLSearchParams
   showCardColumn?: boolean
+  businessLogo?: string | null
   footerSuffix?: string
   /** Las acciones de membresía requieren un administrador. */
   puedeArchivar?: boolean
@@ -79,9 +82,10 @@ export function CustomersTable({
   showCardColumn = true,
   footerSuffix = "",
   puedeArchivar = false,
+  businessLogo = null,
 }: CustomersTableProps) {
   return (
-    <div className="bg-card rounded-2xl border border-border overflow-hidden">
+    <div className="@container bg-card rounded-2xl border border-border overflow-hidden">
       <div className="xl:overflow-x-auto">
         <nav aria-label="Ordenar clientes" className="border-b border-border px-3 py-2 xl:hidden">
           <p className="mb-1 text-xs font-medium text-muted-foreground">Ordenar por</p>
@@ -165,7 +169,11 @@ export function CustomersTable({
                 </td>
                 {showCardColumn && (
                   <td role="cell" className="min-w-0 xl:px-6 xl:py-4">
-                    <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary">
+                    <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-muted py-1 pl-1 pr-2.5 text-xs font-medium text-foreground">
+                      <span aria-hidden="true">
+                        <CustomerCardListIcon iconName={customer.card.iconName ?? null} businessLogo={businessLogo}
+                          businessName={customer.card.name} brandColor={customer.card.brandColor} className="size-6 rounded-full [&_svg]:size-3.5" />
+                      </span>
                       <span className="inline-block max-w-[10rem] truncate align-bottom">{customer.card.name}</span>
                     </span>
                   </td>
@@ -215,16 +223,19 @@ export function CustomersTable({
                 </td>
                 <td role="cell" className="min-w-0 xl:px-6 xl:py-4">
                   <div className="flex flex-wrap items-center justify-end gap-2">
-                    <CustomerRowAction
-                      customerId={customer.id}
-                      currentStamps={customer.stamps}
-                      maxStamps={customer.card.stampsRequired}
-                    />
-                    {puedeArchivar && (
+                    {puedeArchivar ? (
                       <CustomerActionsMenu
                         customerId={customer.id}
                         customerName={customer.name}
                         customerEmail={customer.email}
+                        currentStamps={customer.stamps}
+                        maxStamps={customer.card.stampsRequired}
+                      />
+                    ) : (
+                      <CustomerRowAction
+                        customerId={customer.id}
+                        currentStamps={customer.stamps}
+                        maxStamps={customer.card.stampsRequired}
                       />
                     )}
                   </div>
