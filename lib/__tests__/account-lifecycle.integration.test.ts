@@ -116,6 +116,12 @@ integration("account lifecycle PostgreSQL integration", () => {
     const otherClosure = await prisma.accountClosure.create({
       data: { businessId: observer.id, scheduledFor: due },
     })
+    // Con historial, el cierre anonimiza el ledger inmutable antes de borrar el negocio.
+    const observerCard = await prisma.loyaltyCard.create({ data: { businessId: observer.id, name: "Historial", reward: "Café" } })
+    const observerCustomer = await prisma.customer.create({ data: { cardId: observerCard.id, name: "Cliente" } })
+    const observerLog = await prisma.stampLog.create({
+      data: { businessId: observer.id, cardId: observerCard.id, customerId: observerCustomer.id, type: "stamp", balanceAfter: 1, stampsRequiredSnapshot: 10 },
+    })
 
     const pending = await scheduleClosure(prisma, businessId, start)
     const repeated = await scheduleClosure(prisma, businessId, due)
@@ -131,6 +137,9 @@ integration("account lifecycle PostgreSQL integration", () => {
       expect(await executeDueClosure(prisma, observer.id, due)).toBe(1)
       extraBusinessIds.splice(extraBusinessIds.indexOf(observer.id), 1)
       expect(await prisma.business.findUnique({ where: { id: observer.id } })).toBeNull()
+      await expect(prisma.stampLog.findUniqueOrThrow({ where: { id: observerLog.id } })).resolves.toMatchObject({
+        businessId: null, cardId: null, customerId: null, cycleId: null, type: "stamp", balanceAfter: 1,
+      })
       expect(await prisma.business.findUnique({ where: { id: businessId } })).not.toBeNull()
       expect(await executeDueClosure(prisma, observer.id, due)).toBe(0)
       expect(await prisma.accountClosureExecution.findUniqueOrThrow({ where: { closureId: otherClosure.id } })).toMatchObject({
@@ -140,6 +149,7 @@ integration("account lifecycle PostgreSQL integration", () => {
       })
     } finally {
       await prisma.accountClosureExecution.deleteMany({ where: { closureId: otherClosure.id } })
+      await prisma.stampLog.deleteMany({ where: { id: observerLog.id } })
     }
   })
 
