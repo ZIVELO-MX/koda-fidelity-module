@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createSupabaseReqResClient } from "@/lib/supabase-req-res"
-import { randomUUID } from "node:crypto"
+import { idDePeticion } from "@/lib/id-de-peticion"
 
 /**
  * Supabase devuelve el `code` del correo -- y los `error*` cuando algo falla --
@@ -32,6 +32,24 @@ function callbackDeAuth(request: NextRequest) {
   return null
 }
 
+/**
+ * SameSite=Lax no frena una petición desde un subdominio del mismo sitio: con
+ * un fallo en cualquiera de ellos se podía sellar o borrar con la sesión de
+ * otro. Una escritura a la API con un Origin distinto del propio se rechaza;
+ * el cron y los servicios internos no envían Origin.
+ */
+function escrituraDeOtroOrigen(request: NextRequest) {
+  if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return false
+  const origen = request.headers.get("origin")
+  if (!origen) return false
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? request.nextUrl.host
+  try {
+    return new URL(origen).host !== host.split(",")[0].trim()
+  } catch {
+    return true
+  }
+}
+
 export async function proxy(request: NextRequest) {
   // La raíz sale por aquí sin tocar Supabase: pedirle el usuario en cada visita
   // a la landing sería cambiar una página sin caché por una llamada de red.
@@ -39,7 +57,13 @@ export async function proxy(request: NextRequest) {
     return callbackDeAuth(request) ?? NextResponse.next()
   }
 
-  const requestId = request.headers.get("x-request-id") ?? randomUUID()
+  const requestId = idDePeticion(request.headers.get("x-request-id"))
+  if (request.nextUrl.pathname.startsWith("/api/") && escrituraDeOtroOrigen(request)) {
+    return NextResponse.json(
+      { error: "Forbidden", code: "KF-ACCESS-001", action: "Usa la aplicación desde su propio dominio.", requestId, retryable: false },
+      { status: 403, headers: { "x-request-id": requestId } },
+    )
+  }
   const requestHeaders = new Headers(request.headers)
   requestHeaders.set("x-request-id", requestId)
   const requestWithId = new NextRequest(request, { headers: requestHeaders })

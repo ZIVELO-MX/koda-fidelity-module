@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { syncExpiredEntitlementsBatch } from "@/lib/account-lifecycle"
 import { handleApiError, requestIdFrom, withRequestId } from "@/lib/api-utils"
+import { secretoValido } from "@/lib/auth-security"
 
 /**
  * @openapi
@@ -16,9 +17,8 @@ import { handleApiError, requestIdFrom, withRequestId } from "@/lib/api-utils"
 export async function POST(request: NextRequest) {
   const requestId = requestIdFrom(request)
   try {
-    const expected = process.env.CRON_SECRET
     const supplied = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "")
-    if (!expected || supplied !== expected) {
+    if (!secretoValido(supplied, process.env.CRON_SECRET)) {
       return withRequestId(NextResponse.json({ error: "Unauthorized", code: "KF-AUTH-001", action: "Proporciona la credencial del scheduler.", requestId, retryable: false }, { status: 401 }), requestId)
     }
     const processed = await syncExpiredEntitlementsBatch(prisma)

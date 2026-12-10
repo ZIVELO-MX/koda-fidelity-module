@@ -13,11 +13,15 @@ overrides:
   joi@17: '17.13.9'
   js-yaml@4: '4.3.2'
   nanoid@3: '3.3.18'
-  node-forge@1: '1.4.3'
+  node-forge@1: '1.4.4'
   postcss@8: '8.5.23'
   source-map-js@1: '1.2.2'
   baseline-browser-mapping@2: '2.11.0'
   qs@6: '6.16.1'
   # Swagger consumes only glob.sync. Validate its generated contract after this major upgrade.
-  swagger-jsdoc>glob: '14.0.2'
-  glob@14>minimatch: '11.0.9'
+  swagger-jsdoc>glob: '14.0.6'
+  minimatch@11: '11.0.10'
+  effect@3: '3.22.1'
+  # Fuera de la línea mayor: el parche solo existe en la 8. @prisma/config solo
+  # fusiona su propia configuración, y Prisma 7 ya depende de la 8.
+  '@prisma/config>deepmerge-ts': '8.0.2'

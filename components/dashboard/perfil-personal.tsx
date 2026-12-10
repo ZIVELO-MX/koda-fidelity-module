@@ -54,7 +54,6 @@ function Avatar({
         boxShadow: `0 0 0 2px ${color}`,
       }}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       {foto ? <img src={foto} alt="" className="h-full w-full object-cover" /> : inicial}
     </span>
   )
