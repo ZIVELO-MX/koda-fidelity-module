@@ -34,8 +34,10 @@ async function getSigningKey(): Promise<string> {
       "Set GOOGLE_WALLET_SERVICE_ACCOUNT_KEY_JSON (preferred) or GOOGLE_WALLET_SERVICE_ACCOUNT_KEY_FILE.",
     )
   }
-  const keyPath = path.resolve(process.cwd(), SERVICE_ACCOUNT_KEY_FILE)
-  const certsDir = path.resolve(process.cwd(), "certificates")
+  const certsDir = path.join(process.cwd(), "certificates")
+  // La ruta se arma desde certificates/: con `path.resolve(process.cwd(), variable)`
+  // el build no sabe qué archivo es y mete todo el proyecto en la función.
+  const keyPath = path.join(process.cwd(), "certificates", path.relative("certificates", SERVICE_ACCOUNT_KEY_FILE))
   if (!keyPath.startsWith(certsDir + path.sep)) {
     throw new Error("GOOGLE_WALLET_SERVICE_ACCOUNT_KEY_FILE must be inside the certificates/ directory.")
   }
