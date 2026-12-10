@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { Bell } from "lucide-react"
 import { acknowledgePlanChangeNotice } from "@/lib/actions/plan-change-notice"
 import type { AccountPlan } from "@/lib/plan-change-notice"
@@ -19,12 +19,9 @@ export function AccountPlanChangeNotice({
   const [acknowledgedEventId, setAcknowledgedEventId] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState(false)
-
-  useEffect(() => {
-    setError(false)
-    setAcknowledgedEventId(null)
-  }, [notice?.eventId])
+  // El fallo se recuerda por aviso: uno nuevo llega sin el error del anterior.
+  const [failedEventId, setFailedEventId] = useState<string | null>(null)
+  const error = Boolean(notice && failedEventId === notice.eventId)
 
   async function dismiss() {
     setSaving(true)
@@ -33,9 +30,9 @@ export function AccountPlanChangeNotice({
         setAcknowledgedEventId(notice.eventId)
         setOpen(false)
       }
-      else setError(true)
+      else setFailedEventId(notice?.eventId ?? null)
     } catch {
-      setError(true)
+      setFailedEventId(notice?.eventId ?? null)
     } finally {
       setSaving(false)
     }
