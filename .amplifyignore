@@ -1,0 +1,15 @@
+.git/
+.agents/
+.claude/
+.codex/
+.next/
+.amplify/
+.secrets/
+amplify.local.json
+.env*
+!.env.example
+certificates/
+node_modules/
+playwright-report/
+output/
+test-results/

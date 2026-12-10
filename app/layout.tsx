@@ -5,6 +5,7 @@ import { ServiceWorkerRegister } from '@/components/service-worker-register'
 import { ThemeProvider } from '@/components/theme-provider'
 import { Toaster } from '@/components/ui/sonner'
 import { siteConfig } from '@/lib/site-config'
+import { isAmplifyDeployment } from '@/lib/config'
 import './globals.css'
 
 // Switzer es la tipografía del ADN de KODA. Vive en Fontshare, no en Google
@@ -124,7 +125,7 @@ export default function RootLayout({
           <Toaster richColors closeButton position="bottom-right" />
         </ThemeProvider>
         <ServiceWorkerRegister />
-        {process.env.NODE_ENV === 'production' && process.env.KODA_LOCAL_ENVIRONMENT !== 'true' && <Analytics />}
+        {process.env.NODE_ENV === 'production' && !isAmplifyDeployment && process.env.KODA_LOCAL_ENVIRONMENT !== 'true' && <Analytics />}
       </body>
     </html>
   )
