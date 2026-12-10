@@ -12,7 +12,8 @@ import { isAutomaticProExpiryEnabled } from "@/lib/config"
 import { createClient } from "@/lib/supabase-server"
 import { getCardIcon } from "@/lib/card-icons"
 import { daysUntilExpiry } from "@/lib/card-utils"
-import { fechaLocal, inicioDelDia, inicioDelDiaAnterior } from "@/lib/dia-local"
+import { inicioDelDia, inicioDelDiaAnterior } from "@/lib/dia-local"
+import { getProMonthNotice } from "@/lib/pro-month-notice"
 import { findNearRewardPreview, summarizeActiveCardCustomers } from "@/lib/dashboard-card-metrics"
 import { Users, Stamp, Gift, Plus, ArrowRight, AlertCircle, Eye, AlertTriangle } from "lucide-react"
 
@@ -166,12 +167,7 @@ export default async function DashboardPage() {
     timeZone: business.timezone, day: "numeric", month: "short",
   })
 
-  const proTrialEndLabel = proTrialEndsAt && proTrialEndsAt.getTime() - ahora.getTime() <= 7 * 24 * 60 * 60 * 1000
-    ? new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeZone: business.timezone }).format(proTrialEndsAt)
-    : null
-
-  const proTrialDatePassed = proTrialEndsAt !== null
-    && fechaLocal(ahora, business.timezone) > fechaLocal(proTrialEndsAt, business.timezone)
+  const proMonthNotice = getProMonthNotice(proTrialEndsAt, business.timezone, ahora)
 
   const hayAtencion = aUnSello.length > 0 || soonExpiring.length > 0
 
@@ -192,15 +188,15 @@ export default async function DashboardPage() {
           </Button>}
       </DashboardPageHeader>
 
-      {proTrialEndLabel && (
+      {proMonthNotice && (
         <aside aria-labelledby="pro-trial-notice-title" className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-800 dark:bg-amber-950/20">
           <AlertTriangle aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
           <div>
             <h2 id="pro-trial-notice-title" className="text-sm font-semibold text-foreground">
-              {proTrialDatePassed ? "Tu mes Pro terminó" : "Tu mes Pro está por terminar"}
+              {proMonthNotice.title}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Tu mes Pro {proTrialDatePassed ? "terminó" : "termina"} el {proTrialEndLabel}. Seguirás teniendo acceso a Pro hasta que el equipo de Koda aplique un cambio de plan.
+              {proMonthNotice.description}
             </p>
           </div>
         </aside>

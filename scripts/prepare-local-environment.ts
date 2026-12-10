@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client"
 import { createAdminClient } from "../lib/supabase-admin"
-import { isLoopbackUrl, localDemoAccounts, localDemoPassword } from "../lib/local-demo-accounts"
+import { isLoopbackUrl, localDemoAccounts, localDemoBusinessId, localDemoPassword } from "../lib/local-demo-accounts"
 import { ensureSeedAuthUser } from "../prisma/seed-auth"
 import { cuentasDeEstadisticas, prepararEstadisticasLocales } from "./estadisticas-local"
 
@@ -18,7 +18,7 @@ async function main() {
   const operatorAuthId = await ensureSeedAuthUser(supabase.auth.admin, operator, localDemoPassword)
   const sellerAuthId = await ensureSeedAuthUser(supabase.auth.admin, seller, localDemoPassword)
   const customerAuthId = await ensureSeedAuthUser(supabase.auth.admin, customer, localDemoPassword)
-  const businessId = "business-local-fidelity"
+  const businessId = localDemoBusinessId
   const cardId = "card-local-fidelity"
 
   await prisma.$transaction(async tx => {

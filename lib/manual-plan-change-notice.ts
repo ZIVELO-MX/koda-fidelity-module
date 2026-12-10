@@ -77,14 +77,14 @@ export async function previewManualPlanChangeNotice(db: ReadDb, businessId: stri
   return { businessId, sourceEventId: source.id, previousPlan, effectivePlan }
 }
 
-export async function issueManualPlanChangeNotice(db: PrismaClient, input: ManualPlanChangeNoticeCandidate & { summary: string; operator: string }) {
+export async function issueManualPlanChangeNotice(db: ReadDb, input: ManualPlanChangeNoticeCandidate & { summary: string; operator: string }) {
   const summary = input.summary.trim()
   const operator = input.operator.trim()
   if (!summary) throw new ValidationError("Escribe el resumen del aviso")
   if (!operator) throw new ValidationError("Identifica a quien emite el aviso")
 
   try {
-    return await db.$transaction(async (tx) => {
+    const issue = async (tx: Prisma.TransactionClient) => {
       const current = await previewManualPlanChangeNotice(tx, input.businessId)
       if (current.sourceEventId !== input.sourceEventId || current.previousPlan !== input.previousPlan || current.effectivePlan !== input.effectivePlan) {
         throw new ConflictError("La suscripción o su auditoría cambió; vuelve a consultar la cuenta")
@@ -103,7 +103,8 @@ export async function issueManualPlanChangeNotice(db: PrismaClient, input: Manua
           },
         },
       })
-    })
+    }
+    return await ("$transaction" in db ? db.$transaction(issue) : issue(db))
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       throw new ConflictError("Este cambio ya tiene un aviso manual")

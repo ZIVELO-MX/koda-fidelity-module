@@ -1,10 +1,14 @@
 import { DashboardLayoutClient } from "@/components/dashboard/dashboard-layout-client"
+import { LocalDemoEventsMenu } from "@/components/dashboard/local-demo-events-menu"
 import { derivarMarca } from "@/lib/color-marca"
 import { prisma } from "@/lib/prisma"
 import { createClient } from "@/lib/supabase-server"
 import { resolveEffectiveEntitlements, syncExpiredEntitlements } from "@/lib/account-lifecycle"
 import { latestPlanChangeNotice } from "@/lib/plan-change-notice"
 import { avisoDelResumen } from "@/lib/resumen-mensual-servidor"
+import { isLocalDemoAdmin, localDemoEnabled } from "@/lib/local-demo-accounts"
+import { isAutomaticProExpiryEnabled } from "@/lib/config"
+import { getProMonthNotice } from "@/lib/pro-month-notice"
 import { redirect } from "next/navigation"
 
 export default async function DashboardLayout({
@@ -59,6 +63,10 @@ export default async function DashboardLayout({
   })
   const monthlySummaryNotice = userRecord.role === "admin" ? avisoMensual : null
   const { business, role } = { business: userRecord.business, role: userRecord.role }
+  const proMonthNotice = role === "admin" && !isAutomaticProExpiryEnabled()
+    && activeSubscription?.plan === "LITE" && activeSubscription.proAccessGranted
+    ? getProMonthNotice(activeSubscription.proTrialEndsAt, business.timezone)
+    : null
 
   // El color del negocio no se inyecta crudo: de él se derivan los estados y el
   // color de texto que sí se lee encima.
@@ -84,10 +92,12 @@ export default async function DashboardLayout({
         accountPlan={accountPlan}
         planChangeNotice={planChangeNotice}
         monthlySummaryNotice={monthlySummaryNotice}
+        proMonthNotice={proMonthNotice}
         closureScheduledFor={closure?.scheduledFor.toISOString()}
       >
         {children}
       </DashboardLayoutClient>
+      {localDemoEnabled() && isLocalDemoAdmin(userRecord) && <LocalDemoEventsMenu />}
     </div>
   )
 }

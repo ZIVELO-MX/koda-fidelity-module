@@ -40,7 +40,7 @@ export function addGraceDays(date: Date, days = 30) {
 
 export function periodForInterval(start: Date, interval: "MONTHLY" | "ANNUAL") { return addCalendarMonths(start, interval === "ANNUAL" ? 12 : 1) }
 
-export async function activateManualSubscription(db: PrismaClient, input: ManualSubscriptionInput) {
+export async function activateManualSubscription(db: QueryDb, input: ManualSubscriptionInput) {
   // Sin `plan`, renovar caía en LITE mensual y bajaba a un negocio Pro anual.
   const vigente = input.action === "renew" && (!input.plan || !input.billingInterval)
     ? await db.subscription.findFirst({ where: { businessId: input.businessId, status: "ACTIVE" }, orderBy: { createdAt: "desc" } })
@@ -63,7 +63,7 @@ export async function activateManualSubscription(db: PrismaClient, input: Manual
     if (previous.businessId !== input.businessId) throw new ConflictError("La clave de operación ya pertenece a otro negocio")
     return db.subscription.findFirstOrThrow({ where: { businessId: input.businessId, status: "ACTIVE" }, orderBy: { createdAt: "desc" } })
   }
-  return withSerializableRetry(() => db.$transaction(async (tx) => {
+  const activate = async (tx: Prisma.TransactionClient) => {
     const previousSubscription = await tx.subscription.findFirst({
       where: { businessId: input.businessId, status: "ACTIVE" },
       orderBy: { createdAt: "desc" },
@@ -107,7 +107,10 @@ export async function activateManualSubscription(db: PrismaClient, input: Manual
     await tx.onboardingProgress.updateMany({ where: { businessId: input.businessId }, data: { status: "ACTIVE", step: "PAYWALL" } })
     await tx.billingAuditEvent.create({ data: { businessId: input.businessId, action, operator: input.operator ?? "internal", idempotencyKey, externalReference: input.externalReference, metadata: { plan, previousPlan, effectivePlan: effective.plan, billingInterval, amountMinor: input.amountMinor ?? 0, proTrialEndsAt: proTrialEndsAt?.toISOString() ?? null, summary: input.summary?.trim() || null } } })
     return updatedSubscription
-  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 30_000 }))
+  }
+  return "$transaction" in db
+    ? withSerializableRetry(() => db.$transaction(activate, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 30_000 }))
+    : activate(db)
 }
 
 export async function deactivateManualSubscription(db: PrismaClient, input: {
@@ -410,7 +413,7 @@ export async function cancelClosure(db: PrismaClient, businessId: string, now = 
   return canceled
 }
 
-export async function assertBusinessWritable(db: PrismaClient, businessId: string) {
+export async function assertBusinessWritable(db: QueryDb, businessId: string) {
   const closure = await db.accountClosure.findFirst({
     where: { businessId, status: { in: ["SCHEDULED", "PROCESSING", "FAILED"] } },
     orderBy: { scheduledFor: "asc" },
