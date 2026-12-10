@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { cuerpoJson, getBusinessFromSession, handleApiError, requestIdFrom, requireRole, UnauthorizedError, ValidationError, withApiContext, withRequestId } from "@/lib/api-utils"
+import { secretoValido } from "@/lib/auth-security"
 import { activateManualSubscription, assertBusinessWritable, getEntitlements, syncExpiredEntitlements } from "@/lib/account-lifecycle"
 import { manualSubscriptionSchema } from "@/lib/onboarding-contracts"
 
@@ -30,8 +31,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const requestId = requestIdFrom(request)
   try {
-    const expected = process.env.BILLING_INTERNAL_SECRET
-    if (!expected || request.headers.get("x-billing-internal-secret") !== expected) throw new UnauthorizedError()
+    if (!secretoValido(request.headers.get("x-billing-internal-secret"), process.env.BILLING_INTERNAL_SECRET)) throw new UnauthorizedError()
     const body = await cuerpoJson(request)
     const parsed = manualSubscriptionSchema.safeParse(body)
     if (!parsed.success) throw new ValidationError("Suscripción manual inválida")
