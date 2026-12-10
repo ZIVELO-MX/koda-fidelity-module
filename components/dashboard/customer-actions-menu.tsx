@@ -21,48 +21,54 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { MoreHorizontal, Archive, Loader2, Mail } from "lucide-react"
+import { MoreHorizontal, Archive, Loader2, Pencil, Stamp, Gift } from "lucide-react"
+import { CustomerRowAction } from "./customer-row-action"
 import { toast } from "sonner"
 
 interface CustomerActionsMenuProps {
   customerId: string
   customerName: string
   customerEmail?: string | null
+  currentStamps: number
+  maxStamps: number
 }
 
-/**
- * Acciones secundarias del cliente. Sellar y canjear salieron de aquí a la
- * propia fila: son la acción de todos los días y no deben costar dos toques.
- */
-export function CustomerActionsMenu({ customerId, customerName, customerEmail }: CustomerActionsMenuProps) {
+export function CustomerActionsMenu({ customerId, customerName, customerEmail, currentStamps, maxStamps }: CustomerActionsMenuProps) {
   const router = useRouter()
   const [archiveOpen, setArchiveOpen] = useState(false)
   const [archiving, setArchiving] = useState(false)
-  const [emailOpen, setEmailOpen] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
+  const [name, setName] = useState("")
   const [email, setEmail] = useState("")
-  const [savingEmail, setSavingEmail] = useState(false)
+  const [saving, setSaving] = useState(false)
 
-  async function saveEmail(event: React.FormEvent<HTMLFormElement>) {
+  function openEdit() {
+    setName(customerName)
+    setEmail(customerEmail ?? "")
+    setEditOpen(true)
+  }
+
+  async function saveData(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setSavingEmail(true)
+    setSaving(true)
     try {
       const response = await fetch(`/api/customers/${customerId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ name, ...(email.trim() && { email }) }),
       })
       if (!response.ok) {
         const error = await response.json().catch(() => null)
-        toast.error(error?.error ?? "No fue posible corregir el correo")
+        toast.error(error?.error ?? "No fue posible actualizar los datos")
         return
       }
-      setEmailOpen(false)
+      setEditOpen(false)
       router.refresh()
-      toast.success("Correo corregido")
+      toast.success("Datos actualizados")
     } catch {
-      toast.error("Error de red. El correo no se actualizó.")
+      toast.error("Error de red. Los datos no se actualizaron.")
     } finally {
-      setSavingEmail(false)
+      setSaving(false)
     }
   }
 
@@ -89,47 +95,61 @@ export function CustomerActionsMenu({ customerId, customerName, customerEmail }:
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            aria-label={`Más acciones para ${customerName}`}
-            className="size-11 text-muted-foreground data-[state=open]:bg-muted xl:size-10"
-          >
-            <MoreHorizontal className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
+      <CustomerRowAction customerId={customerId} currentStamps={currentStamps} maxStamps={maxStamps}
+        renderControls={({ button, run, label, complete, busy }) => (
+          <>
+            <div className="hidden items-center gap-2 @min-[76rem]:flex">
+              {button}
+              <Button type="button" variant="outline" size="sm" className="min-h-10" onClick={openEdit}>
+                <Pencil aria-hidden="true" /> Editar datos
+              </Button>
+              <Button type="button" variant="outline" size="sm" className="min-h-10" onClick={() => setArchiveOpen(true)}>
+                <Archive aria-hidden="true" /> Archivar
+              </Button>
+            </div>
+            <div className="@min-[76rem]:hidden">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon-lg" aria-label={`Más acciones para ${customerName}`}
+                    className="size-11 text-muted-foreground data-[state=open]:bg-muted">
+                    <MoreHorizontal aria-hidden="true" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" sideOffset={6} collisionPadding={12} className="w-48 max-w-[calc(100vw-1.5rem)] rounded-xl p-1.5">
+                  <DropdownMenuItem className="min-h-11" disabled={busy} onSelect={run}>
+                    {complete ? <Gift aria-hidden="true" /> : <Stamp aria-hidden="true" />}
+                    {label}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem className="min-h-11" onSelect={openEdit}>
+                    <Pencil aria-hidden="true" /> Editar datos
+                  </DropdownMenuItem>
+                  <DropdownMenuItem className="min-h-11" onSelect={() => setArchiveOpen(true)}>
+                    <Archive aria-hidden="true" /> Archivar
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </>
+        )}
+      />
 
-        <DropdownMenuContent align="end" sideOffset={6} collisionPadding={12}
-          className="w-48 max-w-[calc(100vw-1.5rem)] rounded-xl p-1.5">
-          <DropdownMenuItem className="min-h-11 xl:min-h-0" onSelect={() => { setEmail(customerEmail ?? ""); setEmailOpen(true) }}>
-            <Mail className="h-4 w-4" />
-            Corregir correo
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={() => setArchiveOpen(true)}
-            className="min-h-11 cursor-pointer text-muted-foreground focus:text-foreground xl:min-h-0"
-          >
-            <Archive className="h-4 w-4" />
-            Archivar
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <Dialog open={emailOpen} onOpenChange={open => { if (!savingEmail) setEmailOpen(open) }}>
+      <Dialog open={editOpen} onOpenChange={open => { if (!saving) setEditOpen(open) }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Corregir correo</DialogTitle>
-            <DialogDescription>Actualiza el correo de {customerName}. Su progreso y su historial se conservan.</DialogDescription>
+            <DialogTitle>Editar datos</DialogTitle>
+            <DialogDescription>Actualiza el nombre y el correo de esta membresía. Su progreso y su historial se conservan.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={saveEmail} className="space-y-4">
+          <form onSubmit={saveData} className="space-y-4">
+            <label className="block space-y-2">
+              <span>Nombre</span>
+              <Input value={name} onChange={event => setName(event.target.value)} maxLength={120} required disabled={saving} />
+            </label>
             <label className="block space-y-2">
               <span>Correo electrónico</span>
-              <Input type="email" placeholder="Escribe el correo del cliente" value={email} onChange={event => setEmail(event.target.value)} maxLength={254} required disabled={savingEmail} />
+              <Input type="email" placeholder="Escribe el correo del cliente" value={email} onChange={event => setEmail(event.target.value)} maxLength={254} required={Boolean(customerEmail)} disabled={saving} />
             </label>
             <DialogFooter>
-              <Button type="submit" disabled={savingEmail}>Guardar correo</Button>
+              <Button type="submit" disabled={saving}>Guardar datos</Button>
             </DialogFooter>
           </form>
         </DialogContent>
