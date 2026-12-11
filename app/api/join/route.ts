@@ -3,12 +3,13 @@ import { motivoOperacion } from "@/lib/operacion-de-tarjeta"
 import { mensajeDeAlta, motivoNoDisponible } from "@/lib/alta-estados"
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { ConflictError, cuerpoJson, ForbiddenError, getBusinessFromSession, handleApiError, NotFoundError, requestIdFrom, UnauthorizedError, ValidationError, withRequestId } from "@/lib/api-utils"
 import { isExpired } from "@/lib/card-utils"
 import { assertBusinessWritable, syncExpiredEntitlements } from "@/lib/account-lifecycle"
 import { normalizeEmail } from "@/lib/auth-security"
 import { hasUsableCustomerEmail } from "@/lib/customer-session"
+import { isAmplifyDemo } from "@/lib/config"
 
 /**
  * @openapi
@@ -224,7 +225,7 @@ export async function POST(request: NextRequest) {
       throw new ValidationError("Identificador de tarjeta inválido")
     }
 
-    const { data: { user }, error: authError } = await (await createClient()).auth.getUser()
+    const { data: { user }, error: authError } = await getCurrentAuthUser()
     if (authError || !hasUsableCustomerEmail(user)) throw new UnauthorizedError()
 
     const correo = normalizeEmail(email)
@@ -250,8 +251,14 @@ export async function POST(request: NextRequest) {
       // el efecto de la página que corre dos veces) veían las dos que no había
       // nadie y creaban dos clientes, con los sellos repartidos entre ambos.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`join:${cardId}:${correo}`}))`
+      const profile = isAmplifyDemo() ? await tx.customerProfile.upsert({
+        where: { authUserId: user.id },
+        create: { authUserId: user.id, emailNormalized: correo, name: name.trim() },
+        update: {},
+        select: { id: true },
+      }) : null
       const candidatos = await tx.customer.findMany({
-        where: { email: mismoCorreo(correo), cardId },
+        where: profile ? { profileId: profile.id, cardId } : { email: mismoCorreo(correo), cardId },
         select: { id: true, email: true, isActive: true },
       })
       const previo = candidatos.find(delCorreo(correo))
@@ -261,7 +268,7 @@ export async function POST(request: NextRequest) {
       }
       if (previo) return { existing: true }
 
-      const created = await tx.customer.create({ data: { name: name.trim(), email: correo, cardId } })
+      const created = await tx.customer.create({ data: { name: name.trim(), email: correo, cardId, ...(profile && { profileId: profile.id }) } })
       await tx.stampLog.create({ data: { businessId: card.businessId, cardId: card.id, customerId: created.id, type: "customer_joined" } })
       return { customerId: created.id, existing: false }
     })
@@ -306,14 +313,13 @@ export async function GET(request: NextRequest) {
     }
 
     if (email) {
-      const supabase = await createClient()
-      const { data: { user }, error: authError } = await supabase.auth.getUser()
+      const { data: { user }, error: authError } = await getCurrentAuthUser()
       if (authError || !hasUsableCustomerEmail(user) || normalizeEmail(user.email) !== normalizeEmail(email)) {
         throw new UnauthorizedError()
       }
 
       const correo = normalizeEmail(email)
-      const where: Record<string, unknown> = { email: mismoCorreo(correo) }
+      const where: Record<string, unknown> = isAmplifyDemo() ? { profile: { authUserId: user.id } } : { email: mismoCorreo(correo) }
       // En /join una baja no es un registro listo: su QR ya no se sella. Sin
       // `cardId` (my-cards) se omiten las vencidas que el titular ocultó.
       if (cardId) Object.assign(where, { cardId, isActive: true })

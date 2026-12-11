@@ -49,8 +49,9 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import { MobileSettingsPanel } from "./mobile-settings-panel"
 import { useRef, useState, useSyncExternalStore } from "react"
 import type { Role } from "@prisma/client"
-import type { AccountPlan } from "@/lib/plan-change-notice"
+import type { AccountPlan, PlanChangeNotice } from "@/lib/plan-change-notice"
 import { AccountPlanChangeNotice } from "./account-plan-change-notice"
+import type { ProMonthNotice } from "@/lib/pro-month-notice"
 
 interface DashboardSidebarProps {
   userEmail: string
@@ -59,7 +60,8 @@ interface DashboardSidebarProps {
   nickname?: string
   role: Role
   accountPlan: AccountPlan | null
-  planChangeNotice: { eventId: string; from: AccountPlan; to: AccountPlan } | null
+  planChangeNotice: PlanChangeNotice | null
+  proMonthNotice?: ProMonthNotice | null
   monthlySummaryNotice?: { month: string; label: string } | null
   collapsed: boolean
   onToggleCollapse: () => void
@@ -232,6 +234,7 @@ export function DashboardSidebar({
   role,
   accountPlan,
   planChangeNotice,
+  proMonthNotice,
   monthlySummaryNotice = null,
   collapsed,
   onToggleCollapse,
@@ -380,7 +383,7 @@ export function DashboardSidebar({
             )}
 
           <div className={cn("mt-auto shrink-0 pb-2", collapsed ? "flex justify-center px-2" : "px-2")}>
-            <AccountPlanChangeNotice notice={planChangeNotice} monthlySummary={monthlySummaryNotice} collapsed={collapsed} />
+            <AccountPlanChangeNotice notice={planChangeNotice} monthlySummary={monthlySummaryNotice} proMonthNotice={proMonthNotice} collapsed={collapsed} />
           </div>
         </nav>
 

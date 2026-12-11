@@ -1,14 +1,13 @@
 "use server"
 
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/supabase-server"
-import { planChangeForEvent, planChangeFromMetadata } from "@/lib/plan-change-notice"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
+import { planNoticeForEvent } from "@/lib/plan-change-notice"
 
 export async function acknowledgePlanChangeNotice(eventId: string): Promise<boolean> {
   if (!eventId || eventId.length > 64) return false
 
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getCurrentAuthUser()
   if (!user) return false
 
   const member = await prisma.user.findUnique({
@@ -26,7 +25,8 @@ export async function acknowledgePlanChangeNotice(eventId: string): Promise<bool
     select: { createdAt: true, metadata: true },
   })
   if (!event) return false
-  let isTransition = Boolean(planChangeFromMetadata(event.metadata))
+  const noticeEvent = { id: eventId, ...event }
+  let isTransition = Boolean(planNoticeForEvent([noticeEvent], noticeEvent))
   if (!isTransition) {
     const events = await prisma.billingAuditEvent.findMany({
       where: { businessId: member.businessId, createdAt: { lte: event.createdAt } },
@@ -34,7 +34,7 @@ export async function acknowledgePlanChangeNotice(eventId: string): Promise<bool
       take: 50,
       select: { id: true, metadata: true, createdAt: true },
     })
-    isTransition = Boolean(planChangeForEvent(events, eventId))
+    isTransition = Boolean(planNoticeForEvent(events, noticeEvent))
   }
   if (!isTransition) return false
 

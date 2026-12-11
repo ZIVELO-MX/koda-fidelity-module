@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation"
 import { DashboardSidebar } from "./sidebar"
 import { DashboardHeader } from "./header"
 import { DashboardShell } from "./dashboard-shell"
+import { AccountPlanChangeNotice } from "./account-plan-change-notice"
 import type { Role } from "@prisma/client"
-import type { AccountPlan } from "@/lib/plan-change-notice"
+import type { AccountPlan, PlanChangeNotice } from "@/lib/plan-change-notice"
+import type { ProMonthNotice } from "@/lib/pro-month-notice"
 
 const SIDEBAR_STATE_KEY = "dashboard-sidebar-state"
 
@@ -30,7 +32,8 @@ interface DashboardLayoutClientProps {
   nickname?: string
   role: Role
   accountPlan: AccountPlan | null
-  planChangeNotice: { eventId: string; from: AccountPlan; to: AccountPlan } | null
+  planChangeNotice: PlanChangeNotice | null
+  proMonthNotice?: ProMonthNotice | null
   monthlySummaryNotice?: { month: string; label: string } | null
   closureScheduledFor?: string
 }
@@ -44,6 +47,7 @@ export function DashboardLayoutClient({
   role,
   accountPlan,
   planChangeNotice,
+  proMonthNotice,
   monthlySummaryNotice = null,
   closureScheduledFor,
 }: DashboardLayoutClientProps) {
@@ -82,12 +86,17 @@ export function DashboardLayoutClient({
           role={role}
           accountPlan={accountPlan}
           planChangeNotice={planChangeNotice}
+          proMonthNotice={proMonthNotice}
           monthlySummaryNotice={monthlySummaryNotice}
           collapsed={sidebarCollapsed}
           onToggleCollapse={toggleCollapse}
         />
       }
-      header={<DashboardHeader businessName={businessName} />}
+      header={
+        <DashboardHeader businessName={businessName} mobileActions={
+          <AccountPlanChangeNotice notice={planChangeNotice} monthlySummary={monthlySummaryNotice} proMonthNotice={proMonthNotice} collapsed side="bottom" />
+        } />
+      }
     >
       {closureScheduledFor ? (
         <div role="status" className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-foreground">

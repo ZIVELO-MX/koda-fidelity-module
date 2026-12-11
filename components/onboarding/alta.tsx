@@ -88,7 +88,7 @@ function enfocarCampo(elemento: HTMLElement | null) {
   })
 }
 
-export function Alta({ allowPlanSelectionWhileAwaitingActivation = false }: { allowPlanSelectionWhileAwaitingActivation?: boolean } = {}) {
+export function Alta({ allowPlanSelectionWhileAwaitingActivation = false, demo = false }: { allowPlanSelectionWhileAwaitingActivation?: boolean; demo?: boolean } = {}) {
   const router = useRouter()
   const [estado, setEstado] = useState<EstadoDelAlta | null>(null)
   const [cargando, setCargando] = useState(true)
@@ -511,6 +511,7 @@ export function Alta({ allowPlanSelectionWhileAwaitingActivation = false }: { al
               allowPlanSelectionWhileAwaitingActivation={allowPlanSelectionWhileAwaitingActivation}
               onIntervalo={(intervalo) => void pedirAvance("select_billing_interval", intervalo)}
               onSaltar={() => void pedirAvance("open_paywall")}
+              onProbarPro={demo ? () => void pedirAvance("activate_demo_pro") : undefined}
             />
           )}
         </main>
@@ -1147,12 +1148,13 @@ export function TarjetaGuardada({ estado }: { estado: EstadoDelAlta }) {
 }
 
 function Paywall({
-  estado, ocupado, allowPlanSelectionWhileAwaitingActivation, onIntervalo, onSaltar,
+  estado, ocupado, allowPlanSelectionWhileAwaitingActivation, onIntervalo, onSaltar, onProbarPro,
 }: {
   estado: EstadoDelAlta
   ocupado: boolean
   allowPlanSelectionWhileAwaitingActivation: boolean
   onIntervalo: (intervalo: BillingInterval) => void
+  onProbarPro?: () => void
   onSaltar: () => void
 }) {
   const router = useRouter()
@@ -1221,6 +1223,16 @@ function Paywall({
   const precio = (plan: typeof lite) => (anual ? plan.anual : plan.mensual)
   const periodo = anual ? "MXN al año" : "MXN al mes"
 
+  if (estado.status === "AWAITING_PAYMENT" && onProbarPro) {
+    return (
+      <section className="mx-auto w-full max-w-xl space-y-6 rounded-2xl border border-border bg-card p-6 text-center shadow-sm sm:p-8">
+        <h1 className="text-2xl font-bold tracking-tight">Activa tu mes de Pro</h1>
+        <p className="text-muted-foreground">Publica tu tarjeta con su diseño Pro y entra al panel. Al terminar el mes, tu cuenta pasará a Lite sin ningún cobro.</p>
+        <Button disabled={ocupado} onClick={onProbarPro}>Activar Pro sin cobro</Button>
+      </section>
+    )
+  }
+
   if (estado.status === "AWAITING_PAYMENT" && !allowPlanSelectionWhileAwaitingActivation) {
     return (
       <section className="mx-auto w-full max-w-xl space-y-6 rounded-2xl border border-border bg-card p-6 text-center shadow-sm sm:p-8" aria-labelledby="espera-activacion-titulo">
@@ -1264,7 +1276,7 @@ function Paywall({
         <>
       <div className="space-y-2 text-center">
         <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Ahora sí, los planes.</h1>
-        <p className="text-muted-foreground">Elige el plan que mejor acompaña a tu negocio.</p>
+        <p className="text-muted-foreground">{onProbarPro ? "Compara ambos planes y prueba Pro durante un mes sin cobro." : "Elige el plan que mejor acompaña a tu negocio."}</p>
       </div>
 
       <div className="flex justify-center">
@@ -1332,7 +1344,7 @@ function Paywall({
                 ${PESOS.format(precio(plan))}{" "}
                 <span className="text-sm font-normal text-muted-foreground">{periodo}</span>
               </p>
-              {destacado && (
+              {destacado && !onProbarPro && (
                 <div className="mt-5 flex items-center gap-3 rounded-xl bg-foreground px-4 py-3 text-background">
                   <Gift className="size-5 shrink-0" aria-hidden="true" />
                   <p className="text-sm font-semibold">Incluye un mes con todo lo de Pro</p>
@@ -1346,15 +1358,21 @@ function Paywall({
                   </li>
                 ))}
               </ul>
-              <Button
+              {(!onProbarPro || !destacado) && <Button
                 className="mt-6 min-h-11 w-full"
                 variant={destacado ? "default" : "outline"}
-                disabled={enviando !== null}
-                onClick={() => void onSolicitar(codigo)}
+                disabled={ocupado || enviando !== null}
+                onClick={() => {
+                  if (onProbarPro) {
+                    onSaltar()
+                    return
+                  }
+                  void onSolicitar(codigo)
+                }}
               >
                 {enviando === codigo && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-                Solicitar activación de {plan.nombre}
-              </Button>
+                {onProbarPro ? "Continuar con Pro" : `Solicitar activación de ${plan.nombre}`}
+              </Button>}
             </div>
           )
         })}
@@ -1381,15 +1399,14 @@ function Paywall({
         />
       )}
 
-      {/* Salir no es un botón escondido. */}
-      <div className="text-center">
+      {!onProbarPro && <div className="text-center">
         <Button variant="ghost" className="min-h-11" disabled={ocupado} onClick={onSaltar}>
           Saltar sin publicar
         </Button>
         <p className="mt-2 text-xs text-muted-foreground">
           Sin publicar, tu tarjeta no genera código QR y tus clientes todavía no pueden unirse.
         </p>
-      </div>
+      </div>}
 
       <div className="flex justify-center">
         <Button className="min-h-11 px-8" onClick={() => setSlide("tarjeta")}>

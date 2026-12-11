@@ -1,4 +1,7 @@
 import type { PrismaClient } from "@prisma/client"
+import { isAmplifyDeployment } from "@/lib/config"
+import { signAmplifyObject } from "@/lib/amplify-storage"
+import { avatarBucket } from "@/lib/avatar-storage"
 import { createAdminClient } from "@/lib/supabase-admin"
 
 export const PRIVATE_AVATAR_URL_TTL_SECONDS = 60 * 60
@@ -11,6 +14,7 @@ function isOwnedAvatarPath(path: string | null | undefined, ownerPrefix: string)
 
 export async function signPrivateAvatarPath(path: string | null | undefined, ownerPrefix: string) {
   if (!isOwnedAvatarPath(path, ownerPrefix)) return null
+  if (isAmplifyDeployment) return signAmplifyObject(avatarBucket(), path!, PRIVATE_AVATAR_URL_TTL_SECONDS)
   const admin = createAdminClient()
   return signPrivateAvatarPathWithClient(admin, path!, ownerPrefix)
 }
@@ -21,7 +25,7 @@ export async function signPrivateAvatarPathWithClient(
   ownerPrefix: string,
 ) {
   if (!isOwnedAvatarPath(path, ownerPrefix)) return null
-  const bucket = process.env.SUPABASE_PRIVATE_AVATAR_BUCKET || "avatars"
+  const bucket = avatarBucket()
   const { data, error } = await admin.storage.from(bucket).createSignedUrl(path!, PRIVATE_AVATAR_URL_TTL_SECONDS)
   if (error) throw error
   return data?.signedUrl ?? null
