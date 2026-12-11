@@ -1,15 +1,14 @@
 "use server"
 
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { esMes, esMesCerrado } from "@/lib/resumen-mensual"
 
 /** Apaga el aviso de la campana hasta ese mes. Solo administradores y meses cerrados. */
 export async function acknowledgeMonthlySummary(month: string): Promise<boolean> {
   if (!esMes(month)) return false
 
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getCurrentAuthUser()
   if (!user) return false
 
   const member = await prisma.user.findUnique({
