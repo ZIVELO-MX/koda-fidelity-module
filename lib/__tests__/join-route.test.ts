@@ -246,6 +246,16 @@ describe("altas simultáneas", () => {
 })
 
 describe("GET /api/join?email=", () => {
+  it("en la demo consulta por identidad aunque el correo de la sesión no esté confirmado", async () => {
+    demo.mockReturnValue(true)
+    authenticate("a@b.com", false)
+    const res = await GET({ url: "http://x/api/join?email=a%40b.com" } as never)
+    expect(res.status).toBe(200)
+    expect(mockPrisma.customer.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { profile: { authUserId: "auth-user-1" } } }),
+    )
+  })
+
   it("consulta las membresías propias sin confirmación por defecto", async () => {
     authenticate("a@b.com", false)
     const res = await GET({ url: "http://x/api/join?email=a%40b.com" } as never)
