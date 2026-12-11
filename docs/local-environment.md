@@ -74,7 +74,9 @@ pnpm local:test
 
 Detén el servidor de desarrollo si está usando el puerto 3000. El comando
 prepara Supabase, compila la app y ejecuta las pruebas de Playwright con una
-instancia de Next.js en modo producción. Crea clientes distintos para que
+instancia de Next.js en modo producción. La prueba de **Eventos →
+Estadísticas de prueba** corre al final con `next dev`, porque ese menú solo
+existe en desarrollo. Crea clientes distintos para que
 puedas repetirlo con la misma base. Las pruebas cubren alta, sesiones
 separadas de cliente y operador, sellado idempotente, canje, avatares privados y recuperación de correo en Mailpit.
 

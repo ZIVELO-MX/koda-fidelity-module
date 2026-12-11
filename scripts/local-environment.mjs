@@ -69,7 +69,9 @@ async function main() {
   }
   if (mode === "test") {
     await run("pnpm", ["build"], env)
-    await run("pnpm", ["exec", "playwright", "test", "--config=playwright.auth.config.ts", "e2e/local-environment.spec.ts", "e2e/local-authorization.spec.ts", "e2e/local-estadisticas.spec.ts", "e2e/local-resumen-mensual.spec.ts", "e2e/local-estadisticas-de-prueba.spec.ts"], env)
+    await run("pnpm", ["exec", "playwright", "test", "--config=playwright.auth.config.ts", "e2e/local-environment.spec.ts", "e2e/local-authorization.spec.ts", "e2e/local-estadisticas.spec.ts", "e2e/local-resumen-mensual.spec.ts"], env)
+    // Eventos → Estadísticas de prueba solo se dibuja con NODE_ENV=development.
+    await run("pnpm", ["exec", "playwright", "test", "--config=playwright.auth.config.ts", "e2e/local-estadisticas-de-prueba.spec.ts"], { ...env, KODA_E2E_NEXT_DEV: "true" })
   }
 }
 

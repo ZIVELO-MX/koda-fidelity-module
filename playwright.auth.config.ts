@@ -23,7 +23,8 @@ export default defineConfig({
   // Invocar `next` directo y no por `pnpm`, más el apagado ordenado, son el
   // arreglo del cuelgue de FID-0016: pnpm no reenvía la señal al hijo.
   webServer: {
-    command: "node ./node_modules/next/dist/bin/next start -p 3000",
+    // El menú Eventos solo existe en desarrollo; `pnpm local:test` pide `next dev` para esa suite.
+    command: `node ./node_modules/next/dist/bin/next ${process.env.KODA_E2E_NEXT_DEV === "true" ? "dev --hostname localhost" : "start"} -p 3000`,
     url: "http://localhost:3000",
     reuseExistingServer: false,
     timeout: 120000,
