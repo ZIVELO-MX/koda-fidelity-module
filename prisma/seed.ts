@@ -2,8 +2,7 @@ import { PrismaClient } from "@prisma/client"
 import { mockData } from "./mock-data"
 import { createAdminClient } from "../lib/supabase-admin"
 import { ensureSeedAuthUser, resolveSeedRoleUsers } from "./seed-auth"
-import { fidelityProThemeCodes, fidelityThemeCodes } from "../lib/card-themes"
-import { CARD_ICON_PATTERN_CODE } from "../lib/temas-de-tarjeta"
+import { fidelityLiteThemeCodes, fidelityProThemeCodes, fidelityThemeCodes } from "../lib/card-themes"
 
 const prisma = new PrismaClient()
 
@@ -27,7 +26,7 @@ async function main() {
 
   const roleBusiness = await prisma.$transaction(async tx => {
     for (const { code, plan } of [
-      ...fidelityThemeCodes.map(code => ({ code, plan: code === CARD_ICON_PATTERN_CODE ? "LITE" as const : "PRO" as const })),
+      ...fidelityThemeCodes.map(code => ({ code, plan: fidelityLiteThemeCodes.includes(code) ? "LITE" as const : "PRO" as const })),
       ...fidelityProThemeCodes.map(code => ({ code, plan: "PRO" as const })),
     ]) {
       await tx.loyaltyTheme.upsert({

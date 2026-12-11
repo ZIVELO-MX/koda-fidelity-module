@@ -2,6 +2,7 @@ import {
   Bone,
   Cake,
   Candy,
+  CandyCane,
   Cherry,
   Citrus,
   Coffee,
@@ -29,6 +30,7 @@ import {
   Pizza,
   Sandwich,
   Scissors,
+  Snowflake,
   ShoppingBag,
   Sparkles,
   Stamp,
@@ -38,6 +40,7 @@ import {
   Target,
   Thermometer,
   Timer,
+  TreePine,
   Trophy,
   Utensils,
   UtensilsCrossed,
@@ -118,6 +121,10 @@ export const CARD_ICONS: CardIcon[] = [
   { name: "ice-cream-bowl", label: "Copa", grupo: "Heladería", Icon: IceCreamBowl },
   { name: "cherry", label: "Cereza", grupo: "Heladería", Icon: Cherry },
   { name: "candy", label: "Dulce", grupo: "Heladería", Icon: Candy },
+
+  { name: "tree-pine", label: "Pino", grupo: "Navidad", Icon: TreePine },
+  { name: "snowflake", label: "Copo de nieve", grupo: "Navidad", Icon: Snowflake },
+  { name: "candy-cane", label: "Bastón de caramelo", grupo: "Navidad", Icon: CandyCane },
 ]
 
 export function getCardIcon(name: string | null | undefined): CardIcon | undefined {
