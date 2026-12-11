@@ -10,7 +10,7 @@ const { signIn, getUser, memberFind, customerFind, rateLimit, redirect } = vi.ho
 }))
 
 vi.mock("@/lib/auth-service", () => ({ authService: { signIn } }))
-vi.mock("@/lib/config", () => ({ config: { isDebugEmail: () => false } }))
+vi.mock("@/lib/config", () => ({ isAmplifyDeployment: false, config: { isDebugEmail: () => false } }))
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { findUnique: memberFind },
