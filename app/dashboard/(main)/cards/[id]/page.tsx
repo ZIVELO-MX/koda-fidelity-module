@@ -128,7 +128,7 @@ export default async function CardDetailPage({
             </div>
             {/* Editar, códigos, archivar y eliminar viven aquí, como acciones
                 secundarias detrás de un menú. */}
-            <CardActions cardId={card.id} cardName={card.name} />
+            {miembro?.role === "admin" && <CardActions cardId={card.id} cardName={card.name} />}
           </div>
 
           {card.description && (
