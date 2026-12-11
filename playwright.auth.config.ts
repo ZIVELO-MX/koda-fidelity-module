@@ -5,7 +5,8 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,
-  timeout: 30000,
+  // Con `next dev` cada ruta se compila en su primera visita.
+  timeout: process.env.KODA_E2E_NEXT_DEV === "true" ? 90_000 : 30000,
   globalTimeout: process.env.CI ? 5 * 60_000 : undefined,
   // El `list` con pasos y fallos en línea viene de FID-0016 y dice qué pasó en
   // el propio log. El `html` y la traza son lo mismo pero descargable, para
