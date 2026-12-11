@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma"
 import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { resolveEffectiveEntitlements, syncExpiredEntitlements } from "@/lib/account-lifecycle"
 import { latestPlanChangeNotice } from "@/lib/plan-change-notice"
+import { avisoDelResumen } from "@/lib/resumen-mensual-servidor"
 import { isLocalDemoAdmin, localDemoEnabled } from "@/lib/local-demo-accounts"
 import { isAutomaticProExpiryEnabled } from "@/lib/config"
 import { getProMonthNotice } from "@/lib/pro-month-notice"
@@ -23,7 +24,7 @@ export default async function DashboardLayout({
     include: {
       business: {
         select: {
-          id: true, name: true, brandColor: true, nickname: true, timezone: true,
+          id: true, name: true, brandColor: true, nickname: true, timezone: true, createdAt: true,
           onboardingProgresses: { where: { status: { not: "ACTIVE" } }, select: { id: true }, take: 1 },
           subscriptions: { where: { status: "ACTIVE" }, select: { id: true }, take: 1 },
         },
@@ -53,6 +54,13 @@ export default async function DashboardLayout({
     select: { id: true, metadata: true, createdAt: true },
   }) : []
   const planChangeNotice = latestPlanChangeNotice(planChangeEvents, accountPlan)
+  // Cualquier visita después del cierre guarda la instantánea del mes; solo el administrador recibe el aviso.
+  // Si falla, el panel carga sin el aviso: el resumen se guarda en la próxima visita o con el cron.
+  const avisoMensual = await avisoDelResumen(prisma, userRecord.business, userRecord.monthlySummarySeenMonth).catch((error: unknown) => {
+    console.error("No se pudo guardar el resumen mensual", error)
+    return null
+  })
+  const monthlySummaryNotice = userRecord.role === "admin" ? avisoMensual : null
   const { business, role } = { business: userRecord.business, role: userRecord.role }
   const proMonthNotice = role === "admin" && !isAutomaticProExpiryEnabled()
     && activeSubscription?.plan === "LITE" && activeSubscription.proAccessGranted
@@ -82,6 +90,7 @@ export default async function DashboardLayout({
         role={role}
         accountPlan={accountPlan}
         planChangeNotice={planChangeNotice}
+        monthlySummaryNotice={monthlySummaryNotice}
         proMonthNotice={proMonthNotice}
         closureScheduledFor={closure?.scheduledFor.toISOString()}
       >

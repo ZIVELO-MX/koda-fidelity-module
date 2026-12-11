@@ -140,6 +140,7 @@ model Business {
   avatarAssets         BusinessAvatarAsset[]
   billingAudits        BillingAuditEvent[]
   onboardingProgresses OnboardingProgress[]
+  monthlySummaries     MonthlySummary[]
 
   @@index([categoryId])
 }
@@ -156,6 +157,8 @@ model User {
   authUserId            String?             @unique
   passwordSetupRequired Boolean             @default(false)
   planChangeNoticeSeenAt DateTime            @default(now())
+  /// Último resumen mensual (AAAA-MM) que el administrador abrió desde la campana.
+  monthlySummarySeenMonth String?
   invitationsSent       TeamInvitation[]    @relation("InvitationSender")
   onboardingProgress    OnboardingProgress?
   subscriptionRequests  SubscriptionRequest[]
@@ -591,4 +594,19 @@ model DemoDeliveryReceipt {
   status      DemoDeliveryStatus @default(RETRYABLE)
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
+}
+
+/// Instantánea de las cifras de un mes cerrado, en la zona del negocio al
+/// guardarla. No se recalcula: borrar clientes o tarjetas después no la cambia.
+model MonthlySummary {
+  id         String   @id @default(cuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  /// AAAA-MM
+  month      String
+  timezone   String
+  data       Json
+  createdAt  DateTime @default(now())
+
+  @@unique([businessId, month])
 }

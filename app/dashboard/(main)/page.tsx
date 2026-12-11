@@ -250,7 +250,15 @@ export default async function DashboardPage() {
       )}
 
       <div className="space-y-4">
-        <h2 className="text-lg font-semibold text-foreground">Hoy</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold text-foreground">Hoy</h2>
+          {userRecord.role === "admin" && (
+            <Link href="/dashboard/stats" className="inline-flex min-h-11 items-center gap-1 text-sm text-primary hover:underline">
+              Ver estadísticas
+              <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
+          )}
+        </div>
         <div className="grid sm:grid-cols-3 gap-4">
           <StatCard
             title="Sellos de hoy"
@@ -357,7 +365,7 @@ export default async function DashboardPage() {
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold text-foreground">Actividad Reciente</h2>
             <Link
-              href="/dashboard/customers"
+              href={userRecord.role === "admin" ? "/dashboard/stats#actividad-titulo" : "#actividad-titulo"}
               className="inline-flex min-h-11 items-center gap-1 text-sm text-primary hover:underline"
             >
               Ver toda
@@ -399,9 +407,12 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      <MetricasHistoricas businessLogo={business.logoUrl} />
-
-      <ActividadPaginada businessLogo={business.logoUrl} />
+      {userRecord.role !== "admin" && (
+        <>
+          <MetricasHistoricas businessLogo={business.logoUrl} />
+          <ActividadPaginada businessLogo={business.logoUrl} />
+        </>
+      )}
 
       {/* Mobile: link to docs */}
       <div className="lg:hidden">
