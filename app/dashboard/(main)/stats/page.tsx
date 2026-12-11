@@ -3,13 +3,12 @@ import { ActividadPaginada } from "@/components/dashboard/actividad-paginada"
 import { MetricasHistoricas } from "@/components/dashboard/metricas-historicas"
 import { DashboardPageHeader } from "@/components/dashboard/page-header"
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 
 export const metadata = { title: "Estadísticas" }
 
 export default async function StatsPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getCurrentAuthUser()
   if (!user) redirect("/login")
 
   const member = await prisma.user.findUnique({
