@@ -92,16 +92,20 @@ export async function advanceOnboarding(db: Db, authUserId: string, action: stri
   if (action === "complete_card_ready" && (progress.step !== "CARD_READY" || !progress.firstCardId)) {
     throw new ValidationError("Primero revisa la tarjeta del negocio")
   }
-  if (action === "complete_card_ready" && isAmplifyDemo() && user.businessId) {
+  if (action === "activate_demo_lite") {
+    if (!isAmplifyDemo()) throw new ForbiddenError("La activación de demo no está disponible")
+    if (progress.step !== "PAYWALL" || !progress.firstCardId || !user.businessId) {
+      throw new ValidationError("Primero llega al paso de selección del plan")
+    }
     const businessId = user.businessId
     await db.$transaction(async (tx) => {
       const claimed = await tx.onboardingProgress.updateMany({
-        where: { id: progress.id, draftVersion, step: "CARD_READY", status: "IN_PROGRESS" },
+        where: { id: progress.id, draftVersion, step: "PAYWALL", status: "IN_PROGRESS" },
         data: { draftVersion: { increment: 1 } },
       })
       if (claimed.count !== 1) throw new ConflictError("El borrador cambió; recarga el onboarding")
       await activateManualSubscription(tx, {
-        businessId, plan: "LITE", proAccessGranted: false, operator: "amplify-demo",
+        businessId, plan: "LITE", billingInterval: progress.selectedBillingInterval ?? "ANNUAL", proAccessGranted: false, operator: "amplify-demo",
         idempotencyKey: `amplify-demo:${businessId}`,
       })
     })

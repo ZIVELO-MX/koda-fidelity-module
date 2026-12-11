@@ -88,7 +88,7 @@ function enfocarCampo(elemento: HTMLElement | null) {
   })
 }
 
-export function Alta({ allowPlanSelectionWhileAwaitingActivation = false }: { allowPlanSelectionWhileAwaitingActivation?: boolean } = {}) {
+export function Alta({ allowPlanSelectionWhileAwaitingActivation = false, demo = false }: { allowPlanSelectionWhileAwaitingActivation?: boolean; demo?: boolean } = {}) {
   const router = useRouter()
   const [estado, setEstado] = useState<EstadoDelAlta | null>(null)
   const [cargando, setCargando] = useState(true)
@@ -511,6 +511,7 @@ export function Alta({ allowPlanSelectionWhileAwaitingActivation = false }: { al
               allowPlanSelectionWhileAwaitingActivation={allowPlanSelectionWhileAwaitingActivation}
               onIntervalo={(intervalo) => void pedirAvance("select_billing_interval", intervalo)}
               onSaltar={() => void pedirAvance("open_paywall")}
+              onProbarLite={demo ? () => void pedirAvance("activate_demo_lite") : undefined}
             />
           )}
         </main>
@@ -1147,12 +1148,13 @@ export function TarjetaGuardada({ estado }: { estado: EstadoDelAlta }) {
 }
 
 function Paywall({
-  estado, ocupado, allowPlanSelectionWhileAwaitingActivation, onIntervalo, onSaltar,
+  estado, ocupado, allowPlanSelectionWhileAwaitingActivation, onIntervalo, onSaltar, onProbarLite,
 }: {
   estado: EstadoDelAlta
   ocupado: boolean
   allowPlanSelectionWhileAwaitingActivation: boolean
   onIntervalo: (intervalo: BillingInterval) => void
+  onProbarLite?: () => void
   onSaltar: () => void
 }) {
   const router = useRouter()
@@ -1264,7 +1266,7 @@ function Paywall({
         <>
       <div className="space-y-2 text-center">
         <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Ahora sí, los planes.</h1>
-        <p className="text-muted-foreground">Elige el plan que mejor acompaña a tu negocio.</p>
+        <p className="text-muted-foreground">{onProbarLite ? "Consulta ambos planes y activa Lite sin cobro para probar la demo." : "Elige el plan que mejor acompaña a tu negocio."}</p>
       </div>
 
       <div className="flex justify-center">
@@ -1332,7 +1334,7 @@ function Paywall({
                 ${PESOS.format(precio(plan))}{" "}
                 <span className="text-sm font-normal text-muted-foreground">{periodo}</span>
               </p>
-              {destacado && (
+              {destacado && !onProbarLite && (
                 <div className="mt-5 flex items-center gap-3 rounded-xl bg-foreground px-4 py-3 text-background">
                   <Gift className="size-5 shrink-0" aria-hidden="true" />
                   <p className="text-sm font-semibold">Incluye un mes con todo lo de Pro</p>
@@ -1349,11 +1351,18 @@ function Paywall({
               <Button
                 className="mt-6 min-h-11 w-full"
                 variant={destacado ? "default" : "outline"}
-                disabled={enviando !== null}
-                onClick={() => void onSolicitar(codigo)}
+                disabled={ocupado || enviando !== null}
+                onClick={() => {
+                  if (onProbarLite) {
+                    if (destacado) onProbarLite()
+                    else toast.info("Funcionalidad no disponible en Amplify")
+                    return
+                  }
+                  void onSolicitar(codigo)
+                }}
               >
                 {enviando === codigo && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-                Solicitar activación de {plan.nombre}
+                {onProbarLite ? (destacado ? "Probar Lite sin cobro" : "Pro no disponible en esta demo") : `Solicitar activación de ${plan.nombre}`}
               </Button>
             </div>
           )
@@ -1381,15 +1390,14 @@ function Paywall({
         />
       )}
 
-      {/* Salir no es un botón escondido. */}
-      <div className="text-center">
+      {!onProbarLite && <div className="text-center">
         <Button variant="ghost" className="min-h-11" disabled={ocupado} onClick={onSaltar}>
           Saltar sin publicar
         </Button>
         <p className="mt-2 text-xs text-muted-foreground">
           Sin publicar, tu tarjeta no genera código QR y tus clientes todavía no pueden unirse.
         </p>
-      </div>
+      </div>}
 
       <div className="flex justify-center">
         <Button className="min-h-11 px-8" onClick={() => setSlide("tarjeta")}>
