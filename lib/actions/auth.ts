@@ -1,7 +1,7 @@
 "use server"
 
 import { authService } from "@/lib/auth-service"
-import { config, isAmplifyDeployment } from "@/lib/config"
+import { config, isAmplifyDemo, isAmplifyDeployment } from "@/lib/config"
 import { postAmplifyAuth } from "@/lib/amplify-auth"
 import { siteConfig } from "@/lib/site-config"
 import { prisma } from "@/lib/prisma"
@@ -58,7 +58,7 @@ export async function login(_prev: AuthResult, formData: FormData): Promise<Auth
   const { data: { user } } = await getCurrentAuthUser()
   if (isAmplifyDeployment && user?.email) {
     const intent = await prisma.signupIntent.findUnique({ where: { email: normalizeEmail(user.email) } })
-    if (intent?.status === "pending" && (!intent.authUserId || intent.authUserId === user.id)) {
+    if (intent?.status === "pending" && (intent.authUserId === user.id || (!isAmplifyDemo() && !intent.authUserId && user.email_confirmed_at))) {
       await prisma.signupIntent.updateMany({ where: { id: intent.id, authUserId: null }, data: { authUserId: user.id } })
       await provisionSignup(user.id)
     }

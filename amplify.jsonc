@@ -10,5 +10,15 @@
       "appName": "Koda Fidelity",
       "emailAndPassword": { "enabled": true, "requireEmailVerification": true }
     }
+  },
+  "env": {
+    "production": {
+      "backend": {
+        "auth": {
+          "appName": "Koda Fidelity Demo",
+          "emailAndPassword": { "enabled": true, "requireEmailVerification": false }
+        }
+      }
+    }
   }
 }

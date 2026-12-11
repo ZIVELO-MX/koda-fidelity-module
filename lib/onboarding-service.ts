@@ -1,6 +1,8 @@
 import { Prisma, PrismaClient } from "@prisma/client"
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/api-utils"
 import { resolveFinish, resolveTheme } from "@/lib/card-themes"
+import { activateManualSubscription } from "@/lib/account-lifecycle"
+import { isAmplifyDemo } from "@/lib/config"
 
 type Db = PrismaClient
 const categories = ["Café", "Restaurante", "Retail", "Belleza", "Salud y bienestar", "Servicios profesionales", "Entretenimiento", "Otro"]
@@ -89,6 +91,21 @@ export async function advanceOnboarding(db: Db, authUserId: string, action: stri
   if (action === "complete_card" && (!cardDraft.reward || !cardDraft.stampsRequired)) throw new ValidationError("Completa recompensa y sellos de la tarjeta")
   if (action === "complete_card_ready" && (progress.step !== "CARD_READY" || !progress.firstCardId)) {
     throw new ValidationError("Primero revisa la tarjeta del negocio")
+  }
+  if (action === "complete_card_ready" && isAmplifyDemo() && user.businessId) {
+    const businessId = user.businessId
+    await db.$transaction(async (tx) => {
+      const claimed = await tx.onboardingProgress.updateMany({
+        where: { id: progress.id, draftVersion, step: "CARD_READY", status: "IN_PROGRESS" },
+        data: { draftVersion: { increment: 1 } },
+      })
+      if (claimed.count !== 1) throw new ConflictError("El borrador cambió; recarga el onboarding")
+      await activateManualSubscription(tx, {
+        businessId, plan: "LITE", proAccessGranted: false, operator: "amplify-demo",
+        idempotencyKey: `amplify-demo:${businessId}`,
+      })
+    })
+    return getOnboarding(db, authUserId)
   }
   if (action === "select_billing_interval" && !billingInterval) throw new ValidationError("Selecciona una modalidad de cobro")
   if (action === "open_paywall" && progress.step !== "PAYWALL") throw new ValidationError("Primero llega al paso de selección del plan")

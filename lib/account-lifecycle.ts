@@ -6,7 +6,7 @@ import { isAutomaticProExpiryEnabled } from "@/lib/config"
 import { createAdminClient } from "@/lib/supabase-admin"
 import { avatarBucket, removeAvatar } from "@/lib/avatar-storage"
 import { amplifyAuthAdmin } from "@/lib/amplify-auth"
-import { isAmplifyDeployment } from "@/lib/config"
+import { isAmplifyDemo, isAmplifyDeployment } from "@/lib/config"
 
 type QueryDb = PrismaClient | Prisma.TransactionClient
 
@@ -394,6 +394,7 @@ export async function createCustomerProfile(db: PrismaClient, input: { authUserI
   const byEmail = await db.customerProfile.findUnique({ where: { emailNormalized } })
   if (byAuth && byEmail && byAuth.id !== byEmail.id) throw new ConflictError("La identidad y el correo pertenecen a perfiles distintos")
   if (byEmail?.authUserId && byEmail.authUserId !== input.authUserId) throw new ConflictError("El correo ya pertenece a otra identidad")
+  if (isAmplifyDemo() && byEmail && byEmail.authUserId !== input.authUserId) throw new ConflictError("El perfil ya existe")
   if (byAuth) return db.customerProfile.update({ where: { id: byAuth.id }, data: { name: input.name.trim(), emailNormalized, avatarPath: input.avatarPath === undefined ? byAuth.avatarPath : input.avatarPath } })
   if (byEmail && !byEmail.authUserId) return db.customerProfile.update({ where: { id: byEmail.id }, data: { authUserId: input.authUserId, name: input.name.trim(), avatarPath: input.avatarPath ?? byEmail.avatarPath } })
   return db.customerProfile.create({ data: { authUserId: input.authUserId, emailNormalized, name: input.name.trim(), avatarPath: input.avatarPath ?? null } })

@@ -1,18 +1,23 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 
-const { mockPrisma, mockAuthUser } = vi.hoisted(() => {
+const { mockPrisma, mockAuthUser, demo } = vi.hoisted(() => {
   const mockAuthUser: { current: Record<string, unknown> | null } = { current: null }
   const mockPrisma = {
     loyaltyCard: { findUnique: vi.fn() },
     customer: { findFirst: vi.fn(), create: vi.fn(), findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn() },
+    customerProfile: { upsert: vi.fn() },
     stampLog: { create: vi.fn() },
     $transaction: vi.fn(),
     $executeRaw: vi.fn(),
     user: { findUnique: vi.fn() },
   }
-  return { mockPrisma, mockAuthUser }
+  return { mockPrisma, mockAuthUser, demo: vi.fn(() => false) }
 })
 
+vi.mock("@/lib/config", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/config")>(),
+  isAmplifyDemo: demo,
+}))
 vi.mock("@/lib/supabase-server", () => ({
   createClient: vi.fn(async () => ({
     auth: { getUser: vi.fn(async () => ({ data: { user: mockAuthUser.current }, error: null })) },
@@ -52,6 +57,7 @@ function authenticate(email = "a@b.com", confirmed = true) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  demo.mockReturnValue(false)
   vi.stubEnv("FID_REQUIRE_EMAIL_CONFIRMATION", undefined)
   authenticate()
   mockPrisma.loyaltyCard.findUnique.mockResolvedValue(validCard)
@@ -126,6 +132,19 @@ describe("POST /api/join", () => {
     const res = await POST(makeRequest({ name: "Ana", email: "a@b.com", cardId: "card1" }))
     expect(res.status).toBe(200)
     expect(mockPrisma.customer.create).toHaveBeenCalled()
+  })
+
+  it("asocia el alta de demo a la identidad de la sesión, aunque el correo esté sin confirmar", async () => {
+    demo.mockReturnValue(true)
+    authenticate("a@b.com", false)
+    mockPrisma.customerProfile.upsert.mockResolvedValue({ id: "profile1" })
+
+    const res = await POST(makeRequest({ name: "Ana", email: "a@b.com", cardId: "card1" }))
+
+    expect(res.status).toBe(200)
+    expect(mockPrisma.customerProfile.upsert).toHaveBeenCalledWith(expect.objectContaining({ where: { authUserId: "auth-user-1" } }))
+    expect(mockPrisma.customer.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { cardId: "card1", profileId: "profile1" } }))
+    expect(mockPrisma.customer.create).toHaveBeenCalledWith({ data: { name: "Ana", email: "a@b.com", cardId: "card1", profileId: "profile1" } })
   })
 
   it("requires a confirmed session email when configured", async () => {
