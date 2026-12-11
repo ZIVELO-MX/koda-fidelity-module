@@ -1,7 +1,7 @@
 {
   "name": "koda-fidelity-module",
   "deploy": {
-    "install": "ulimit -Sn 8192 && npm exec --yes --package=pnpm@11.28.12 -- pnpm --config.node-linker=hoisted --config.strict-dep-builds=false install --frozen-lockfile --prod=false",
+    "install": "NODE_OPTIONS=\"--require=$PWD/scripts/amplify-install.cjs\" npm exec --yes --package=pnpm@11.28.12 -- pnpm --config.node-linker=hoisted --config.strict-dep-builds=false install --frozen-lockfile --prod=false",
     "build": "npm run build:amplify",
     "output_directory": ".amplify"
   },
