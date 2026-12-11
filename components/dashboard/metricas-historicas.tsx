@@ -230,6 +230,8 @@ export function MetricasHistoricas({ businessLogo = null, detalle = false }: {
 function Resumen({ datos, dias, businessLogo }: { datos: Estadisticas; dias: Periodo; businessLogo: string | null }) {
   const { totals, previousTotals, daily, topCards } = datos
   const tope = Math.max(1, ...daily.map((d) => d.stamps + d.redemptions))
+  // La última actividad es un instante: se fecha en la zona del negocio, no en la del navegador.
+  const diaDelNegocio = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", timeZone: datos.period.timezone })
 
   return (
     <div className="space-y-6">
@@ -293,7 +295,7 @@ function Resumen({ datos, dias, businessLogo }: { datos: Estadisticas; dias: Per
                 title={tarjeta.name}
                 detail={`${numero.format(tarjeta.stamps)} sellos · ${numero.format(tarjeta.redemptions)} canjes`}
                 trailing={tarjeta.lastActivityAt ? (
-                  <time dateTime={tarjeta.lastActivityAt}>{DIA_CORTO.format(new Date(tarjeta.lastActivityAt))}</time>
+                  <time dateTime={tarjeta.lastActivityAt}>{diaDelNegocio.format(new Date(tarjeta.lastActivityAt))}</time>
                 ) : "Sin movimiento"}
               />
             ))}
