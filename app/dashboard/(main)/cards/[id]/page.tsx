@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { Input } from "@/components/ui/input"
 import { ArrowLeft, Search, AlertTriangle } from "lucide-react"
 import { CardActions } from "@/components/dashboard/card-actions"
@@ -23,8 +23,7 @@ export default async function CardDetailPage({
   const sort: SortField = (["name", "stamps", "createdAt"].includes(sortParam ?? "") ? sortParam : "createdAt") as SortField
   const order: SortOrder = orderParam === "asc" ? "asc" : "desc"
 
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getCurrentAuthUser()
 
   if (!user?.email) redirect("/login")
 

@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation"
 import type { Metadata } from "next"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { Alta } from "@/components/onboarding/alta"
 import { prisma } from "@/lib/prisma"
+import { isOnboardingDemoEnabled } from "@/lib/config"
 
 export const metadata: Metadata = {
   title: "Configura tu programa",
@@ -18,8 +19,7 @@ export const metadata: Metadata = {
  * de servidor.
  */
 export default async function OnboardingPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getCurrentAuthUser()
   if (!user?.email) redirect("/login")
 
   const userRecord = await prisma.user.findUnique({
@@ -54,9 +54,9 @@ export default async function OnboardingPage() {
       )
     }
 
-    return <Alta allowPlanSelectionWhileAwaitingActivation={manuallyDeactivated && userRecord.role === "admin"} />
+    return <Alta demo={!manuallyDeactivated && isOnboardingDemoEnabled()} allowPlanSelectionWhileAwaitingActivation={manuallyDeactivated && userRecord.role === "admin"} />
   }
 
   // El estado del alta lo sirve `GET /api/onboarding`, resuelto por `authUserId`.
-  return <Alta />
+  return <Alta demo={isOnboardingDemoEnabled()} />
 }

@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { cuerpoJson, ForbiddenError, getBusinessFromSession, handleApiError, NotFoundError, requestIdFrom, requireActivatedBusiness, requireRole, requireWritableBusinessPrincipal, ValidationError, withRequestId } from "@/lib/api-utils"
 import { getEntitlements, persistPrimaryCardPreference, resolveEffectiveEntitlements, resolvePrimaryCard, syncExpiredEntitlements } from "@/lib/account-lifecycle"
-import { isEmailConfirmationRequired } from "@/lib/config"
+import { isAutomaticProExpiryEnabled, isEmailConfirmationRequired } from "@/lib/config"
 import { resolveFinish, resolveTheme } from "@/lib/card-themes"
 import { validarCamposDeTarjeta } from "@/lib/campos-de-tarjeta"
 
@@ -205,6 +205,12 @@ export async function GET(
   const requestId = requestIdFrom(request)
   try {
     const { id } = await params
+
+    if (isAutomaticProExpiryEnabled()) {
+      const owner = await prisma.loyaltyCard.findUnique({ where: { id }, select: { businessId: true, status: true } })
+      if (!owner || owner.status === "DRAFT") throw new NotFoundError("Loyalty card not found")
+      await syncExpiredEntitlements(prisma, owner.businessId)
+    }
 
     const card = await prisma.loyaltyCard.findUnique({
       where: { id },

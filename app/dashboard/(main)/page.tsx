@@ -9,7 +9,7 @@ import { ActividadPaginada } from "@/components/dashboard/actividad-paginada"
 import type { LoyaltyCard, StampLog } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { isAutomaticProExpiryEnabled } from "@/lib/config"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { getCardIcon } from "@/lib/card-icons"
 import { daysUntilExpiry } from "@/lib/card-utils"
 import { inicioDelDia, inicioDelDiaAnterior } from "@/lib/dia-local"
@@ -33,8 +33,7 @@ export default async function DashboardPage() {
   // La sesión y el negocio se resuelven fuera del try: redirect() funciona
   // lanzando NEXT_REDIRECT, y el catch de abajo se lo tragaría, pintando un
   // error de carga en vez de mandar al login.
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getCurrentAuthUser()
 
   if (!user) {
     redirect("/login")
