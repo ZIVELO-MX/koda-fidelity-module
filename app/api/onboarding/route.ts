@@ -51,7 +51,7 @@ import type { AccountContext } from "@/lib/fidelity-contracts"
  *             properties:
  *               action:
  *                 type: string
- *                 enum: [complete_intro, skip_intro, complete_business, complete_card, complete_card_ready, complete_acquisition, skip_acquisition, select_billing_interval, open_paywall, activate_demo_lite]
+ *                 enum: [complete_intro, skip_intro, complete_business, complete_card, complete_card_ready, complete_acquisition, skip_acquisition, select_billing_interval, open_paywall, activate_demo_pro]
  *               draftVersion: { type: integer, minimum: 0 }
  *               billingInterval: { type: string, enum: [MONTHLY, ANNUAL] }
  *     responses: { 200: { description: Onboarding advanced } }

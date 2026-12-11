@@ -7,7 +7,7 @@ import { DashboardHeader } from "./header"
 import { DashboardShell } from "./dashboard-shell"
 import { AccountPlanChangeNotice } from "./account-plan-change-notice"
 import type { Role } from "@prisma/client"
-import type { AccountPlan } from "@/lib/plan-change-notice"
+import type { AccountPlan, PlanChangeNotice } from "@/lib/plan-change-notice"
 import type { ProMonthNotice } from "@/lib/pro-month-notice"
 
 const SIDEBAR_STATE_KEY = "dashboard-sidebar-state"
@@ -32,7 +32,7 @@ interface DashboardLayoutClientProps {
   nickname?: string
   role: Role
   accountPlan: AccountPlan | null
-  planChangeNotice: { eventId: string; from: AccountPlan; to: AccountPlan } | null
+  planChangeNotice: PlanChangeNotice | null
   proMonthNotice?: ProMonthNotice | null
   closureScheduledFor?: string
 }

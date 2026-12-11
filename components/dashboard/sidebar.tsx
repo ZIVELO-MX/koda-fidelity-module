@@ -48,7 +48,7 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import { MobileSettingsPanel } from "./mobile-settings-panel"
 import { useRef, useState, useSyncExternalStore } from "react"
 import type { Role } from "@prisma/client"
-import type { AccountPlan } from "@/lib/plan-change-notice"
+import type { AccountPlan, PlanChangeNotice } from "@/lib/plan-change-notice"
 import { AccountPlanChangeNotice } from "./account-plan-change-notice"
 import type { ProMonthNotice } from "@/lib/pro-month-notice"
 
@@ -59,7 +59,7 @@ interface DashboardSidebarProps {
   nickname?: string
   role: Role
   accountPlan: AccountPlan | null
-  planChangeNotice: { eventId: string; from: AccountPlan; to: AccountPlan } | null
+  planChangeNotice: PlanChangeNotice | null
   proMonthNotice?: ProMonthNotice | null
   collapsed: boolean
   onToggleCollapse: () => void

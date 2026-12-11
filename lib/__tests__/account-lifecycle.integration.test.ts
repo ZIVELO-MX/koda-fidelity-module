@@ -3,7 +3,9 @@ import { randomUUID } from "node:crypto"
 import { prisma } from "@/lib/prisma"
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/api-utils"
 import { activateManualSubscription, cancelClosure, configurePrimaryCard, createCustomerProfile, deactivateManualSubscription, executeDueClosure, getEntitlements, scheduleClosure, syncExpiredEntitlements, syncExpiredEntitlementsBatch } from "../account-lifecycle"
-import { ensureCategories, getOnboarding, saveDraft } from "../onboarding-service"
+import * as config from "@/lib/config"
+import { latestPlanChangeNotice } from "@/lib/plan-change-notice"
+import { advanceOnboarding, ensureCategories, getOnboarding, saveDraft } from "../onboarding-service"
 
 const integration = describe.skipIf(process.env.CI !== "true")
 
@@ -53,11 +55,63 @@ integration("account lifecycle PostgreSQL integration", () => {
     expect(linked).toMatchObject({ id: profile.id, authUserId, emailNormalized: email, name: "Verified customer" })
   })
 
+  it("publishes the first card with Pro only after the final demo confirmation", async () => {
+    const spy = vi.spyOn(config, "isOnboardingDemoEnabled").mockReturnValue(true)
+    try {
+      const owner = await prisma.user.findUniqueOrThrow({ where: { id: userId } })
+      const firstCard = await prisma.loyaltyCard.create({
+        data: { businessId, name: "Café", reward: "R1", status: "DRAFT", isActive: false, selectedFinishCode: "foil" },
+      })
+      await prisma.onboardingProgress.update({
+        where: { userId },
+        data: { firstCardId: firstCard.id, step: "PAYWALL", status: "IN_PROGRESS" },
+      })
+      const { onboardingProgress } = await getOnboarding(prisma, owner.authUserId!)
+      const version = onboardingProgress!.draftVersion
+      await expect(advanceOnboarding(prisma, owner.authUserId!, "activate_demo_pro", version)).rejects.toThrow(/último paso/)
+      await advanceOnboarding(prisma, owner.authUserId!, "open_paywall", version)
+      await expect(advanceOnboarding(prisma, owner.authUserId!, "activate_demo_pro", version + 1)).resolves.toMatchObject({
+        onboardingProgress: { status: "ACTIVE", firstCard: { status: "ACTIVE", effectiveFinishCode: "foil" } },
+      })
+      expect(await getEntitlements(prisma, businessId)).toMatchObject({
+        plan: "PRO", trial: true, subscription: { amountMinor: 0, liteCardId: firstCard.id },
+      })
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it("publishes a Pro-styled onboarding draft as Lite and records the design adjustment on first activation", async () => {
+    const card = await prisma.loyaltyCard.create({
+      data: { businessId, name: "Café", reward: "R1", status: "DRAFT", isActive: false, selectedFinishCode: "foil" },
+    })
+    await prisma.onboardingProgress.update({ where: { userId }, data: { firstCardId: card.id, status: "AWAITING_PAYMENT" } })
+
+    const idempotencyKey = `first-lite:${businessId}`
+    const input = { businessId, plan: "LITE", proAccessGranted: false, idempotencyKey } as const
+    await activateManualSubscription(prisma, input)
+    await activateManualSubscription(prisma, input)
+
+    await expect(prisma.loyaltyCard.findUniqueOrThrow({ where: { id: card.id } })).resolves.toMatchObject({
+      status: "ACTIVE", isLite: true, selectedFinishCode: "foil", effectiveFinishCode: null,
+    })
+    const events = await prisma.billingAuditEvent.findMany({ where: { businessId, idempotencyKey } })
+    expect(events).toHaveLength(1)
+    expect(latestPlanChangeNotice(events, "LITE")).toMatchObject({ from: null, to: "LITE", liteFallbackCardName: "Café" })
+
+    await activateManualSubscription(prisma, { businessId, plan: "PRO", idempotencyKey: `upgrade:${businessId}` })
+    await expect(prisma.loyaltyCard.findUniqueOrThrow({ where: { id: card.id } })).resolves.toMatchObject({
+      status: "ACTIVE", isLite: false, effectiveFinishCode: "foil",
+    })
+  })
+
   it("stores, expires and audits the included Pro month exactly once", async () => {
     const card = await prisma.loyaltyCard.createManyAndReturn({ data: [
-      { businessId, name: "One", reward: "R1", isActive: false, isLite: true },
+      { businessId, name: "One", reward: "R1", isActive: false, isLite: true, selectedFinishCode: "foil" },
       { businessId, name: "Two", reward: "R2", isActive: false, isLite: false },
     ] })
+    const primary = card.find(({ name }) => name === "One")!
+    await prisma.onboardingProgress.update({ where: { userId }, data: { firstCardId: primary.id } })
     const periodStart = new Date("2026-01-31T12:00:00.000Z")
     const trialEndsAt = new Date("2026-02-28T12:00:00.000Z")
     const trial = await activateManualSubscription(prisma, { businessId, plan: "LITE", billingInterval: "MONTHLY", periodStart })
@@ -78,7 +132,7 @@ integration("account lifecycle PostgreSQL integration", () => {
     expect(expired.proAccessGranted).toBe(false)
     expect(await prisma.billingAuditEvent.count({ where: { idempotencyKey: `trial-expired:${trial.id}` } })).toBe(1)
     await expect(prisma.billingAuditEvent.findUniqueOrThrow({ where: { idempotencyKey: `trial-expired:${trial.id}` } })).resolves.toMatchObject({
-      metadata: expect.objectContaining({ previousPlan: "PRO", effectivePlan: "LITE" }),
+      metadata: expect.objectContaining({ previousPlan: "PRO", effectivePlan: "LITE", liteFallbackCardName: "One" }),
     })
     expect(await prisma.loyaltyCard.count({ where: { businessId, status: "ACTIVE" } })).toBe(1)
     expect(await prisma.loyaltyCard.count({ where: { businessId, status: "LOCKED_BY_PLAN" } })).toBe(1)
@@ -89,7 +143,7 @@ integration("account lifecycle PostgreSQL integration", () => {
     await expect(createCustomerProfile(prisma, { email: email.toUpperCase(), name: "Other", authUserId: randomUUID() })).rejects.toBeInstanceOf(ConflictError)
     const closure = await scheduleClosure(prisma, businessId, new Date("2026-01-31T00:00:00.000Z"))
     expect(closure.scheduledFor.toISOString()).toBe("2026-03-02T00:00:00.000Z")
-    expect(card).toHaveLength(2)
+    await expect(prisma.loyaltyCard.findUniqueOrThrow({ where: { id: primary.id } })).resolves.toMatchObject({ status: "ACTIVE", selectedFinishCode: "foil", effectiveFinishCode: null })
   }, 15_000)
 
   it("conserva la fecha inicial al repetir la activación y no concede otra tras cambiar a Lite", async () => {

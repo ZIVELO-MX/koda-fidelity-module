@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { Bell } from "lucide-react"
 import { acknowledgePlanChangeNotice } from "@/lib/actions/plan-change-notice"
-import type { AccountPlan } from "@/lib/plan-change-notice"
+import type { AccountPlan, PlanChangeNotice } from "@/lib/plan-change-notice"
 import type { ProMonthNotice } from "@/lib/pro-month-notice"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -17,7 +17,7 @@ export function AccountPlanChangeNotice({
   collapsed,
   side = "right",
 }: {
-  notice: { eventId: string; from: AccountPlan; to: AccountPlan } | null
+  notice: PlanChangeNotice | null
   proMonthNotice?: ProMonthNotice | null
   collapsed: boolean
   side?: "right" | "bottom"
@@ -78,8 +78,15 @@ export function AccountPlanChangeNotice({
         {visible && notice && (
           <section role="status" aria-live="polite" className="space-y-3">
             <p className="text-sm">
-              El plan de tu cuenta cambió de <strong>{planLabel(notice.from)}</strong> a <strong>{planLabel(notice.to)}</strong>.
+              {notice.from
+                ? <>El plan de tu cuenta cambió de <strong>{planLabel(notice.from)}</strong> a <strong>{planLabel(notice.to)}</strong>.</>
+                : <>Tu cuenta está activa con el plan <strong>Lite</strong>.</>}
             </p>
+            {notice.liteFallbackCardName && (
+              <p className="text-sm text-muted-foreground">
+                La tarjeta principal <strong>{notice.liteFallbackCardName}</strong> está activa con un diseño compatible con Lite. El diseño Pro quedó guardado y se aplicará al activar Pro.
+              </p>
+            )}
             {failedEventId === notice.eventId ? <p role="alert" className="text-xs text-destructive">No se pudo guardar el aviso. Inténtalo de nuevo.</p> : null}
             <Button type="button" onClick={() => void dismiss()} disabled={saving} className="w-full">
               {saving ? "Guardando…" : "Entendido"}

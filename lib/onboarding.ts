@@ -187,7 +187,7 @@ export const guardarBorrador = (
 
 export type AccionDelAlta =
   | "complete_intro" | "skip_intro" | "complete_business" | "complete_card" | "complete_card_ready"
-  | "complete_acquisition" | "skip_acquisition" | "select_billing_interval" | "open_paywall" | "activate_demo_lite"
+  | "complete_acquisition" | "skip_acquisition" | "select_billing_interval" | "open_paywall" | "activate_demo_pro"
 
 export const avanzar = (accion: AccionDelAlta, draftVersion: number, billingInterval?: BillingInterval) =>
   pedir({ method: "POST", body: JSON.stringify({ action: accion, draftVersion, billingInterval }) })

@@ -10,7 +10,7 @@ export const onboardingDraftSchema = z.object({
 export type OnboardingDraftInput = z.infer<typeof onboardingDraftSchema>
 
 export const advanceSchema = z.object({
-  action: z.enum(["complete_intro", "skip_intro", "complete_business", "complete_card", "complete_card_ready", "complete_acquisition", "skip_acquisition", "select_billing_interval", "open_paywall", "activate_demo_lite"]),
+  action: z.enum(["complete_intro", "skip_intro", "complete_business", "complete_card", "complete_card_ready", "complete_acquisition", "skip_acquisition", "select_billing_interval", "open_paywall", "activate_demo_pro"]),
   draftVersion: z.number().int().min(0),
   billingInterval: z.enum(["MONTHLY", "ANNUAL"]).optional(),
 })

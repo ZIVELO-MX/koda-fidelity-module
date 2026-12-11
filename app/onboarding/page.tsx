@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { Alta } from "@/components/onboarding/alta"
 import { prisma } from "@/lib/prisma"
-import { isAmplifyDemo } from "@/lib/config"
+import { isOnboardingDemoEnabled } from "@/lib/config"
 
 export const metadata: Metadata = {
   title: "Configura tu programa",
@@ -54,9 +54,9 @@ export default async function OnboardingPage() {
       )
     }
 
-    return <Alta demo={isAmplifyDemo()} allowPlanSelectionWhileAwaitingActivation={manuallyDeactivated && userRecord.role === "admin"} />
+    return <Alta demo={!manuallyDeactivated && isOnboardingDemoEnabled()} allowPlanSelectionWhileAwaitingActivation={manuallyDeactivated && userRecord.role === "admin"} />
   }
 
   // El estado del alta lo sirve `GET /api/onboarding`, resuelto por `authUserId`.
-  return <Alta demo={isAmplifyDemo()} />
+  return <Alta demo={isOnboardingDemoEnabled()} />
 }

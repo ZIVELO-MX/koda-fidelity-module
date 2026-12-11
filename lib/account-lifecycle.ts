@@ -106,9 +106,10 @@ export async function activateManualSubscription(db: QueryDb, input: ManualSubsc
       preferredCardId,
       preserveDrafts: previousPlan === "PRO" && effective.plan === "LITE",
     })
+    const primaryCard = entitledCards[0]
     const updatedSubscription = await tx.subscription.update({ where: { id: subscription.id }, data: { liteCardId: effective.plan === "LITE" ? (entitledCards[0]?.id ?? null) : preferredCardId } })
     await tx.onboardingProgress.updateMany({ where: { businessId: input.businessId }, data: { status: "ACTIVE", step: "PAYWALL" } })
-    await tx.billingAuditEvent.create({ data: { businessId: input.businessId, action, operator: input.operator ?? "internal", idempotencyKey, externalReference: input.externalReference, metadata: { plan, previousPlan, effectivePlan: effective.plan, billingInterval, amountMinor: input.amountMinor ?? 0, proTrialEndsAt: proTrialEndsAt?.toISOString() ?? null, summary: input.summary?.trim() || null } } })
+    await tx.billingAuditEvent.create({ data: { businessId: input.businessId, action, operator: input.operator ?? "internal", idempotencyKey, externalReference: input.externalReference, metadata: { plan, previousPlan, effectivePlan: effective.plan, ...(primaryCard?.liteDesignFallback && { liteFallbackCardName: primaryCard.name }), billingInterval, amountMinor: input.amountMinor ?? 0, proTrialEndsAt: proTrialEndsAt?.toISOString() ?? null, summary: input.summary?.trim() || null } } })
     return updatedSubscription
   }
   return "$transaction" in db
@@ -192,7 +193,7 @@ export async function applyEntitlements(db: PrismaClient | Prisma.TransactionCli
     for (const card of cards.filter((candidate) => candidate.status !== "ARCHIVED")) {
       await db.loyaltyCard.update({ where: { id: card.id }, data: { isActive: true, isLite: false, status: "ACTIVE", effectiveThemeId: card.selectedThemeId, effectiveFinishCode: card.selectedFinishCode } })
     }
-    return cards.filter((candidate) => candidate.status !== "ARCHIVED")
+    return cards.filter((candidate) => candidate.status !== "ARCHIVED").map((card) => ({ ...card, liteDesignFallback: false }))
   }
   const proThemeIds = options.preferProTheme
     ? new Set((await db.loyaltyTheme.findMany({ where: { plan: "PRO" }, select: { id: true } })).map(({ id }) => id))
@@ -204,6 +205,7 @@ export async function applyEntitlements(db: PrismaClient | Prisma.TransactionCli
     ?? candidates.find((card) => card.isLite)
     ?? candidates[0]
   if (!keep) return []
+  let liteDesignFallback = false
   for (const card of managedCards) {
     const effectiveThemeId = card.selectedThemeId
       ? (await db.loyaltyTheme.findUnique({ where: { id: card.selectedThemeId }, select: { plan: true } }))?.plan === "PRO"
@@ -211,12 +213,15 @@ export async function applyEntitlements(db: PrismaClient | Prisma.TransactionCli
         : card.selectedThemeId
       : null
     if (card.id === keep.id) {
+      const previousFinish = card.status === "DRAFT" ? card.selectedFinishCode : card.effectiveFinishCode
+      const previousTheme = card.status === "DRAFT" ? card.selectedThemeId : card.effectiveThemeId
+      liteDesignFallback = Boolean(previousFinish || (previousTheme && previousTheme !== effectiveThemeId))
       await db.loyaltyCard.update({ where: { id: card.id }, data: { isActive: true, isLite: true, status: "ACTIVE", effectiveThemeId, effectiveFinishCode: null } })
     } else {
       await db.loyaltyCard.update({ where: { id: card.id }, data: { isActive: false, isLite: false, status: "LOCKED_BY_PLAN", effectiveThemeId, effectiveFinishCode: null } })
     }
   }
-  return [keep]
+  return [{ ...keep, liteDesignFallback }]
 }
 
 export async function configurePrimaryCard(db: PrismaClient, businessId: string, cardId: string, confirmation?: string | null) {
@@ -353,6 +358,7 @@ export async function syncExpiredEntitlements(db: PrismaClient, businessId: stri
       where: { id: subscription.id },
       data: { liteCardId: entitledCards[0]?.id ?? null },
     })
+    const primaryCard = entitledCards[0]
     await tx.billingAuditEvent.upsert({
       where: { idempotencyKey: `trial-expired:${subscription.id}` },
       create: {
@@ -360,7 +366,7 @@ export async function syncExpiredEntitlements(db: PrismaClient, businessId: stri
         action: "expire_pro_trial",
         operator: "system",
         idempotencyKey: `trial-expired:${subscription.id}`,
-        metadata: { previousPlan: "PRO", effectivePlan: "LITE", proTrialEndsAt: subscription.proTrialEndsAt?.toISOString() ?? null, expiredAt: now.toISOString() },
+        metadata: { previousPlan: "PRO", effectivePlan: "LITE", ...(primaryCard?.liteDesignFallback && { liteFallbackCardName: primaryCard.name }), proTrialEndsAt: subscription.proTrialEndsAt?.toISOString() ?? null, expiredAt: now.toISOString() },
       },
       update: {},
     })

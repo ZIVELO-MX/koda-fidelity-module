@@ -47,7 +47,7 @@ describe("account lifecycle", () => {
 
   it("keeps the chosen Lite card active, falls Pro themes back, and leaves archives and drafts untouched", async () => {
     const cards = [
-      { id: "chosen", status: "LOCKED_BY_PLAN", isLite: false, selectedThemeId: "pro-theme", selectedFinishCode: "foil" },
+      { id: "chosen", status: "LOCKED_BY_PLAN", isLite: false, selectedThemeId: "pro-theme", selectedFinishCode: "foil", effectiveFinishCode: "foil", effectiveThemeId: "pro-theme" },
       { id: "other", status: "ACTIVE", isLite: true, selectedThemeId: "lite-theme" },
       { id: "archived", status: "ARCHIVED", isLite: false, selectedThemeId: null },
       { id: "draft", status: "DRAFT", isLite: false, selectedThemeId: null },
@@ -68,7 +68,7 @@ describe("account lifecycle", () => {
 
     const entitled = await applyEntitlements(db, "business", "LITE", { preferredCardId: "chosen", preserveDrafts: true })
 
-    expect(entitled.map(({ id }) => id)).toEqual(["chosen"])
+    expect(entitled).toMatchObject([{ id: "chosen", liteDesignFallback: true }])
     expect(updates).toEqual([
       { id: "chosen", data: { isActive: true, isLite: true, status: "ACTIVE", effectiveThemeId: null, effectiveFinishCode: null } },
       { id: "other", data: { isActive: false, isLite: false, status: "LOCKED_BY_PLAN", effectiveThemeId: "lite-theme", effectiveFinishCode: null } },

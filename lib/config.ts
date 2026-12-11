@@ -1,7 +1,13 @@
+import { localDemoEnabled } from "@/lib/local-demo-accounts"
+
 export const isAmplifyDeployment = process.env.NEXT_PUBLIC_KODA_AMPLIFY === "true"
 
 export function isAmplifyDemo() {
   return isAmplifyDeployment && process.env.AMPLIFY_ENVIRONMENT_NAME === "production"
+}
+
+export function isOnboardingDemoEnabled() {
+  return isAmplifyDemo() || localDemoEnabled()
 }
 
 export function isDebugAuthEnabled() {
@@ -18,7 +24,7 @@ export function isWalletEnabled() {
 }
 
 export function isAutomaticProExpiryEnabled() {
-  return !isAmplifyDeployment && process.env.FID_AUTOMATIC_PRO_EXPIRY === "true"
+  return isOnboardingDemoEnabled() || (!isAmplifyDeployment && process.env.FID_AUTOMATIC_PRO_EXPIRY === "true")
 }
 
 export function isEmailConfirmationRequired() {
