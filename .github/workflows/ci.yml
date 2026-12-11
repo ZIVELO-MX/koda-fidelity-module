@@ -54,6 +54,14 @@ jobs:
           pnpm exec prisma migrate deploy
           pnpm exec prisma migrate diff --from-url "$DIRECT_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
 
+      - name: Verify Amplify database access
+        run: |
+          node scripts/amplify-migrations.mjs --check
+          for migration in migrations/*.sql; do
+            psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f "$migration"
+          done
+          psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f scripts/check-amplify-db-access.sql
+
       - name: Lint
         run: pnpm lint
 
