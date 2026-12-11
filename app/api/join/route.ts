@@ -3,7 +3,7 @@ import { motivoOperacion } from "@/lib/operacion-de-tarjeta"
 import { mensajeDeAlta, motivoNoDisponible } from "@/lib/alta-estados"
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { ConflictError, cuerpoJson, ForbiddenError, getBusinessFromSession, handleApiError, NotFoundError, requestIdFrom, UnauthorizedError, ValidationError, withRequestId } from "@/lib/api-utils"
 import { isExpired } from "@/lib/card-utils"
 import { assertBusinessWritable, syncExpiredEntitlements } from "@/lib/account-lifecycle"
@@ -224,7 +224,7 @@ export async function POST(request: NextRequest) {
       throw new ValidationError("Identificador de tarjeta inválido")
     }
 
-    const { data: { user }, error: authError } = await (await createClient()).auth.getUser()
+    const { data: { user }, error: authError } = await getCurrentAuthUser()
     if (authError || !hasUsableCustomerEmail(user)) throw new UnauthorizedError()
 
     const correo = normalizeEmail(email)
@@ -306,8 +306,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (email) {
-      const supabase = await createClient()
-      const { data: { user }, error: authError } = await supabase.auth.getUser()
+      const { data: { user }, error: authError } = await getCurrentAuthUser()
       if (authError || !hasUsableCustomerEmail(user) || normalizeEmail(user.email) !== normalizeEmail(email)) {
         throw new UnauthorizedError()
       }

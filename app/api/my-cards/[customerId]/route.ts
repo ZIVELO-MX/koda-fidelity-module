@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { handleApiError, NotFoundError, ValidationError, UnauthorizedError, requestIdFrom, withRequestId } from "@/lib/api-utils"
 
 /**
@@ -21,8 +21,7 @@ export async function DELETE(
 ) {
   const requestId = requestIdFrom(_request)
   try {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const { data: { user } } = await getCurrentAuthUser()
     if (!user?.email) throw new UnauthorizedError()
 
     const { customerId } = await params

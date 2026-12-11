@@ -11,7 +11,7 @@ import { localDemoEvents, type LocalDemoEventResult } from "@/lib/local-demo-eve
 import { issueManualPlanChangeNotice, previewManualPlanChangeNotice } from "@/lib/manual-plan-change-notice"
 import { prisma } from "@/lib/prisma"
 import { withSerializableRetry } from "@/lib/serializable-retry"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 
 const day = 24 * 60 * 60 * 1000
 const operator = "demo-local"
@@ -32,8 +32,7 @@ export async function simulateLocalDemoEvent(
     return { error: "Este escenario requiere la política manual de fin del mes Pro." }
   }
 
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getCurrentAuthUser()
   if (!user) return { error: "Inicia sesión como administrador de demo." }
 
   try {

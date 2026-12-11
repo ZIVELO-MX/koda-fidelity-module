@@ -4,6 +4,9 @@ import { AccountReadOnlyError, ConflictError, ForbiddenError, NotFoundError, Val
 import { primaryReplacement, requireCardChangeConfirmation } from "@/lib/card-change-confirmation"
 import { isAutomaticProExpiryEnabled } from "@/lib/config"
 import { createAdminClient } from "@/lib/supabase-admin"
+import { avatarBucket, removeAvatar } from "@/lib/avatar-storage"
+import { amplifyAuthAdmin } from "@/lib/amplify-auth"
+import { isAmplifyDeployment } from "@/lib/config"
 
 type QueryDb = PrismaClient | Prisma.TransactionClient
 
@@ -454,8 +457,7 @@ export async function cleanupAvatarJob(db: PrismaClient, jobId: string) {
   const job = await db.avatarCleanupJob.findUnique({ where: { id: jobId } })
   if (!job) throw new NotFoundError("Trabajo de limpieza no encontrado")
   try {
-    const { error } = await createAdminClient().storage.from(job.bucket).remove([job.storagePath])
-    if (error) throw error
+    await removeAvatar(job.bucket, job.storagePath)
     return db.avatarCleanupJob.update({ where: { id: job.id }, data: { status: "COMPLETED", attempts: { increment: 1 }, deletedAt: new Date(), lastError: null } })
   } catch (error) {
     return db.avatarCleanupJob.update({ where: { id: job.id }, data: { status: "FAILED", attempts: { increment: 1 }, lastError: error instanceof Error ? error.message : "Error de limpieza" } })
@@ -477,9 +479,8 @@ export async function cleanupBusinessAvatar(db: PrismaClient, assetId: string) {
   const asset = await db.businessAvatarAsset.findUnique({ where: { id: assetId } })
   if (!asset) throw new NotFoundError("Avatar no encontrado")
   try {
-    const bucket = process.env.SUPABASE_PRIVATE_AVATAR_BUCKET || "avatars"
-    const { error } = await createAdminClient().storage.from(bucket).remove([asset.storagePath])
-    if (error) throw error
+    const bucket = avatarBucket()
+    await removeAvatar(bucket, asset.storagePath)
     return db.businessAvatarAsset.update({ where: { id: asset.id }, data: { status: "COMPLETED", attempts: { increment: 1 }, deletedAt: new Date(), lastError: null } })
   } catch (error) {
     return db.businessAvatarAsset.update({ where: { id: asset.id }, data: { status: "FAILED", attempts: { increment: 1 }, lastError: error instanceof Error ? error.message : "Error de limpieza" } })
@@ -507,7 +508,7 @@ async function prepareExecution(db: PrismaClient, closureId: string, businessId:
   const sharedIds = new Set([...profiles, ...otherMembers].flatMap((record) => record.authUserId ? [record.authUserId] : []))
   await db.accountClosureCleanupTask.createMany({
     data: [
-      ...assets.map((asset) => ({ executionId: execution.id, kind: "BUSINESS_AVATAR" as const, subjectId: asset.id, bucket: process.env.SUPABASE_PRIVATE_AVATAR_BUCKET || "avatars", storagePath: asset.storagePath })),
+      ...assets.map((asset) => ({ executionId: execution.id, kind: "BUSINESS_AVATAR" as const, subjectId: asset.id, bucket: avatarBucket(), storagePath: asset.storagePath })),
       ...authUserIds.filter((authUserId) => !sharedIds.has(authUserId)).map((subjectId) => ({ executionId: execution.id, kind: "AUTH_USER" as const, subjectId })),
     ],
     skipDuplicates: true,
@@ -517,11 +518,13 @@ async function prepareExecution(db: PrismaClient, closureId: string, businessId:
 
 async function runCleanupTask(db: PrismaClient, task: { id: string; kind: "BUSINESS_AVATAR" | "AUTH_USER"; subjectId: string; bucket: string | null; storagePath: string | null }) {
   try {
-    const admin = createAdminClient()
     if (task.kind === "BUSINESS_AVATAR") {
-      const { error } = await admin.storage.from(task.bucket!).remove([task.storagePath!])
-      if (error) throw error
+      await removeAvatar(task.bucket!, task.storagePath!)
+    } else if (isAmplifyDeployment) {
+      const { error } = await amplifyAuthAdmin().deleteUser({ userId: task.subjectId })
+      if (error && error.status !== 404) throw error
     } else {
+      const admin = createAdminClient()
       const { error: signOutError } = await admin.auth.admin.signOut(task.subjectId, "global")
       if (signOutError && !/not found/i.test(signOutError.message)) throw signOutError
       const { error } = await admin.auth.admin.deleteUser(task.subjectId)

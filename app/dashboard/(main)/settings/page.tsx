@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { redirect } from "next/navigation"
 import { SettingsClient } from "./settings-client"
 
@@ -12,8 +12,7 @@ export const metadata = { title: "Configuración" }
  * dónde saberlo, y decide qué bloques del negocio se pintan.
  */
 export default async function SettingsPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getCurrentAuthUser()
   if (!user?.email) redirect("/login")
 
   const userRecord = await prisma.user.findUnique({

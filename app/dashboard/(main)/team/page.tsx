@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { createAdminClient } from "@/lib/supabase-admin"
+import { isAmplifyDeployment } from "@/lib/config"
 import { redirect } from "next/navigation"
 import { TeamClient } from "./team-client"
 
@@ -8,8 +9,7 @@ import { TeamClient } from "./team-client"
 export const metadata = { title: "Equipo" }
 
 export default async function TeamPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getCurrentAuthUser()
   if (!user?.email) redirect("/login")
 
   const userRecord = await prisma.user.findUnique({
@@ -28,8 +28,9 @@ export default async function TeamPage() {
   // El último acceso dice si el miembro ya entró o sigue invitado. Se pide por
   // miembro: `listUsers` traía solo la primera página de Auth, que incluye a los
   // clientes de toda la plataforma, y con más de 100 cuentas fallaba.
-  const admin = createAdminClient()
+  const admin = isAmplifyDeployment ? null : createAdminClient()
   const users = await Promise.all(dbUsers.map(async ({ authUserId, ...u }) => {
+    if (!admin) return { ...u, hasLoggedIn: Boolean(authUserId) }
     const authUser = authUserId ? (await admin.auth.admin.getUserById(authUserId)).data.user : null
     return { ...u, hasLoggedIn: Boolean(authUser?.last_sign_in_at) }
   }))

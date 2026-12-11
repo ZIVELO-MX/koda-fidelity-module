@@ -2,15 +2,14 @@
 import { redirect } from "next/navigation"
 import { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { invitationTokenHash, normalizeEmail } from "@/lib/auth-security"
 
 export async function acceptTeamInvitation(formData: FormData) {
   const token = String(formData.get("token") || "")
   const tokenHash = invitationTokenHash(token)
   if (!tokenHash) redirect("/auth/error?error=Invitacion%20invalida")
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getCurrentAuthUser()
   if (!user?.email) redirect(`/login?next=${encodeURIComponent(`/invite?token=${token}`)}`)
   try {
     await prisma.$transaction(async (tx) => {

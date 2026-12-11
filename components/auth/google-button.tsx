@@ -4,6 +4,8 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Loader2 } from "lucide-react"
 import { createBrowserSupabase } from "@/lib/supabase-browser"
+import { isAmplifyDeployment } from "@/lib/config"
+import { toast } from "sonner"
 
 interface GoogleButtonProps {
   redirectTo?: string
@@ -16,6 +18,10 @@ export function GoogleButton({ redirectTo, label = "Continuar con Google", class
   const [error, setError] = useState<string | null>(null)
 
   const handleClick = async () => {
+    if (isAmplifyDeployment) {
+      toast.info("Funcionalidad no disponible en Amplify")
+      return
+    }
     setLoading(true)
     setError(null)
 

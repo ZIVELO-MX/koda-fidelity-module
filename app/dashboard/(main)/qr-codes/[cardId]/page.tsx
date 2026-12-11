@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { CardQRClient } from "./card-qr-client"
 
 export default async function CardQRPage({
@@ -10,8 +10,7 @@ export default async function CardQRPage({
 }) {
   const { cardId } = await params
 
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getCurrentAuthUser()
   if (!user?.email) redirect("/login")
 
   const business = await prisma.business.findFirst({

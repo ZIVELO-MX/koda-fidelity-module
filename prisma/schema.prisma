@@ -153,7 +153,7 @@ model User {
   business              Business?           @relation(fields: [businessId], references: [id], onDelete: Cascade)
   createdAt             DateTime            @default(now())
   updatedAt             DateTime            @updatedAt
-  authUserId            String?             @unique @db.Uuid
+  authUserId            String?             @unique
   passwordSetupRequired Boolean             @default(false)
   planChangeNoticeSeenAt DateTime            @default(now())
   invitationsSent       TeamInvitation[]    @relation("InvitationSender")
@@ -239,7 +239,7 @@ model SubscriptionRequest {
 
 model CustomerProfile {
   id              String             @id @default(cuid())
-  authUserId      String?            @unique @db.Uuid
+  authUserId      String?            @unique
   emailNormalized String             @unique
   name            String
   avatarPath      String?
@@ -363,7 +363,7 @@ model SignupIntent {
   email      String   @unique
   name       String?
   accountType SignupAccountType @default(BUSINESS)
-  authUserId String?  @unique @db.Uuid
+  authUserId String?  @unique
   status     String   @default("pending")
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
@@ -378,7 +378,7 @@ model TeamInvitation {
   status      String    @default("pending")
   expiresAt   DateTime
   acceptedAt  DateTime?
-  authUserId  String?   @db.Uuid
+  authUserId  String?
   businessId  String
   business    Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
   invitedById String

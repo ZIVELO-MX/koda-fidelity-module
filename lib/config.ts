@@ -18,7 +18,7 @@ export function isAutomaticProExpiryEnabled() {
 }
 
 export function isEmailConfirmationRequired() {
-  return process.env.FID_REQUIRE_EMAIL_CONFIRMATION === "true"
+  return isAmplifyDeployment || process.env.FID_REQUIRE_EMAIL_CONFIRMATION === "true"
 }
 
 export const config = {

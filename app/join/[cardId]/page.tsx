@@ -9,7 +9,7 @@ import { LoyaltyCardPreview } from "@/components/loyalty-card-preview"
 import { RedesNegocio } from "@/components/join/redes-negocio"
 import { Check, Loader2 } from "lucide-react"
 import { mensajeDeAlta, type MotivoAlta } from "@/lib/alta-estados"
-import { createBrowserSupabase } from "@/lib/supabase-browser"
+import { getBrowserSession } from "@/lib/browser-session"
 import { formatExpiryDate } from "@/lib/card-utils"
 import { isAmplifyDeployment } from "@/lib/config"
 import { toast } from "sonner"
@@ -106,8 +106,7 @@ export default function JoinCardPage() {
       }
       setCardData(card)
 
-      const supabase = createBrowserSupabase()
-      const { data: { session } } = await supabase.auth.getSession()
+      const session = await getBrowserSession()
       if (signal.aborted) return
       if (!session?.user?.email) {
         setStep("form")

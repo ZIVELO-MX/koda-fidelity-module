@@ -1,5 +1,8 @@
 "use client"
 
+import { isAmplifyDeployment } from "@/lib/config"
+import { toast } from "sonner"
+
 import { DashboardPageHeader } from "@/components/dashboard/page-header"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
@@ -175,6 +178,10 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
   }
 
   const handleInvite = async () => {
+    if (isAmplifyDeployment) {
+      toast.info("Funcionalidad no disponible en Amplify")
+      return
+    }
     setInviteLoading(true)
     setInviteError(null)
     try {

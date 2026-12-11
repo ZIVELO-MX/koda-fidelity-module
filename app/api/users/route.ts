@@ -19,6 +19,7 @@ import { cuerpoJson, getBusinessFromSession, handleApiError, requestIdFrom, requ
 import { createAdminClient } from "@/lib/supabase-admin"
 import { createInvitationToken, enforceRateLimit, normalizeEmail } from "@/lib/auth-security"
 import { sendSecureInviteEmail } from "@/lib/invite-email"
+import { isAmplifyDeployment } from "@/lib/config"
 
 export async function GET(request: NextRequest) {
   const requestId = requestIdFrom(request)
@@ -53,6 +54,9 @@ export async function POST(request: NextRequest) {
   try {
     const { business, user } = await requireWritableBusinessPrincipal()
     requireRole(user, "admin")
+    if (isAmplifyDeployment) {
+      return withRequestId(NextResponse.json({ error: "Funcionalidad no disponible en Amplify" }, { status: 501 }), requestId)
+    }
 
     const body = await cuerpoJson(request)
     const { name, role } = body

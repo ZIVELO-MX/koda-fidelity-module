@@ -1,14 +1,13 @@
 "use server"
 
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { planChangeForEvent, planChangeFromMetadata } from "@/lib/plan-change-notice"
 
 export async function acknowledgePlanChangeNotice(eventId: string): Promise<boolean> {
   if (!eventId || eventId.length > 64) return false
 
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getCurrentAuthUser()
   if (!user) return false
 
   const member = await prisma.user.findUnique({

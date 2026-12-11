@@ -2,6 +2,9 @@ import { randomUUID } from "node:crypto"
 import sharp from "sharp"
 import { ValidationError } from "@/lib/api-utils"
 import { createAdminClient } from "@/lib/supabase-admin"
+import { isAmplifyDeployment } from "@/lib/config"
+import { removeAmplifyObject, uploadAmplifyObject } from "@/lib/amplify-storage"
+import { siteConfig } from "@/lib/site-config"
 
 export const BUSINESS_LOGO_BUCKET = "business-logos"
 const MAX_BYTES = 2 * 1024 * 1024
@@ -33,14 +36,30 @@ export async function normalizeBusinessLogo(value: unknown): Promise<Buffer> {
 }
 
 export async function uploadBusinessLogo(businessId: string, image: Buffer) {
-  const bucket = createAdminClient().storage.from(BUSINESS_LOGO_BUCKET)
   const path = `${businessId}/${randomUUID()}.png`
+  if (isAmplifyDeployment) {
+    await uploadAmplifyObject(BUSINESS_LOGO_BUCKET, path, image, "image/png")
+    return new URL(`/logos/${path}`, siteConfig.url).href
+  }
+  const bucket = createAdminClient().storage.from(BUSINESS_LOGO_BUCKET)
   const { error } = await bucket.upload(path, image, { contentType: "image/png", upsert: false })
   if (error) throw error
   return bucket.getPublicUrl(path).data.publicUrl
 }
 
 export async function removeStoredBusinessLogo(businessId: string, logoUrl: string | null | undefined, requestId: string) {
+  if (isAmplifyDeployment) {
+    const prefix = new URL(`/logos/${businessId}/`, siteConfig.url).href
+    if (!logoUrl?.startsWith(prefix)) return
+    const file = logoUrl.slice(prefix.length)
+    if (!/^[0-9a-f-]{36}\.png$/i.test(file)) return
+    try {
+      await removeAmplifyObject(BUSINESS_LOGO_BUCKET, `${businessId}/${file}`)
+    } catch {
+      console.error("No se pudo limpiar el logo anterior", { requestId })
+    }
+    return
+  }
   if (!logoUrl?.includes(`/object/public/${BUSINESS_LOGO_BUCKET}/`)) return
   try {
     const bucket = createAdminClient().storage.from(BUSINESS_LOGO_BUCKET)

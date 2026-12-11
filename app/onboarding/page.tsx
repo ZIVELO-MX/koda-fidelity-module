@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation"
 import type { Metadata } from "next"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { Alta } from "@/components/onboarding/alta"
 import { prisma } from "@/lib/prisma"
 
@@ -18,8 +18,7 @@ export const metadata: Metadata = {
  * de servidor.
  */
 export default async function OnboardingPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getCurrentAuthUser()
   if (!user?.email) redirect("/login")
 
   const userRecord = await prisma.user.findUnique({

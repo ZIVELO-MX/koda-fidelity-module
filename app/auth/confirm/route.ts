@@ -3,8 +3,10 @@ import { createSupabaseReqResClient } from "@/lib/supabase-req-res"
 import { isSupportedAuthType, resolveAuthRedirect } from "@/lib/auth-redirect"
 import { provisionSignup } from "@/lib/signup-provisioning"
 import { prisma } from "@/lib/prisma"
+import { isAmplifyDeployment } from "@/lib/config"
 
 export async function GET(request: NextRequest) {
+  if (isAmplifyDeployment) return NextResponse.redirect(new URL("/login", request.url))
   const { searchParams } = new URL(request.url)
   const token_hash = searchParams.get("token_hash")
   const type = searchParams.get("type")

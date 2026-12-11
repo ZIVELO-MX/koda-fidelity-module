@@ -1,11 +1,14 @@
 "use server"
 
 import { authService } from "@/lib/auth-service"
-import { config } from "@/lib/config"
+import { config, isAmplifyDeployment } from "@/lib/config"
+import { postAmplifyAuth } from "@/lib/amplify-auth"
+import { siteConfig } from "@/lib/site-config"
 import { prisma } from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { createAdminClient } from "@/lib/supabase-admin"
 import { enforceRateLimit, normalizeEmail } from "@/lib/auth-security"
 import { provisionSignup } from "@/lib/signup-provisioning"
@@ -30,7 +33,12 @@ export async function login(_prev: AuthResult, formData: FormData): Promise<Auth
     const requestHeaders = await headers()
     await enforceRateLimit("login-identity", normalizeEmail(email), 10, 15 * 60 * 1000)
     await enforceRateLimit("login-ip", requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown", 30, 15 * 60 * 1000)
-    await authService.signIn(email, password)
+    if (isAmplifyDeployment) {
+      const signedIn = await postAmplifyAuth("sign-in/email", { email: normalizeEmail(email), password })
+      if (!signedIn.session) throw new Error("Amplify Auth no devolvió una sesión")
+    } else {
+      await authService.signIn(email, password)
+    }
   } catch (err) {
     const kind = classifyLoginError(err)
     if (kind === "invalid_credentials") {
@@ -47,8 +55,14 @@ export async function login(_prev: AuthResult, formData: FormData): Promise<Auth
     return { error: `No fue posible iniciar sesión temporalmente. Código de referencia: ${requestId}` }
   }
 
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getCurrentAuthUser()
+  if (isAmplifyDeployment && user?.email) {
+    const intent = await prisma.signupIntent.findUnique({ where: { email: normalizeEmail(user.email) } })
+    if (intent?.status === "pending" && (!intent.authUserId || intent.authUserId === user.id)) {
+      await prisma.signupIntent.updateMany({ where: { id: intent.id, authUserId: null }, data: { authUserId: user.id } })
+      await provisionSignup(user.id)
+    }
+  }
 
   const member = user
     ? await prisma.user.findUnique({
@@ -79,6 +93,17 @@ export async function updatePassword(_prev: AuthResult, formData: FormData): Pro
   const missingRule = reglaQueFalta(password ?? "")
   if (missingRule) return { error: `A la contraseña le falta: ${missingRule.toLowerCase()}` }
   if (password !== confirm) return { error: "Las contraseñas no coinciden" }
+
+  if (isAmplifyDeployment) {
+    const token = formData.get("recoveryToken")
+    if (typeof token !== "string" || !token) return { error: "Solicita un enlace para restablecer tu contraseña." }
+    try {
+      await postAmplifyAuth("reset-password", { token, newPassword: password })
+    } catch {
+      return { error: "El enlace no se pudo usar. Solicita uno nuevo." }
+    }
+    redirect("/login")
+  }
 
   const supabase = await createClient()
   const { data: { user }, error } = await supabase.auth.updateUser({
@@ -140,7 +165,7 @@ export async function signup(_prev: AuthResult, formData: FormData): Promise<Aut
     throw err
   }
   try {
-    await prisma.signupIntent.upsert({ where: { email: normalizedEmail }, create: { email: normalizedEmail, name, accountType: accountType as "BUSINESS" | "CUSTOMER" }, update: { name, accountType: accountType as "BUSINESS" | "CUSTOMER", status: "pending" } })
+    await prisma.signupIntent.upsert({ where: { email: normalizedEmail }, create: { email: normalizedEmail, name, accountType: accountType as "BUSINESS" | "CUSTOMER" }, update: isAmplifyDeployment ? {} : { name, accountType: accountType as "BUSINESS" | "CUSTOMER", status: "pending" } })
   } catch (error) {
     logSignupFailure("persist_intent", requestId, error)
     return { error: `No pudimos preparar tu registro. Inténtalo de nuevo. Código de referencia: ${requestId}` }
@@ -149,7 +174,17 @@ export async function signup(_prev: AuthResult, formData: FormData): Promise<Aut
   let data: { user: { id: string } | null; session: unknown | null }
   let error: { name?: string; code?: string; status?: number } | null
   try {
-    if (debugSignup) {
+    if (isAmplifyDeployment) {
+      const destination = safeNextPath(next, accountType === "CUSTOMER" ? "/dashboard/my-cards" : "/onboarding")
+      const callback = new URL("/login", siteConfig.url)
+      callback.searchParams.set("next", destination)
+      const result = await postAmplifyAuth("sign-up/email", {
+        email: normalizedEmail, password, name: name || normalizedEmail.split("@")[0], callbackURL: callback.href,
+      })
+      if (!result.session) return { success: true }
+      data = { user: result.user ?? null, session: true }
+      error = null
+    } else if (debugSignup) {
       ({ data, error } = await createDebugUser(normalizedEmail, password, name || normalizedEmail.split("@")[0]))
     } else {
       const supabase = await createClient()
@@ -231,7 +266,12 @@ export async function sendPasswordReset(_prev: AuthResult, formData: FormData): 
     const requestHeaders = await headers()
     await enforceRateLimit("password-reset", normalizeEmail(email), 3, 15 * 60 * 1000)
     await enforceRateLimit("password-reset-ip", requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown", 20, 15 * 60 * 1000)
-    await authService.sendPasswordResetEmail(email.trim(), { redirectTo })
+    if (isAmplifyDeployment) {
+      const recovery = new URL("/dashboard/update-password?reason=recovery", siteConfig.url)
+      await postAmplifyAuth("request-password-reset", { email: normalizeEmail(email), redirectTo: recovery.href })
+    } else {
+      await authService.sendPasswordResetEmail(email.trim(), { redirectTo })
+    }
     return { success: true }
   } catch (err) {
     if (err instanceof RateLimitError) return { error: DEMASIADOS_INTENTOS }
@@ -244,7 +284,8 @@ export async function sendPasswordReset(_prev: AuthResult, formData: FormData): 
 }
 
 export async function logout() {
-  await authService.signOut()
+  if (isAmplifyDeployment) await postAmplifyAuth("sign-out", {}, true)
+  else await authService.signOut()
   revalidatePath("/login")
   redirect("/login")
 }

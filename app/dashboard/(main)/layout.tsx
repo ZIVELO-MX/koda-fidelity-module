@@ -2,7 +2,7 @@ import { DashboardLayoutClient } from "@/components/dashboard/dashboard-layout-c
 import { LocalDemoEventsMenu } from "@/components/dashboard/local-demo-events-menu"
 import { derivarMarca } from "@/lib/color-marca"
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { resolveEffectiveEntitlements, syncExpiredEntitlements } from "@/lib/account-lifecycle"
 import { latestPlanChangeNotice } from "@/lib/plan-change-notice"
 import { isLocalDemoAdmin, localDemoEnabled } from "@/lib/local-demo-accounts"
@@ -15,8 +15,7 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode
 }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getCurrentAuthUser()
   if (!user?.email) redirect("/login")
 
   const userRecord = await prisma.user.findUnique({

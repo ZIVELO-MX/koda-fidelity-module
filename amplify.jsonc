@@ -5,5 +5,10 @@
     "build": "npm run build:amplify",
     "output_directory": ".amplify"
   },
-  "backend": {}
+  "backend": {
+    "auth": {
+      "appName": "Koda Fidelity",
+      "emailAndPassword": { "enabled": true, "requireEmailVerification": true }
+    }
+  }
 }
