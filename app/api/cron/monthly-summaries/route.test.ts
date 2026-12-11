@@ -41,4 +41,16 @@ describe("monthly summary scheduler", () => {
     expect(await response.json()).toEqual({ processed: 3 })
     expect(obtenerResumen.mock.calls.map(([, negocio, mes]) => [negocio.id, mes])).toEqual([["mx", "2026-11"], ["tj", "2026-10"], ["nuevo", "2026-11"]])
   })
+
+  it("keeps going when one business fails and reports it to the scheduler", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    obtenerResumen.mockImplementation(async (_db, negocio) => {
+      if (negocio.id === "mx") throw new Error("database timeout")
+      return {}
+    })
+    const response = await POST(request("Bearer cron-secret"))
+    expect(response.status).toBe(500)
+    expect(await response.json()).toMatchObject({ code: "KF-SYS-001", processed: 2, failed: 1, retryable: true })
+    expect(obtenerResumen.mock.calls.map(([, negocio]) => negocio.id)).toEqual(["mx", "tj", "nuevo"])
+  })
 })

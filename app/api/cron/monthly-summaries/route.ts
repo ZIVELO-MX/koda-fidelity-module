@@ -11,7 +11,7 @@ import { obtenerResumen } from "@/lib/resumen-mensual-servidor"
  *   post:
  *     tags: [System]
  *     summary: Save the closed-month summary of each business
- *     responses: { 200: { description: Number of businesses checked } }
+ *     responses: { 200: { description: Number of businesses checked }, 500: { description: Some businesses failed; the rest were saved } }
  */
 
 /**
@@ -30,11 +30,21 @@ export async function POST(request: NextRequest) {
     const ahora = new Date()
     const negocios = await prisma.business.findMany({ select: { id: true, timezone: true, createdAt: true } })
     let processed = 0
+    let failed = 0
     for (const negocio of negocios) {
-      const mes = ultimoMesCerrado(ahora, negocio.timezone)
-      if (mesLocal(negocio.createdAt, negocio.timezone) > mes) continue
-      await obtenerResumen(prisma, negocio, mes, ahora)
-      processed++
+      // Un negocio que falla no deja sin resumen a los demás; se reintenta en la siguiente hora.
+      try {
+        const mes = ultimoMesCerrado(ahora, negocio.timezone)
+        if (mesLocal(negocio.createdAt, negocio.timezone) > mes) continue
+        await obtenerResumen(prisma, negocio, mes, ahora)
+        processed++
+      } catch (error) {
+        failed++
+        console.error("No se pudo guardar el resumen mensual", { requestId, businessId: negocio.id, errorName: error instanceof Error ? error.name : "UnknownError" })
+      }
+    }
+    if (failed) {
+      return withRequestId(NextResponse.json({ error: "Internal server error", code: "KF-SYS-001", action: "Revisa los registros; el scheduler lo reintenta en la siguiente hora.", requestId, retryable: true, processed, failed }, { status: 500 }), requestId)
     }
     return withRequestId(NextResponse.json({ processed }), requestId)
   } catch (error) {
