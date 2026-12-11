@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Plus, Search, Archive } from "lucide-react"
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { LoyaltyCardPreview } from "@/components/loyalty-card-preview"
 import { daysUntilExpiry, formatExpiryDate, isExpired } from "@/lib/card-utils"
 import { resolveEffectiveEntitlements, syncExpiredEntitlements } from "@/lib/account-lifecycle"
@@ -28,8 +28,7 @@ export default async function CardsPage({
   const { q, status: statusParam } = await searchParams
   const status: Status = (["all", "active", "expired"].includes(statusParam ?? "") ? statusParam : "all") as Status
 
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getCurrentAuthUser()
 
   if (!user?.email) redirect("/login")
 

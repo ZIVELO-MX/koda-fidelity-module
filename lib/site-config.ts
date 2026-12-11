@@ -11,6 +11,11 @@ function resolverUrlBase(): string {
   const explicita = process.env.NEXT_PUBLIC_BASE_URL
   if (explicita) return explicita.replace(/\/$/, "")
 
+  const amplifyUrl = process.env.AMPLIFY_APP_URL
+  if (process.env.NEXT_PUBLIC_KODA_AMPLIFY === "true" && amplifyUrl) {
+    return new URL(amplifyUrl.includes("://") ? amplifyUrl : `https://${amplifyUrl}`).origin
+  }
+
   const deVercel = process.env.NEXT_PUBLIC_VERCEL_URL
   if (deVercel) return `https://${deVercel}`
 
