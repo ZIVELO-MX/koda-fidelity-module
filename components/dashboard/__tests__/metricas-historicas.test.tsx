@@ -46,6 +46,14 @@ describe("MetricasHistoricas", () => {
   beforeAll(() => configure({ asyncUtilTimeout: 2_500 }))
   afterAll(() => configure({ asyncUtilTimeout: timeoutOriginal }))
 
+  it("fecha la última actividad de cada tarjeta en la zona del negocio", async () => {
+    // 18:00 UTC del 22 ya es el 23 en Tokio, aquí y en el CI.
+    responder(200, { ...DATOS, period: { ...DATOS.period, timezone: "Asia/Tokyo" } })
+    render(<MetricasHistoricas />)
+    const fecha = await screen.findByText(/^23 sep/)
+    expect(fecha).toHaveAttribute("datetime", "2026-09-22T18:00:00.000Z")
+  })
+
   it("pide el periodo por defecto y lo cambia sin recargar la página", async () => {
     const llamadas = responder(200, DATOS)
     render(<MetricasHistoricas />)
