@@ -45,6 +45,7 @@ interface EditCardFormProps {
   cardId: string
   businessName: string
   businessLogo?: string | null
+  businessColor?: string | null
   initialName: string
   initialReward: string
   initialColor: string
@@ -66,6 +67,7 @@ export function EditCardForm({
   cardId,
   businessName,
   businessLogo,
+  businessColor = null,
   initialName,
   initialReward,
   initialColor,
@@ -334,7 +336,7 @@ export function EditCardForm({
           />
 
           <section className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-6">
-            <CardBrandColorPicker value={color} onChange={setColor} />
+            <CardBrandColorPicker value={color} onChange={setColor} brandPreset={{ color: businessColor, businessName }} />
 
             <div className="space-y-2">
               <Label>Color del texto</Label>
@@ -501,7 +503,7 @@ export function EditCardForm({
                     className={cn(
                       "min-h-10 flex-1 px-3 transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:flex-none",
                       previewMode === modo
-                        ? "bg-primary text-primary-foreground"
+                        ? "bg-action text-action-foreground"
                         : "bg-card text-muted-foreground hover:text-foreground",
                     )}
                   >

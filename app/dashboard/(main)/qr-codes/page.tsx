@@ -1,7 +1,7 @@
 "use client"
 
 import { QRCodeSVG } from "qrcode.react"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Loader2 } from "lucide-react"
 import { useState, useEffect } from "react"
 import Link from "next/link"
@@ -66,9 +66,11 @@ export default function QRCodesPage() {
           {cards.map((card) => {
             const url = `${baseUrl}/join/${card.id}`
             return (
-              <div
+              <Link
                 key={card.id}
-                className="bg-card rounded-2xl border border-border overflow-hidden transition-shadow hover:shadow-md"
+                href={`/dashboard/qr-codes/${card.id}`}
+                aria-label={`Ver Detalles: ${card.name}`}
+                className="block overflow-hidden rounded-2xl border border-border bg-card transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <div className="h-2" style={{ backgroundColor: card.brandColor }} />
                 
@@ -105,11 +107,9 @@ export default function QRCodesPage() {
                     <p className="text-sm text-foreground font-mono truncate">{url}</p>
                   </div>
 
-                  <Button variant="outline" className="w-full" asChild>
-                    <Link href={`/dashboard/qr-codes/${card.id}`}>Ver Detalles</Link>
-                  </Button>
+                  <span className={buttonVariants({ variant: "outline", className: "w-full" })}>Ver Detalles</span>
                 </div>
-              </div>
+              </Link>
             )
           })}
         </div>
