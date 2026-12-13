@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { prisma } from "@/lib/prisma"
 import { NextResponse } from "next/server"
 import type { Role } from "@prisma/client"
@@ -127,8 +127,7 @@ export type SessionBusiness = {
 }
 
 export async function getBusinessFromSession(): Promise<SessionBusiness> {
-  const supabase = await createClient()
-  const { data: { user: authUser }, error } = await supabase.auth.getUser()
+  const { data: { user: authUser }, error } = await getCurrentAuthUser()
 
   if (error || !authUser) {
     throw new UnauthorizedError()
@@ -157,8 +156,7 @@ export async function getBusinessFromSession(): Promise<SessionBusiness> {
 }
 
 export const getAccountPrincipal = async () => {
-  const supabase = await createClient()
-  const { data: { user }, error } = await supabase.auth.getUser()
+  const { data: { user }, error } = await getCurrentAuthUser()
   if (error || !user) throw new UnauthorizedError()
   return user
 }

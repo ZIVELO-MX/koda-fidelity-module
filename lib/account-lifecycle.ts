@@ -4,6 +4,9 @@ import { AccountReadOnlyError, ConflictError, ForbiddenError, NotFoundError, Val
 import { primaryReplacement, requireCardChangeConfirmation } from "@/lib/card-change-confirmation"
 import { isAutomaticProExpiryEnabled } from "@/lib/config"
 import { createAdminClient } from "@/lib/supabase-admin"
+import { avatarBucket, removeAvatar } from "@/lib/avatar-storage"
+import { amplifyAuthAdmin } from "@/lib/amplify-auth"
+import { isAmplifyDemo, isAmplifyDeployment } from "@/lib/config"
 
 type QueryDb = PrismaClient | Prisma.TransactionClient
 
@@ -40,7 +43,7 @@ export function addGraceDays(date: Date, days = 30) {
 
 export function periodForInterval(start: Date, interval: "MONTHLY" | "ANNUAL") { return addCalendarMonths(start, interval === "ANNUAL" ? 12 : 1) }
 
-export async function activateManualSubscription(db: PrismaClient, input: ManualSubscriptionInput) {
+export async function activateManualSubscription(db: QueryDb, input: ManualSubscriptionInput) {
   // Sin `plan`, renovar caía en LITE mensual y bajaba a un negocio Pro anual.
   const vigente = input.action === "renew" && (!input.plan || !input.billingInterval)
     ? await db.subscription.findFirst({ where: { businessId: input.businessId, status: "ACTIVE" }, orderBy: { createdAt: "desc" } })
@@ -63,7 +66,7 @@ export async function activateManualSubscription(db: PrismaClient, input: Manual
     if (previous.businessId !== input.businessId) throw new ConflictError("La clave de operación ya pertenece a otro negocio")
     return db.subscription.findFirstOrThrow({ where: { businessId: input.businessId, status: "ACTIVE" }, orderBy: { createdAt: "desc" } })
   }
-  return withSerializableRetry(() => db.$transaction(async (tx) => {
+  const activate = async (tx: Prisma.TransactionClient) => {
     const previousSubscription = await tx.subscription.findFirst({
       where: { businessId: input.businessId, status: "ACTIVE" },
       orderBy: { createdAt: "desc" },
@@ -103,11 +106,15 @@ export async function activateManualSubscription(db: PrismaClient, input: Manual
       preferredCardId,
       preserveDrafts: previousPlan === "PRO" && effective.plan === "LITE",
     })
+    const primaryCard = entitledCards[0]
     const updatedSubscription = await tx.subscription.update({ where: { id: subscription.id }, data: { liteCardId: effective.plan === "LITE" ? (entitledCards[0]?.id ?? null) : preferredCardId } })
     await tx.onboardingProgress.updateMany({ where: { businessId: input.businessId }, data: { status: "ACTIVE", step: "PAYWALL" } })
-    await tx.billingAuditEvent.create({ data: { businessId: input.businessId, action, operator: input.operator ?? "internal", idempotencyKey, externalReference: input.externalReference, metadata: { plan, previousPlan, effectivePlan: effective.plan, billingInterval, amountMinor: input.amountMinor ?? 0, proTrialEndsAt: proTrialEndsAt?.toISOString() ?? null, summary: input.summary?.trim() || null } } })
+    await tx.billingAuditEvent.create({ data: { businessId: input.businessId, action, operator: input.operator ?? "internal", idempotencyKey, externalReference: input.externalReference, metadata: { plan, previousPlan, effectivePlan: effective.plan, ...(primaryCard?.liteDesignFallback && { liteFallbackCardName: primaryCard.name }), billingInterval, amountMinor: input.amountMinor ?? 0, proTrialEndsAt: proTrialEndsAt?.toISOString() ?? null, summary: input.summary?.trim() || null } } })
     return updatedSubscription
-  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 30_000 }))
+  }
+  return "$transaction" in db
+    ? withSerializableRetry(() => db.$transaction(activate, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 30_000 }))
+    : activate(db)
 }
 
 export async function deactivateManualSubscription(db: PrismaClient, input: {
@@ -186,7 +193,7 @@ export async function applyEntitlements(db: PrismaClient | Prisma.TransactionCli
     for (const card of cards.filter((candidate) => candidate.status !== "ARCHIVED")) {
       await db.loyaltyCard.update({ where: { id: card.id }, data: { isActive: true, isLite: false, status: "ACTIVE", effectiveThemeId: card.selectedThemeId, effectiveFinishCode: card.selectedFinishCode } })
     }
-    return cards.filter((candidate) => candidate.status !== "ARCHIVED")
+    return cards.filter((candidate) => candidate.status !== "ARCHIVED").map((card) => ({ ...card, liteDesignFallback: false }))
   }
   const proThemeIds = options.preferProTheme
     ? new Set((await db.loyaltyTheme.findMany({ where: { plan: "PRO" }, select: { id: true } })).map(({ id }) => id))
@@ -198,6 +205,7 @@ export async function applyEntitlements(db: PrismaClient | Prisma.TransactionCli
     ?? candidates.find((card) => card.isLite)
     ?? candidates[0]
   if (!keep) return []
+  let liteDesignFallback = false
   for (const card of managedCards) {
     const effectiveThemeId = card.selectedThemeId
       ? (await db.loyaltyTheme.findUnique({ where: { id: card.selectedThemeId }, select: { plan: true } }))?.plan === "PRO"
@@ -205,12 +213,15 @@ export async function applyEntitlements(db: PrismaClient | Prisma.TransactionCli
         : card.selectedThemeId
       : null
     if (card.id === keep.id) {
+      const previousFinish = card.status === "DRAFT" ? card.selectedFinishCode : card.effectiveFinishCode
+      const previousTheme = card.status === "DRAFT" ? card.selectedThemeId : card.effectiveThemeId
+      liteDesignFallback = Boolean(previousFinish || (previousTheme && previousTheme !== effectiveThemeId))
       await db.loyaltyCard.update({ where: { id: card.id }, data: { isActive: true, isLite: true, status: "ACTIVE", effectiveThemeId, effectiveFinishCode: null } })
     } else {
       await db.loyaltyCard.update({ where: { id: card.id }, data: { isActive: false, isLite: false, status: "LOCKED_BY_PLAN", effectiveThemeId, effectiveFinishCode: null } })
     }
   }
-  return [keep]
+  return [{ ...keep, liteDesignFallback }]
 }
 
 export async function configurePrimaryCard(db: PrismaClient, businessId: string, cardId: string, confirmation?: string | null) {
@@ -347,6 +358,7 @@ export async function syncExpiredEntitlements(db: PrismaClient, businessId: stri
       where: { id: subscription.id },
       data: { liteCardId: entitledCards[0]?.id ?? null },
     })
+    const primaryCard = entitledCards[0]
     await tx.billingAuditEvent.upsert({
       where: { idempotencyKey: `trial-expired:${subscription.id}` },
       create: {
@@ -354,7 +366,7 @@ export async function syncExpiredEntitlements(db: PrismaClient, businessId: stri
         action: "expire_pro_trial",
         operator: "system",
         idempotencyKey: `trial-expired:${subscription.id}`,
-        metadata: { previousPlan: "PRO", effectivePlan: "LITE", proTrialEndsAt: subscription.proTrialEndsAt?.toISOString() ?? null, expiredAt: now.toISOString() },
+        metadata: { previousPlan: "PRO", effectivePlan: "LITE", ...(primaryCard?.liteDesignFallback && { liteFallbackCardName: primaryCard.name }), proTrialEndsAt: subscription.proTrialEndsAt?.toISOString() ?? null, expiredAt: now.toISOString() },
       },
       update: {},
     })
@@ -388,6 +400,7 @@ export async function createCustomerProfile(db: PrismaClient, input: { authUserI
   const byEmail = await db.customerProfile.findUnique({ where: { emailNormalized } })
   if (byAuth && byEmail && byAuth.id !== byEmail.id) throw new ConflictError("La identidad y el correo pertenecen a perfiles distintos")
   if (byEmail?.authUserId && byEmail.authUserId !== input.authUserId) throw new ConflictError("El correo ya pertenece a otra identidad")
+  if (isAmplifyDemo() && byEmail && byEmail.authUserId !== input.authUserId) throw new ConflictError("El perfil ya existe")
   if (byAuth) return db.customerProfile.update({ where: { id: byAuth.id }, data: { name: input.name.trim(), emailNormalized, avatarPath: input.avatarPath === undefined ? byAuth.avatarPath : input.avatarPath } })
   if (byEmail && !byEmail.authUserId) return db.customerProfile.update({ where: { id: byEmail.id }, data: { authUserId: input.authUserId, name: input.name.trim(), avatarPath: input.avatarPath ?? byEmail.avatarPath } })
   return db.customerProfile.create({ data: { authUserId: input.authUserId, emailNormalized, name: input.name.trim(), avatarPath: input.avatarPath ?? null } })
@@ -410,7 +423,7 @@ export async function cancelClosure(db: PrismaClient, businessId: string, now = 
   return canceled
 }
 
-export async function assertBusinessWritable(db: PrismaClient, businessId: string) {
+export async function assertBusinessWritable(db: QueryDb, businessId: string) {
   const closure = await db.accountClosure.findFirst({
     where: { businessId, status: { in: ["SCHEDULED", "PROCESSING", "FAILED"] } },
     orderBy: { scheduledFor: "asc" },
@@ -451,8 +464,7 @@ export async function cleanupAvatarJob(db: PrismaClient, jobId: string) {
   const job = await db.avatarCleanupJob.findUnique({ where: { id: jobId } })
   if (!job) throw new NotFoundError("Trabajo de limpieza no encontrado")
   try {
-    const { error } = await createAdminClient().storage.from(job.bucket).remove([job.storagePath])
-    if (error) throw error
+    await removeAvatar(job.bucket, job.storagePath)
     return db.avatarCleanupJob.update({ where: { id: job.id }, data: { status: "COMPLETED", attempts: { increment: 1 }, deletedAt: new Date(), lastError: null } })
   } catch (error) {
     return db.avatarCleanupJob.update({ where: { id: job.id }, data: { status: "FAILED", attempts: { increment: 1 }, lastError: error instanceof Error ? error.message : "Error de limpieza" } })
@@ -474,9 +486,8 @@ export async function cleanupBusinessAvatar(db: PrismaClient, assetId: string) {
   const asset = await db.businessAvatarAsset.findUnique({ where: { id: assetId } })
   if (!asset) throw new NotFoundError("Avatar no encontrado")
   try {
-    const bucket = process.env.SUPABASE_PRIVATE_AVATAR_BUCKET || "avatars"
-    const { error } = await createAdminClient().storage.from(bucket).remove([asset.storagePath])
-    if (error) throw error
+    const bucket = avatarBucket()
+    await removeAvatar(bucket, asset.storagePath)
     return db.businessAvatarAsset.update({ where: { id: asset.id }, data: { status: "COMPLETED", attempts: { increment: 1 }, deletedAt: new Date(), lastError: null } })
   } catch (error) {
     return db.businessAvatarAsset.update({ where: { id: asset.id }, data: { status: "FAILED", attempts: { increment: 1 }, lastError: error instanceof Error ? error.message : "Error de limpieza" } })
@@ -504,7 +515,7 @@ async function prepareExecution(db: PrismaClient, closureId: string, businessId:
   const sharedIds = new Set([...profiles, ...otherMembers].flatMap((record) => record.authUserId ? [record.authUserId] : []))
   await db.accountClosureCleanupTask.createMany({
     data: [
-      ...assets.map((asset) => ({ executionId: execution.id, kind: "BUSINESS_AVATAR" as const, subjectId: asset.id, bucket: process.env.SUPABASE_PRIVATE_AVATAR_BUCKET || "avatars", storagePath: asset.storagePath })),
+      ...assets.map((asset) => ({ executionId: execution.id, kind: "BUSINESS_AVATAR" as const, subjectId: asset.id, bucket: avatarBucket(), storagePath: asset.storagePath })),
       ...authUserIds.filter((authUserId) => !sharedIds.has(authUserId)).map((subjectId) => ({ executionId: execution.id, kind: "AUTH_USER" as const, subjectId })),
     ],
     skipDuplicates: true,
@@ -514,11 +525,13 @@ async function prepareExecution(db: PrismaClient, closureId: string, businessId:
 
 async function runCleanupTask(db: PrismaClient, task: { id: string; kind: "BUSINESS_AVATAR" | "AUTH_USER"; subjectId: string; bucket: string | null; storagePath: string | null }) {
   try {
-    const admin = createAdminClient()
     if (task.kind === "BUSINESS_AVATAR") {
-      const { error } = await admin.storage.from(task.bucket!).remove([task.storagePath!])
-      if (error) throw error
+      await removeAvatar(task.bucket!, task.storagePath!)
+    } else if (isAmplifyDeployment) {
+      const { error } = await amplifyAuthAdmin().deleteUser({ userId: task.subjectId })
+      if (error && error.status !== 404) throw error
     } else {
+      const admin = createAdminClient()
       const { error: signOutError } = await admin.auth.admin.signOut(task.subjectId, "global")
       if (signOutError && !/not found/i.test(signOutError.message)) throw signOutError
       const { error } = await admin.auth.admin.deleteUser(task.subjectId)

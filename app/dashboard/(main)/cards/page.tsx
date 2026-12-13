@@ -1,11 +1,12 @@
 import { DashboardPageHeader } from "@/components/dashboard/page-header"
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
-import { Plus, Search, Archive } from "lucide-react"
+import { Plus, Search, Archive, CreditCard } from "lucide-react"
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { LoyaltyCardPreview } from "@/components/loyalty-card-preview"
 import { daysUntilExpiry, formatExpiryDate, isExpired } from "@/lib/card-utils"
 import { resolveEffectiveEntitlements, syncExpiredEntitlements } from "@/lib/account-lifecycle"
@@ -28,8 +29,7 @@ export default async function CardsPage({
   const { q, status: statusParam } = await searchParams
   const status: Status = (["all", "active", "expired"].includes(statusParam ?? "") ? statusParam : "all") as Status
 
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getCurrentAuthUser()
 
   if (!user?.email) redirect("/login")
 
@@ -134,21 +134,26 @@ export default async function CardsPage({
       </div>
 
       {cards.length === 0 ? (
-        <div className="text-center py-20">
-          <h3 className="text-lg font-semibold text-foreground mb-2">
-            {q ? "No se encontraron tarjetas" : status === "expired" ? "Sin tarjetas vencidas" : "Aún no tienes tarjetas"}
-          </h3>
-          <p className="text-muted-foreground mb-6">
-            {q ? "Intenta con otro término de búsqueda"
-              : status === "expired" ? "Todas tus tarjetas están activas 🎉"
-              : "Crea tu primera tarjeta de lealtad para empezar"}
-          </p>
+        <Empty className="border border-solid bg-card">
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><CreditCard aria-hidden="true" /></EmptyMedia>
+            <EmptyTitle role="heading" aria-level={2}>
+              {q ? "No se encontraron tarjetas" : status === "expired" ? "Sin tarjetas vencidas" : status === "active" ? "Sin tarjetas activas" : "Aún no tienes tarjetas"}
+            </EmptyTitle>
+            <EmptyDescription>
+              {q ? "Intenta con otro término de búsqueda."
+                : status === "expired" ? "Las tarjetas vencidas aparecerán aquí."
+                : "Crea una tarjeta de lealtad para empezar."}
+            </EmptyDescription>
+          </EmptyHeader>
           {!q && status !== "expired" && (
-            <Button asChild>
-              <Link href="/dashboard/cards/new"><Plus className="h-4 w-4 mr-2" />Crear Tarjeta</Link>
-            </Button>
+            <EmptyContent>
+              <Button asChild>
+                <Link href="/dashboard/cards/new"><Plus aria-hidden="true" />Crear Tarjeta</Link>
+              </Button>
+            </EmptyContent>
           )}
-        </div>
+        </Empty>
       ) : (
         <div data-card-grid="" className="grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
           {/* La tarjeta se muestra tal como la ve el cliente. Antes era una
@@ -159,10 +164,14 @@ export default async function CardsPage({
             const vencimientoRequiereAtencion =
               card.expired || (diasParaVencer !== null && diasParaVencer <= 7)
             const isPrimary = card.id === primaryCardId
+            const locked = card.status === "LOCKED_BY_PLAN"
+            const action = locked ? "Editar tarjeta" : "Ver tarjeta"
             return (
-              <div
+              <Link
                 key={card.id}
-                className={`row-span-5 grid min-w-0 grid-rows-subgrid gap-y-3 overflow-hidden rounded-2xl border bg-card p-5 transition-[border-color,box-shadow] hover:shadow-lg ${
+                href={locked ? `/dashboard/cards/${card.id}/edit` : `/dashboard/cards/${card.id}`}
+                aria-label={`${action}: ${card.name}`}
+                className={`row-span-5 grid min-w-0 grid-rows-subgrid gap-y-3 overflow-hidden rounded-2xl border bg-card p-5 transition-[border-color,box-shadow] hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                   isPrimary
                     ? `border-primary ring-1 ring-inset ring-primary shadow-md shadow-primary/15 ${card.expired ? "opacity-80" : ""}`
                     : `border-border ${card.expired ? "opacity-80" : ""}`
@@ -226,12 +235,10 @@ export default async function CardsPage({
                   )}
                 </div>
 
-                <Button asChild variant="outline" className="min-h-11 w-full self-end">
-                  <Link href={card.status === "LOCKED_BY_PLAN" ? `/dashboard/cards/${card.id}/edit` : `/dashboard/cards/${card.id}`}>
-                    {card.status === "LOCKED_BY_PLAN" ? "Editar tarjeta" : "Ver tarjeta"}
-                  </Link>
-                </Button>
-              </div>
+                <span className={buttonVariants({ variant: "outline", size: "touch", className: "w-full self-end" })}>
+                  {action}
+                </span>
+              </Link>
             )
           })}
 

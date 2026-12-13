@@ -1,5 +1,17 @@
+import { localDemoEnabled } from "@/lib/local-demo-accounts"
+
+export const isAmplifyDeployment = process.env.NEXT_PUBLIC_KODA_AMPLIFY === "true"
+
+export function isAmplifyDemo() {
+  return isAmplifyDeployment && process.env.AMPLIFY_ENVIRONMENT_NAME === "production"
+}
+
+export function isOnboardingDemoEnabled() {
+  return isAmplifyDemo() || localDemoEnabled()
+}
+
 export function isDebugAuthEnabled() {
-  if (process.env.FID_DEBUG_AUTH !== "true") return false
+  if (isAmplifyDeployment || process.env.FID_DEBUG_AUTH !== "true") return false
   if (process.env.VERCEL_ENV === "production") return false
   if (process.env.VERCEL_ENV === "preview") return true
   if (process.env.NODE_ENV === "production") return false
@@ -8,14 +20,15 @@ export function isDebugAuthEnabled() {
 
 /** Wallet issuance stays opt-in until certificates and publication are verified. */
 export function isWalletEnabled() {
-  return process.env.FID_WALLET_ENABLED === "true"
+  return !isAmplifyDeployment && process.env.FID_WALLET_ENABLED === "true"
 }
 
 export function isAutomaticProExpiryEnabled() {
-  return process.env.FID_AUTOMATIC_PRO_EXPIRY === "true"
+  return isOnboardingDemoEnabled() || (!isAmplifyDeployment && process.env.FID_AUTOMATIC_PRO_EXPIRY === "true")
 }
 
 export function isEmailConfirmationRequired() {
+  if (isAmplifyDeployment) return !isAmplifyDemo()
   return process.env.FID_REQUIRE_EMAIL_CONFIRMATION === "true"
 }
 

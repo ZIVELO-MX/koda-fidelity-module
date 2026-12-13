@@ -11,7 +11,7 @@ vi.mock("@/lib/api-utils", async () => ({
   requireWritableBusinessPrincipal: vi.fn().mockResolvedValue({ business: { id: "business-1" }, user: { role: "admin" } }),
 }))
 vi.mock("@/lib/account-lifecycle", () => ({ registerBusinessAvatar: vi.fn().mockResolvedValue({ id: "asset-1", storagePath: "x" }) }))
-vi.mock("@/lib/private-avatar", () => ({ signPrivateAvatarPathWithClient: vi.fn().mockResolvedValue("https://signed/avatar") }))
+vi.mock("@/lib/private-avatar", () => ({ signPrivateAvatarPath: vi.fn().mockResolvedValue("https://signed/avatar") }))
 
 import { POST } from "./route"
 

@@ -6,6 +6,7 @@ import { enforceRateLimit, requestIp } from "@/lib/auth-security"
 import { demoRequestSchema } from "@/lib/demo-request-contract"
 import { demoMailTransport, demoMailWasRejected, sendDemoRequest } from "@/lib/demo-request-email"
 import { prisma } from "@/lib/prisma"
+import { isAmplifyDeployment } from "@/lib/config"
 
 /**
  * @openapi
@@ -31,6 +32,8 @@ export async function POST(request: NextRequest) {
   const requestId = requestIdFrom(request)
   const reply = (body: { success: true } | { error: string; retryable: boolean }, status: number) =>
     withRequestId(NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } }), requestId)
+
+  if (isAmplifyDeployment) return reply({ error: "Funcionalidad no disponible en Amplify", retryable: false }, 501)
 
   try {
     await enforceRateLimit("demo-request-ip", requestIp(request.headers), 10, 60 * 60 * 1000)

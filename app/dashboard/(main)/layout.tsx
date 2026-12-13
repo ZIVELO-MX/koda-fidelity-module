@@ -1,9 +1,13 @@
 import { DashboardLayoutClient } from "@/components/dashboard/dashboard-layout-client"
+import { LocalDemoEventsMenu } from "@/components/dashboard/local-demo-events-menu"
 import { derivarMarca } from "@/lib/color-marca"
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { resolveEffectiveEntitlements, syncExpiredEntitlements } from "@/lib/account-lifecycle"
 import { latestPlanChangeNotice } from "@/lib/plan-change-notice"
+import { isLocalDemoAdmin, localDemoEnabled } from "@/lib/local-demo-accounts"
+import { isAutomaticProExpiryEnabled } from "@/lib/config"
+import { getProMonthNotice } from "@/lib/pro-month-notice"
 import { redirect } from "next/navigation"
 
 export default async function DashboardLayout({
@@ -11,8 +15,7 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode
 }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getCurrentAuthUser()
   if (!user?.email) redirect("/login")
 
   const userRecord = await prisma.user.findUnique({
@@ -20,7 +23,7 @@ export default async function DashboardLayout({
     include: {
       business: {
         select: {
-          id: true, name: true, brandColor: true, nickname: true,
+          id: true, name: true, brandColor: true, nickname: true, timezone: true,
           onboardingProgresses: { where: { status: { not: "ACTIVE" } }, select: { id: true }, take: 1 },
           subscriptions: { where: { status: "ACTIVE" }, select: { id: true }, take: 1 },
         },
@@ -51,6 +54,10 @@ export default async function DashboardLayout({
   }) : []
   const planChangeNotice = latestPlanChangeNotice(planChangeEvents, accountPlan)
   const { business, role } = { business: userRecord.business, role: userRecord.role }
+  const proMonthNotice = role === "admin" && !isAutomaticProExpiryEnabled()
+    && activeSubscription?.plan === "LITE" && activeSubscription.proAccessGranted
+    ? getProMonthNotice(activeSubscription.proTrialEndsAt, business.timezone)
+    : null
 
   // El color del negocio no se inyecta crudo: de él se derivan los estados y el
   // color de texto que sí se lee encima.
@@ -75,10 +82,12 @@ export default async function DashboardLayout({
         role={role}
         accountPlan={accountPlan}
         planChangeNotice={planChangeNotice}
+        proMonthNotice={proMonthNotice}
         closureScheduledFor={closure?.scheduledFor.toISOString()}
       >
         {children}
       </DashboardLayoutClient>
+      {localDemoEnabled() && isLocalDemoAdmin(userRecord) && <LocalDemoEventsMenu />}
     </div>
   )
 }

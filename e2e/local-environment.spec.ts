@@ -99,7 +99,7 @@ test("las tarjetas comparten filas aunque varíen el título y el vencimiento", 
 
     await page.goto(`/dashboard/cards?q=${encodeURIComponent(marker)}`)
     const grid = page.locator("[data-card-grid]")
-    const actions = grid.getByRole("link", { name: "Ver tarjeta", exact: true })
+    const actions = grid.getByRole("link", { name: /^Ver tarjeta: / }).getByText("Ver tarjeta", { exact: true })
     await expect(actions).toHaveCount(3)
     await expect(grid.getByText(/Vence en /)).toBeVisible()
     const y = await actions.evaluateAll(links => links.map(link => link.getBoundingClientRect().top))
@@ -225,8 +225,9 @@ test("el cliente se inscribe y el operador sella y canjea en Supabase local", as
     }
     await expect(row.getByRole("button", { name: `Más acciones para ${name}` })).toBeHidden()
     await operator.setViewportSize({ width: 390, height: 844 })
+    await expect(row.getByRole("button", { name: "Sellar", exact: true })).toBeVisible()
     await operator.getByRole("button", { name: `Más acciones para ${name}` }).click()
-    await expect(operator.getByRole("menuitem", { name: "Sellar", exact: true })).toBeVisible()
+    await expect(operator.getByRole("menuitem", { name: "Sellar", exact: true })).toHaveCount(0)
     await expect(operator.getByRole("menuitem", { name: "Archivar", exact: true })).toBeVisible()
     await operator.getByRole("menuitem", { name: "Editar datos" }).click()
     const updatedName = `${name} Actualizado`
