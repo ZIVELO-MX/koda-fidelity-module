@@ -130,7 +130,7 @@ export function MetricasHistoricas({ businessLogo = null }: { businessLogo?: str
               }}
               className={cn(
                 "inline-flex min-h-10 min-w-11 items-center justify-center rounded-full px-4 text-sm font-medium transition-colors",
-                dias === periodo ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                dias === periodo ? "bg-action text-action-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >
               {periodo} días
