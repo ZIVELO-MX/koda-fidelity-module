@@ -109,8 +109,8 @@ export default async function CardDetailPage({
           finishCode={card.effectiveFinishCode}
         />
 
-        <div className="space-y-4">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="@container space-y-4">
+          <div className="flex flex-col gap-4 @min-[44rem]:flex-row @min-[44rem]:items-start @min-[44rem]:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-3">
                 <h1 className="min-w-0 break-words text-2xl font-bold text-foreground text-balance">
@@ -126,8 +126,6 @@ export default async function CardDetailPage({
                 {card.stampsRequired} sellos para {card.reward}
               </p>
             </div>
-            {/* Editar, códigos, archivar y eliminar viven aquí, como acciones
-                secundarias detrás de un menú. */}
             <CardActions cardId={card.id} cardName={card.name} />
           </div>
 

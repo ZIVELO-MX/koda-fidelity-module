@@ -709,7 +709,7 @@ function Datos({
                 className={cn(
                   "min-h-10 rounded-full border px-4 text-sm transition-colors",
                   elegida
-                    ? "border-primary bg-primary text-primary-foreground"
+                    ? "border-primary bg-action text-action-foreground"
                     : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground",
                 )}
               >
@@ -1288,7 +1288,7 @@ function Paywall({
           <span
             aria-hidden="true"
             className={cn(
-              "pointer-events-none absolute inset-y-1 left-1 z-0 w-[calc(50%-0.25rem)] rounded-full bg-primary transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
+              "pointer-events-none absolute inset-y-1 left-1 z-0 w-[calc(50%-0.25rem)] rounded-full bg-action transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
               anual ? "translate-x-0" : "translate-x-full",
             )}
           />
@@ -1304,14 +1304,14 @@ function Paywall({
                 onClick={() => onIntervalo(valor)}
                 className={cn(
                   "relative z-10 inline-flex min-h-10 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 text-xs font-medium transition-colors duration-200 motion-reduce:transition-none focus-visible:z-20",
-                  seleccionado ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                  seleccionado ? "text-action-foreground" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {etiqueta}
                 {valor === "ANNUAL" && (
                   <span className={cn(
                     "whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-bold transition-colors duration-200 motion-reduce:transition-none",
-                    seleccionado ? "bg-white/20 text-primary-foreground" : "bg-muted text-muted-foreground",
+                    seleccionado ? "bg-black/15 text-action-foreground" : "bg-muted text-muted-foreground",
                   )}>
                     {mesesGratisExactos(lite.mensual, lite.anual)} meses gratis
                   </span>
