@@ -21,7 +21,7 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { MoreHorizontal, Archive, Loader2, Pencil, Stamp, Gift } from "lucide-react"
+import { MoreHorizontal, Archive, Loader2, Pencil } from "lucide-react"
 import { CustomerRowAction } from "./customer-row-action"
 import { toast } from "sonner"
 
@@ -96,10 +96,10 @@ export function CustomerActionsMenu({ customerId, customerName, customerEmail, c
   return (
     <>
       <CustomerRowAction customerId={customerId} currentStamps={currentStamps} maxStamps={maxStamps}
-        renderControls={({ button, run, label, complete, busy }) => (
-          <>
+        renderControls={button => (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {button}
             <div className="hidden items-center gap-2 @min-[76rem]:flex">
-              {button}
               <Button type="button" variant="outline" size="sm" className="min-h-10" onClick={openEdit}>
                 <Pencil aria-hidden="true" /> Editar datos
               </Button>
@@ -116,10 +116,6 @@ export function CustomerActionsMenu({ customerId, customerName, customerEmail, c
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" sideOffset={6} collisionPadding={12} className="w-48 max-w-[calc(100vw-1.5rem)] rounded-xl p-1.5">
-                  <DropdownMenuItem className="min-h-11" disabled={busy} onSelect={run}>
-                    {complete ? <Gift aria-hidden="true" /> : <Stamp aria-hidden="true" />}
-                    {label}
-                  </DropdownMenuItem>
                   <DropdownMenuItem className="min-h-11" onSelect={openEdit}>
                     <Pencil aria-hidden="true" /> Editar datos
                   </DropdownMenuItem>
@@ -129,7 +125,7 @@ export function CustomerActionsMenu({ customerId, customerName, customerEmail, c
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
-          </>
+          </div>
         )}
       />
 

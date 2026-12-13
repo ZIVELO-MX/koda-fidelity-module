@@ -24,6 +24,7 @@ export default async function EditCardPage({
           id: true,
           name: true,
           logoUrl: true,
+          brandColor: true,
         },
       },
     },
@@ -56,6 +57,7 @@ export default async function EditCardPage({
       cardId={card.id}
       businessName={userRecord.business.name}
       businessLogo={userRecord.business.logoUrl}
+      businessColor={userRecord.business.brandColor}
       initialName={card.name}
       initialReward={card.reward}
       initialColor={card.brandColor}
