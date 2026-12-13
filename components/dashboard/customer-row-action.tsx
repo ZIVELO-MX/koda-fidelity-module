@@ -16,13 +16,7 @@ interface CustomerRowActionProps {
   customerId: string
   currentStamps: number
   maxStamps: number
-  renderControls?: (action: {
-    button: ReactNode
-    run: () => void
-    label: string
-    complete: boolean
-    busy: boolean
-  }) => ReactNode
+  renderControls?: (button: ReactNode) => ReactNode
 }
 
 type Estado = "idle" | "loading" | "hecho" | "error"
@@ -76,7 +70,7 @@ export function CustomerRowAction({ customerId, currentStamps, maxStamps, render
 
   return (
     <div className="flex min-w-0 flex-col items-end gap-1">
-      {renderControls ? renderControls({ button, run: ejecutar, label, complete: completa, busy: estado === "loading" }) : button}
+      {renderControls ? renderControls(button) : button}
 
       {estado === "error" && (
         <p role="alert" className="text-xs text-red-600">

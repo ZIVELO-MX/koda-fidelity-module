@@ -11,7 +11,7 @@
     "build:amplify": "node scripts/amplify-migrations.mjs --check && NEXT_PUBLIC_KODA_AMPLIFY=true adapter-nextjs build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "db:generate": "node scripts/prisma-dev.mjs generate",
