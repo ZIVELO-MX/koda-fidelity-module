@@ -2,7 +2,7 @@ import { Prisma, PrismaClient } from "@prisma/client"
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/api-utils"
 import { resolveFinish, resolveTheme } from "@/lib/card-themes"
 import { activateManualSubscription } from "@/lib/account-lifecycle"
-import { isOnboardingDemoEnabled } from "@/lib/config"
+import { isOnboardingDemoEnabled, isOnboardingSelfActivationEnabled } from "@/lib/config"
 
 type Db = PrismaClient
 const categories = ["Café", "Restaurante", "Retail", "Belleza", "Salud y bienestar", "Servicios profesionales", "Entretenimiento", "Otro"]
@@ -92,15 +92,20 @@ export async function advanceOnboarding(db: Db, authUserId: string, action: stri
   if (action === "complete_card_ready" && (progress.step !== "CARD_READY" || !progress.firstCardId)) {
     throw new ValidationError("Primero revisa la tarjeta del negocio")
   }
-  if (action === "activate_demo_pro") {
-    if (!isOnboardingDemoEnabled()) throw new ForbiddenError("La activación de demo no está disponible")
-    if (progress.status !== "AWAITING_PAYMENT" || progress.step !== "PAYWALL" || !progress.firstCardId || !user.businessId) {
+  const legacyDemo = action === "activate_demo_pro"
+  if (legacyDemo || action === "activate_onboarding_lite" || action === "activate_onboarding_pro") {
+    if (!isOnboardingSelfActivationEnabled() || (legacyDemo && !isOnboardingDemoEnabled())) {
+      throw new ForbiddenError("Tu plan requiere activación manual")
+    }
+    const activationStatus = legacyDemo ? "AWAITING_PAYMENT" : "IN_PROGRESS"
+    if (progress.status !== activationStatus || progress.step !== "PAYWALL" || !progress.firstCardId || !user.businessId) {
       throw new ValidationError("Primero confirma tu plan para llegar al último paso")
     }
     const businessId = user.businessId
+    const plan = action === "activate_onboarding_pro" ? "PRO" : "LITE"
     await db.$transaction(async (tx) => {
       const claimed = await tx.onboardingProgress.updateMany({
-        where: { id: progress.id, draftVersion, step: "PAYWALL", status: "AWAITING_PAYMENT" },
+        where: { id: progress.id, draftVersion, step: "PAYWALL", status: activationStatus },
         data: { draftVersion: { increment: 1 } },
       })
       if (claimed.count !== 1) throw new ConflictError("El borrador cambió; recarga el onboarding")
@@ -108,8 +113,8 @@ export async function advanceOnboarding(db: Db, authUserId: string, action: stri
         throw new ConflictError("La prueba Pro solo está disponible al activar el negocio por primera vez")
       }
       await activateManualSubscription(tx, {
-        businessId, plan: "LITE", billingInterval: progress.selectedBillingInterval ?? "ANNUAL", proAccessGranted: true, operator: "onboarding-demo",
-        idempotencyKey: `onboarding-demo:${businessId}`,
+        businessId, plan, billingInterval: progress.selectedBillingInterval ?? "ANNUAL", proAccessGranted: true, operator: "onboarding",
+        idempotencyKey: `onboarding-activation:${businessId}`,
       })
     })
     return getOnboarding(db, authUserId)

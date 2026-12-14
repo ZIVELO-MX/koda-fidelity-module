@@ -3,7 +3,6 @@ import { randomUUID } from "node:crypto"
 import { prisma } from "@/lib/prisma"
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/api-utils"
 import { activateManualSubscription, cancelClosure, configurePrimaryCard, createCustomerProfile, deactivateManualSubscription, executeDueClosure, getEntitlements, scheduleClosure, syncExpiredEntitlements, syncExpiredEntitlementsBatch } from "../account-lifecycle"
-import * as config from "@/lib/config"
 import { latestPlanChangeNotice } from "@/lib/plan-change-notice"
 import { advanceOnboarding, ensureCategories, getOnboarding, saveDraft } from "../onboarding-service"
 
@@ -55,30 +54,31 @@ integration("account lifecycle PostgreSQL integration", () => {
     expect(linked).toMatchObject({ id: profile.id, authUserId, emailNormalized: email, name: "Verified customer" })
   })
 
-  it("publishes the first card with Pro only after the final demo confirmation", async () => {
-    const spy = vi.spyOn(config, "isOnboardingDemoEnabled").mockReturnValue(true)
-    try {
-      const owner = await prisma.user.findUniqueOrThrow({ where: { id: userId } })
-      const firstCard = await prisma.loyaltyCard.create({
-        data: { businessId, name: "Café", reward: "R1", status: "DRAFT", isActive: false, selectedFinishCode: "foil" },
-      })
-      await prisma.onboardingProgress.update({
-        where: { userId },
-        data: { firstCardId: firstCard.id, step: "PAYWALL", status: "IN_PROGRESS" },
-      })
-      const { onboardingProgress } = await getOnboarding(prisma, owner.authUserId!)
-      const version = onboardingProgress!.draftVersion
-      await expect(advanceOnboarding(prisma, owner.authUserId!, "activate_demo_pro", version)).rejects.toThrow(/último paso/)
-      await advanceOnboarding(prisma, owner.authUserId!, "open_paywall", version)
-      await expect(advanceOnboarding(prisma, owner.authUserId!, "activate_demo_pro", version + 1)).resolves.toMatchObject({
-        onboardingProgress: { status: "ACTIVE", firstCard: { status: "ACTIVE", effectiveFinishCode: "foil" } },
-      })
-      expect(await getEntitlements(prisma, businessId)).toMatchObject({
-        plan: "PRO", trial: true, subscription: { amountMinor: 0, liteCardId: firstCard.id },
-      })
-    } finally {
-      spy.mockRestore()
-    }
+  it.each([
+    ["LITE", "activate_onboarding_lite", true],
+    ["PRO", "activate_onboarding_pro", false],
+  ])("publishes the first card with Pro access when the owner selects %s", async (plan, action, trial) => {
+    const owner = await prisma.user.findUniqueOrThrow({ where: { id: userId } })
+    const firstCard = await prisma.loyaltyCard.create({
+      data: { businessId, name: "Café", reward: "R1", status: "DRAFT", isActive: false, selectedFinishCode: "foil" },
+    })
+    await prisma.onboardingProgress.update({
+      where: { userId },
+      data: { firstCardId: firstCard.id, step: "PAYWALL", status: "IN_PROGRESS", selectedBillingInterval: "MONTHLY" },
+    })
+    const { onboardingProgress } = await getOnboarding(prisma, owner.authUserId!)
+    const version = onboardingProgress!.draftVersion
+    vi.stubEnv("FID_REQUIRE_MANUAL_ACTIVATION", "true")
+    await expect(advanceOnboarding(prisma, owner.authUserId!, action, version)).rejects.toThrow(/activación manual/)
+    vi.stubEnv("FID_REQUIRE_MANUAL_ACTIVATION", "")
+    await expect(advanceOnboarding(prisma, owner.authUserId!, action, version)).resolves.toMatchObject({
+      onboardingProgress: { status: "ACTIVE", firstCard: { status: "ACTIVE", effectiveFinishCode: "foil" } },
+    })
+    await expect(advanceOnboarding(prisma, owner.authUserId!, action, version)).rejects.toThrow(/ya está activo/)
+    expect(await prisma.subscription.count({ where: { businessId } })).toBe(1)
+    expect(await getEntitlements(prisma, businessId)).toMatchObject({
+      plan: "PRO", trial, subscription: { plan, billingInterval: "MONTHLY", amountMinor: 0, liteCardId: firstCard.id },
+    })
   })
 
   it("publishes a Pro-styled onboarding draft as Lite and records the design adjustment on first activation", async () => {
