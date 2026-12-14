@@ -1,0 +1,30 @@
+import { redirect } from "next/navigation"
+import { ActividadPaginada } from "@/components/dashboard/actividad-paginada"
+import { MetricasHistoricas } from "@/components/dashboard/metricas-historicas"
+import { DashboardPageHeader } from "@/components/dashboard/page-header"
+import { prisma } from "@/lib/prisma"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
+
+export const metadata = { title: "Estadísticas" }
+
+export default async function StatsPage() {
+  const { data: { user } } = await getCurrentAuthUser()
+  if (!user) redirect("/login")
+
+  const member = await prisma.user.findUnique({
+    where: { authUserId: user.id },
+    select: { role: true, business: { select: { logoUrl: true } } },
+  })
+
+  if (!member?.business || member.role !== "admin") redirect("/dashboard")
+
+  return (
+    <div className="dashboard-content-enter space-y-8">
+      <DashboardPageHeader title="Estadísticas" description="Consulta el desempeño y la actividad de tu programa de lealtad.">
+        {null}
+      </DashboardPageHeader>
+      <MetricasHistoricas businessLogo={member.business.logoUrl} detalle />
+      <ActividadPaginada businessLogo={member.business.logoUrl} />
+    </div>
+  )
+}
