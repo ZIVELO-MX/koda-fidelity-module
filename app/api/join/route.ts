@@ -218,6 +218,8 @@ export async function POST(request: NextRequest) {
     if (!name || typeof name !== "string" || !name.trim()) {
       throw new ValidationError("Escribe tu nombre")
     }
+    // Como en el resto de la app: sin tope, el negocio recibía nombres de megabytes en su lista y su CSV.
+    if (name.trim().length > 120) throw new ValidationError("El nombre puede tener hasta 120 caracteres")
     if (!email || typeof email !== "string" || !email.includes("@")) {
       throw new ValidationError("Escribe un correo electrónico válido")
     }

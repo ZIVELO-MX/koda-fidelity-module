@@ -81,6 +81,13 @@ describe("POST /api/join", () => {
     expect(res.status).toBe(400)
   })
 
+  it("returns 400 when the name is longer than 120 characters", async () => {
+    const res = await POST(makeRequest({ name: "a".repeat(121), email: "a@b.com", cardId: "card1" }))
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBe("El nombre puede tener hasta 120 caracteres")
+    expect(mockPrisma.customer.create).not.toHaveBeenCalled()
+  })
+
   it("returns 400 when email lacks @", async () => {
     const res = await POST(makeRequest({ name: "Ana", email: "invalidemail", cardId: "card1" }))
     expect(res.status).toBe(400)

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { cuerpoJson, getBusinessFromSession, handleApiError, UnauthorizedError, ValidationError, requestIdFrom, withRequestId } from "@/lib/api-utils"
+import { secretoValido } from "@/lib/auth-security"
 import { cancelClosure, executeDueClosure, previewClosure, scheduleClosure } from "@/lib/account-lifecycle"
 
 /**
@@ -47,8 +48,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const requestId = requestIdFrom(request)
   try {
-    const expected = process.env.ACCOUNT_CLOSURE_INTERNAL_SECRET
-    if (!expected || request.headers.get("x-account-closure-secret") !== expected) throw new UnauthorizedError()
+    if (!secretoValido(request.headers.get("x-account-closure-secret"), process.env.ACCOUNT_CLOSURE_INTERNAL_SECRET)) throw new UnauthorizedError()
     const body = await cuerpoJson(request)
     const businessId = typeof body?.businessId === "string" ? body.businessId.trim() : ""
     if (!businessId) throw new ValidationError("Indica el negocio para gestionar el cierre")
