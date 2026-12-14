@@ -15,6 +15,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { ProgramIcon } from "./program-identity"
 import type { CardStatus, SubscriptionPlan } from "@prisma/client"
 
 type PrimaryCardOption = {
@@ -22,16 +23,20 @@ type PrimaryCardOption = {
   name: string
   reward: string
   status: CardStatus
+  brandColor?: string
+  iconName?: string | null
 }
 
 export function PrimaryCardConfigurator({
   cards,
   primaryCardId,
   plan,
+  businessLogo,
 }: {
   cards: PrimaryCardOption[]
   primaryCardId: string | null
   plan: SubscriptionPlan
+  businessLogo?: string | null
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -91,9 +96,10 @@ export function PrimaryCardConfigurator({
             <label
               key={card.id}
               htmlFor={`primary-card-${card.id}`}
-              className="flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors hover:bg-muted/50 has-[:checked]:border-primary has-[:checked]:bg-primary/5"
+              className="flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors hover:bg-muted/50 has-[:checked]:border-primary has-[:checked]:bg-primary/5"
             >
-              <RadioGroupItem id={`primary-card-${card.id}`} value={card.id} className="mt-1" />
+              <RadioGroupItem id={`primary-card-${card.id}`} value={card.id} className="shrink-0" />
+              <ProgramIcon iconName={card.iconName} color={card.brandColor ?? "#f97316"} logo={businessLogo} />
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2 font-medium text-foreground">
                   <span className="truncate">{card.name}</span>

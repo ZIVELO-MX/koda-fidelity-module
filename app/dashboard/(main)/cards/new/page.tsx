@@ -7,6 +7,7 @@ import { submitCardChange } from "@/lib/submit-card-change"
 import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
+import { qrEditorHref } from "@/lib/qr-navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -194,7 +195,7 @@ export default function CreateCardPage() {
 
       // Se termina en el código de la tarjeta, que es lo que hay que compartir
       // para que alguien se inscriba, no en el inventario.
-      router.push(`/dashboard/qr-codes/${data.card.id}`)
+      router.push(qrEditorHref(data.card.id, "cards"))
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Error al crear la tarjeta")
     } finally {

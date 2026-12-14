@@ -63,7 +63,7 @@ export function MobileSettingsPanel({
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={async () => await logout()}
-              className="bg-destructive hover:bg-destructive/90"
+              className="bg-destructive text-white hover:bg-destructive/90"
             >
               Cerrar sesión
             </AlertDialogAction>
