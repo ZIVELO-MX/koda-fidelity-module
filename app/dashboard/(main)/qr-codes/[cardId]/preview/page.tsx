@@ -1,3 +1,4 @@
+import { qrOrigin, qrEditorHref } from "@/lib/qr-navigation"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { getCurrentAuthUser } from "@/lib/current-auth-user"
@@ -5,10 +6,12 @@ import { JoinCardLayout, type JoinCardData } from "@/components/join/join-card-l
 
 export default async function QRJoinPreviewPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ cardId: string }>
+  searchParams: Promise<{ from?: string | string[] }>
 }) {
-  const { cardId } = await params
+  const [{ cardId }, { from }] = await Promise.all([params, searchParams])
 
   const { data: { user } } = await getCurrentAuthUser()
   if (!user?.email) redirect("/login")
@@ -54,7 +57,7 @@ export default async function QRJoinPreviewPage({
     <JoinCardLayout
       cardInfo={cardInfo}
       preview
-      previewBackHref={`/dashboard/qr-codes/${cardId}`}
+      previewBackHref={qrEditorHref(cardId, qrOrigin(from))}
     />
   )
 }

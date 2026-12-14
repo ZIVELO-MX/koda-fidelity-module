@@ -1,11 +1,8 @@
 'use client'
 
-import { useRef } from 'react'
+import { useRef, useSyncExternalStore } from 'react'
 import { useServerInsertedHTML } from 'next/navigation'
-import {
-  ThemeProvider as NextThemesProvider,
-  type ThemeProviderProps,
-} from 'next-themes'
+import { ThemeProvider as NextThemesProvider, useTheme, type ThemeProviderProps } from 'next-themes'
 
 const initialThemeScript = `(() => {
   let preference = 'light'
@@ -17,6 +14,17 @@ const initialThemeScript = `(() => {
   document.documentElement.style.colorScheme = theme
 })()`
 
+const subscribe = () => () => {}
+const clientSnapshot = () => true
+const serverSnapshot = () => false
+
+export function useDashboardTheme() {
+  const hydrated = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot)
+  const { resolvedTheme, setTheme } = useTheme()
+  const theme: 'dark' | 'light' = hydrated && resolvedTheme === 'dark' ? 'dark' : 'light'
+  return { theme, setTheme }
+}
+
 export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
   const inserted = useRef(false)
   useServerInsertedHTML(() => {
@@ -26,7 +34,7 @@ export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
     return <script id="koda-initial-theme" nonce={props.nonce} dangerouslySetInnerHTML={{ __html: initialThemeScript }} />
   })
 
-  // Only the script emitted in the initial HTML should execute.
+  // The executable bootstrap belongs to the initial HTML, outside the client tree.
   return (
     <NextThemesProvider {...props} scriptProps={{ ...props.scriptProps, type: 'text/plain' }}>
       {children}

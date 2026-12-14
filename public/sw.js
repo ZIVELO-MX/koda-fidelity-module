@@ -1,4 +1,4 @@
-const CACHE_NAME = "koda-v2"
+const CACHE_NAME = "koda-v3"
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting())
@@ -16,7 +16,8 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event
   const url = new URL(request.url)
-  if (request.method !== "GET" || request.mode === "navigate" || url.origin !== self.location.origin ||
+  if (request.method !== "GET" || request.mode === "navigate" ||
+      request.cache === "reload" || request.cache === "no-store" || url.origin !== self.location.origin ||
       !url.pathname.startsWith("/_next/static/")) return
 
   event.respondWith((async () => {
@@ -24,7 +25,11 @@ self.addEventListener("fetch", (event) => {
     const cached = await cache.match(request)
     if (cached) return cached
     const response = await fetch(request)
-    if (response.ok && !response.redirected && !/\b(?:private|no-store)\b/i.test(response.headers.get("cache-control") ?? "")) {
+    // Development bundles can reuse their URL between checkouts. Cache only
+    // resources the server explicitly marks safe to reuse without revalidation.
+    const policy = response.headers.get("cache-control") ?? ""
+    if (response.ok && !response.redirected && /\bimmutable\b/i.test(policy) &&
+        !/\b(?:private|no-store|no-cache)\b/i.test(policy)) {
       await cache.put(request, response.clone()).catch(() => {})
     }
     return response

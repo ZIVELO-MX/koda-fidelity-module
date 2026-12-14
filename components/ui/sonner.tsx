@@ -1,13 +1,13 @@
 'use client'
 
-import { useTheme } from 'next-themes'
+import { useDashboardTheme } from '@/components/theme-provider'
 import { Toaster as Sonner, ToasterProps } from 'sonner'
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { resolvedTheme } = useTheme()
+  const { theme } = useDashboardTheme()
   return (
     <Sonner
-      theme={resolvedTheme === "dark" ? "dark" : "light"}
+      theme={theme}
       className="toaster group"
       style={
         {
