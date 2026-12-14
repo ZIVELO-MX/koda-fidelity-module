@@ -18,8 +18,8 @@ const MARGEN_MS = 20000
 
 const DESTINOS = [
   { grupo: "Operación", nombre: "Clientes", url: "/dashboard/customers", titulo: "Clientes" },
-  { grupo: "Programa", nombre: "Tarjetas", url: "/dashboard/cards", titulo: "Tarjetas de Lealtad" },
-  { grupo: "Programa", nombre: "Códigos QR", url: "/dashboard/qr-codes", titulo: "Códigos QR" },
+  { grupo: "Operación", nombre: "Tarjetas", url: "/dashboard/cards", titulo: "Tarjetas de Lealtad" },
+  { grupo: "Operación", nombre: "Códigos QR", url: "/dashboard/qr-codes", titulo: "Códigos QR" },
   { grupo: "Negocio", nombre: "Marca", url: "/dashboard/branding", titulo: "Marca" },
   { grupo: "Negocio", nombre: "Equipo", url: "/dashboard/team", titulo: "Equipo" },
   { grupo: "Negocio", nombre: "Configuración", url: "/dashboard/settings", titulo: "Configuración" },
