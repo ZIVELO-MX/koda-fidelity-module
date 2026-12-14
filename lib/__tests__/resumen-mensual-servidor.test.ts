@@ -78,10 +78,10 @@ describe("avisoDelResumen", () => {
     expect(await avisoDelResumen(db, negocio, "2026-11", AHORA)).toBeNull()
   })
 
-  it("un mes sin actividad no avisa, pero sí guarda su instantánea", async () => {
+  it("un mes sin actividad no avisa ni guarda instantánea", async () => {
     consultas({ mes: [{ stamps: BigInt(0), completedCards: BigInt(0), redemptions: BigInt(0) }], ciclos: [] })
     expect(await avisoDelResumen(db, negocio, null, AHORA)).toBeNull()
-    expect(create).toHaveBeenCalledOnce()
+    expect(create).not.toHaveBeenCalled()
   })
 
   it("un negocio dado de alta este mes no tiene mes cerrado", async () => {

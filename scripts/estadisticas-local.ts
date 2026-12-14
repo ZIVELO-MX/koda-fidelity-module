@@ -133,7 +133,9 @@ export async function prepararEstadisticasLocales(prisma: PrismaClient, auth: Se
       [PREMIO, "Café Ritmo", cuentasDeEstadisticas.premio, premio],
       [MENSUAL, "Café Mensual", cuentasDeEstadisticas.mensual, mensual],
     ] as const) {
-      await tx.business.upsert({ where: { id }, create: { id, name, email: cuenta.email, timezone: ZONA }, update: { timezone: ZONA } })
+      // Solo Café Mensual tiene el resumen mensual encendido; los demás prueban que apagado no aparece.
+      const monthlySummaryEnabled = id === MENSUAL
+      await tx.business.upsert({ where: { id }, create: { id, name, email: cuenta.email, timezone: ZONA, monthlySummaryEnabled }, update: { timezone: ZONA, monthlySummaryEnabled } })
       await tx.user.upsert({
         where: { authUserId },
         create: { authUserId, email: cuenta.email, name: cuenta.name, role: "admin", businessId: id, passwordSetupRequired: false },

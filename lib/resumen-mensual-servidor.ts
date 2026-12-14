@@ -14,7 +14,8 @@ const leer = (db: Db, businessId: string, month: string) =>
 
 /**
  * La instantánea del mes, o la guarda si todavía no existe. Una vez guardada
- * no se recalcula. Solo acepta meses cerrados en la zona del negocio.
+ * no se recalcula. Solo acepta meses cerrados en la zona del negocio, y solo
+ * guarda los que tuvieron actividad.
  */
 export async function obtenerResumen(db: Db, negocio: Negocio, mes: string, ahora = new Date()): Promise<ResumenMensual> {
   const guardado = await leer(db, negocio.id, mes)
@@ -43,6 +44,8 @@ export async function obtenerResumen(db: Db, negocio: Negocio, mes: string, ahor
     timeToComplete: tiempoParaLlenar(ciclos.map(c => ({ dias: Number(c.dias), visitas: Number(c.visitas) }))),
     savedAt: ahora.toISOString(),
   }
+  // Un mes sin actividad no deja instantánea: se muestra vacío y sin PDF.
+  if (!conActividad(resumen)) return resumen
   try {
     await db.monthlySummary.create({ data: { businessId: negocio.id, month: mes, timezone: zona, data: resumen as unknown as Prisma.InputJsonObject } })
     return resumen

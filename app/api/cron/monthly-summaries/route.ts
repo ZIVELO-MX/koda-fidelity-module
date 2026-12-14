@@ -10,12 +10,13 @@ import { obtenerResumen } from "@/lib/resumen-mensual-servidor"
  * /api/cron/monthly-summaries:
  *   post:
  *     tags: [System]
- *     summary: Save the closed-month summary of each business
+ *     summary: Save the closed-month summary of each business with monthly summaries enabled
  *     responses: { 200: { description: Number of businesses checked }, 500: { description: Some businesses failed; the rest were saved } }
  */
 
 /**
- * Guarda la instantánea del último mes cerrado de cada negocio, en su zona.
+ * Guarda la instantánea del último mes cerrado de cada negocio con el resumen
+ * encendido, en su zona. Los meses sin actividad no se guardan.
  * Llamarlo cada hora deja la instantánea a menos de una hora del cierre; las
  * que ya existen no se tocan.
  */
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest) {
       return withRequestId(NextResponse.json({ error: "Unauthorized", code: "KF-AUTH-001", action: "Proporciona la credencial del scheduler.", requestId, retryable: false }, { status: 401 }), requestId)
     }
     const ahora = new Date()
-    const negocios = await prisma.business.findMany({ select: { id: true, timezone: true, createdAt: true } })
+    const negocios = await prisma.business.findMany({ where: { monthlySummaryEnabled: true }, select: { id: true, timezone: true, createdAt: true } })
     let processed = 0
     let failed = 0
     for (const negocio of negocios) {

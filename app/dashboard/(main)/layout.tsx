@@ -24,7 +24,7 @@ export default async function DashboardLayout({
     include: {
       business: {
         select: {
-          id: true, name: true, brandColor: true, nickname: true, timezone: true, createdAt: true,
+          id: true, name: true, brandColor: true, nickname: true, timezone: true, createdAt: true, monthlySummaryEnabled: true,
           onboardingProgresses: { where: { status: { not: "ACTIVE" } }, select: { id: true }, take: 1 },
           subscriptions: { where: { status: "ACTIVE" }, select: { id: true }, take: 1 },
         },
@@ -54,12 +54,14 @@ export default async function DashboardLayout({
     select: { id: true, metadata: true, createdAt: true },
   }) : []
   const planChangeNotice = latestPlanChangeNotice(planChangeEvents, accountPlan)
-  // Cualquier visita después del cierre guarda la instantánea del mes; solo el administrador recibe el aviso.
+  // Con el resumen encendido, cualquier visita después del cierre guarda la instantánea del mes; solo el administrador recibe el aviso.
   // Si falla, el panel carga sin el aviso: el resumen se guarda en la próxima visita o con el cron.
-  const avisoMensual = await avisoDelResumen(prisma, userRecord.business, userRecord.monthlySummarySeenMonth).catch((error: unknown) => {
-    console.error("No se pudo guardar el resumen mensual", error)
-    return null
-  })
+  const avisoMensual = userRecord.business.monthlySummaryEnabled
+    ? await avisoDelResumen(prisma, userRecord.business, userRecord.monthlySummarySeenMonth).catch((error: unknown) => {
+      console.error("No se pudo guardar el resumen mensual", error)
+      return null
+    })
+    : null
   const monthlySummaryNotice = userRecord.role === "admin" ? avisoMensual : null
   const { business, role } = { business: userRecord.business, role: userRecord.role }
   const proMonthNotice = role === "admin" && !isAutomaticProExpiryEnabled()
