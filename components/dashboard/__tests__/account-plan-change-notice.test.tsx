@@ -4,6 +4,8 @@ import { AccountPlanChangeNotice } from "../account-plan-change-notice"
 
 const { acknowledgePlanChangeNotice } = vi.hoisted(() => ({ acknowledgePlanChangeNotice: vi.fn() }))
 vi.mock("@/lib/actions/plan-change-notice", () => ({ acknowledgePlanChangeNotice }))
+const { acknowledgeMonthlySummary } = vi.hoisted(() => ({ acknowledgeMonthlySummary: vi.fn() }))
+vi.mock("@/lib/actions/monthly-summary", () => ({ acknowledgeMonthlySummary }))
 
 afterEach(() => {
   cleanup()
@@ -62,5 +64,29 @@ describe("AccountPlanChangeNotice", () => {
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("No se pudo guardar el aviso"))
     expect(screen.getByRole("button", { name: "Notificaciones, 1 sin leer" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Entendido" })).toBeEnabled()
+  })
+
+  const resumen = { month: "2026-11", label: "noviembre de 2026" }
+
+  it("announces the monthly summary and opens its month", async () => {
+    acknowledgeMonthlySummary.mockResolvedValue(true)
+    render(<AccountPlanChangeNotice notice={null} monthlySummary={resumen} collapsed={false} />)
+    fireEvent.click(screen.getByRole("button", { name: "Notificaciones, 1 sin leer" }))
+    const aviso = screen.getByRole("region", { name: "Resumen mensual" })
+    expect(aviso).toHaveTextContent("Ya está disponible el resumen de tu mes")
+    expect(aviso).toHaveTextContent("noviembre de 2026")
+    const enlace = screen.getByRole("link", { name: "Ver resumen" })
+    expect(enlace).toHaveAttribute("href", "/dashboard/stats?mes=2026-11#resumenes")
+
+    fireEvent.click(enlace)
+    expect(acknowledgeMonthlySummary).toHaveBeenCalledWith("2026-11")
+    await waitFor(() => expect(screen.getByRole("button", { name: "Notificaciones" })).toBeInTheDocument())
+  })
+
+  it("counts both notices", () => {
+    render(<AccountPlanChangeNotice notice={{ eventId: "event-1", from: "PRO", to: "LITE" }} monthlySummary={resumen} collapsed />)
+    fireEvent.click(screen.getByRole("button", { name: "Notificaciones, 2 sin leer" }))
+    expect(screen.getByRole("status")).toHaveTextContent("El plan de tu cuenta cambió de Pro a Lite.")
+    expect(screen.getByRole("link", { name: "Ver resumen" })).toBeInTheDocument()
   })
 })

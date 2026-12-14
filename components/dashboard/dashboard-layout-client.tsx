@@ -34,6 +34,7 @@ interface DashboardLayoutClientProps {
   accountPlan: AccountPlan | null
   planChangeNotice: PlanChangeNotice | null
   proMonthNotice?: ProMonthNotice | null
+  monthlySummaryNotice?: { month: string; label: string } | null
   closureScheduledFor?: string
 }
 
@@ -47,6 +48,7 @@ export function DashboardLayoutClient({
   accountPlan,
   planChangeNotice,
   proMonthNotice,
+  monthlySummaryNotice = null,
   closureScheduledFor,
 }: DashboardLayoutClientProps) {
   const router = useRouter()
@@ -85,13 +87,14 @@ export function DashboardLayoutClient({
           accountPlan={accountPlan}
           planChangeNotice={planChangeNotice}
           proMonthNotice={proMonthNotice}
+          monthlySummaryNotice={monthlySummaryNotice}
           collapsed={sidebarCollapsed}
           onToggleCollapse={toggleCollapse}
         />
       }
       header={
         <DashboardHeader businessName={businessName} mobileActions={
-          <AccountPlanChangeNotice notice={planChangeNotice} proMonthNotice={proMonthNotice} collapsed side="bottom" />
+          <AccountPlanChangeNotice notice={planChangeNotice} monthlySummary={monthlySummaryNotice} proMonthNotice={proMonthNotice} collapsed side="bottom" />
         } />
       }
     >

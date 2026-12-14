@@ -62,6 +62,7 @@ interface DashboardSidebarProps {
   accountPlan: AccountPlan | null
   planChangeNotice: PlanChangeNotice | null
   proMonthNotice?: ProMonthNotice | null
+  monthlySummaryNotice?: { month: string; label: string } | null
   collapsed: boolean
   onToggleCollapse: () => void
 }
@@ -229,6 +230,7 @@ export function DashboardSidebar({
   accountPlan,
   planChangeNotice,
   proMonthNotice,
+  monthlySummaryNotice = null,
   collapsed,
   onToggleCollapse,
 }: DashboardSidebarProps) {
@@ -378,7 +380,7 @@ export function DashboardSidebar({
             )}
 
           <div className={cn("mt-auto shrink-0 pb-2", collapsed ? "flex justify-center px-2" : "px-2")}>
-            <AccountPlanChangeNotice notice={planChangeNotice} proMonthNotice={proMonthNotice} collapsed={collapsed} />
+            <AccountPlanChangeNotice notice={planChangeNotice} monthlySummary={monthlySummaryNotice} proMonthNotice={proMonthNotice} collapsed={collapsed} />
           </div>
         </nav>
 
