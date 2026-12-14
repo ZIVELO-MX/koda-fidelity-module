@@ -125,6 +125,8 @@ model Business {
   website              String?
   instagram            String?
   timezone             String                @default("America/Mexico_City")
+  /// El resumen mensual empieza apagado; Fidelity lo enciende cuando el negocio lo pide.
+  monthlySummaryEnabled Boolean              @default(false)
   categoryId           String?
   category             BusinessCategory?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   createdAt            DateTime              @default(now())

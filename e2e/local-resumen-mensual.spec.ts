@@ -79,6 +79,7 @@ test("la campana abre el resumen del mes, que no cambia aunque se borren datos",
   await page.waitForURL(`**/dashboard/stats?mes=${vacio}`)
   await expect(seccion).toContainText(`Sin actividad en ${etiquetaDelMes(vacio)}`)
   await expect(seccion.getByRole("button", { name: "Descargar PDF" })).toHaveCount(0)
+  expect(await prisma.monthlySummary.count({ where: { businessId: NEGOCIO, month: vacio } })).toBe(0)
 
   // Alto de sobra para que la barra inferior fija no tape la sección en la captura.
   await page.setViewportSize({ width: 390, height: 1300 })
@@ -86,4 +87,13 @@ test("la campana abre el resumen del mes, que no cambia aunque se borren datos",
   await expect(seccion).toContainText("Sellos otorgados61")
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   await seccion.screenshot({ path: test.info().outputPath("movil-resumen-mensual.png") })
+})
+
+test("con el resumen apagado no hay sección, aviso ni instantánea", async ({ page }) => {
+  await login(page, cuentasDeEstadisticas.conDatos.email)
+  await page.goto("/dashboard/stats")
+  await expect(page).toHaveURL(/\/dashboard\/stats$/)
+  await expect(page.getByRole("region", { name: "Resúmenes mensuales" })).toHaveCount(0)
+  await expect(page.getByText("Ya está disponible el resumen de tu mes")).toHaveCount(0)
+  expect(await prisma.monthlySummary.count({ where: { businessId: "business-local-estadisticas" } })).toBe(0)
 })

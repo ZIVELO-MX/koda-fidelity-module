@@ -36,9 +36,10 @@ describe("monthly summary scheduler", () => {
     expect(findMany).not.toHaveBeenCalled()
   })
 
-  it("saves the last closed month of each business in its own timezone", async () => {
+  it("saves the last closed month of each enabled business in its own timezone", async () => {
     const response = await POST(request("Bearer cron-secret"))
     expect(await response.json()).toEqual({ processed: 3 })
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { monthlySummaryEnabled: true } }))
     expect(obtenerResumen.mock.calls.map(([, negocio, mes]) => [negocio.id, mes])).toEqual([["mx", "2026-11"], ["tj", "2026-10"], ["nuevo", "2026-11"]])
   })
 
