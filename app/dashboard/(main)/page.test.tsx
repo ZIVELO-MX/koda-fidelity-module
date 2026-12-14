@@ -35,6 +35,7 @@ describe("inicio del panel", () => {
   it("lista como actividad solo sellos y canjes y muestra el resultado a un sello", async () => {
     cards.mockResolvedValue([{
       id: "card-1", name: "Club", stampsRequired: 8, expiresAt: null,
+      brandColor: "#ff6b35", iconName: "coffee", effectiveTheme: null,
     }])
 
     nearReward.mockResolvedValue([{ id: "c1", nombre: "Ana", tarjeta: "Club", total: BigInt(1) }])
@@ -45,6 +46,7 @@ describe("inicio del panel", () => {
     expect(stampLogs.mock.calls[0][0]).toMatchObject({ where: { type: { in: ["stamp", "redeem"] } }, take: 10 })
     expect(html).toContain("Un cliente está a un sello de completar")
     expect(html).toContain("Ana")
+    expect(html).toContain('aria-label="Vista previa de Club, 8 sellos"')
   })
 })
 

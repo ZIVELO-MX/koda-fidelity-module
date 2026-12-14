@@ -43,6 +43,36 @@ test("abre el listado, el detalle, las archivadas y la edición de tarjetas", as
   }
 })
 
+test("hidrata QR con el tema oscuro y las preferencias previas de Operación", async ({ page }) => {
+  await page.goto("/login")
+  await page.getByLabel("Correo electrónico").fill("operator.local@dev.invalid")
+  await page.getByRole("button", { name: "Continuar", exact: true }).click()
+  await page.locator('input[name="password"]').fill("KodaLocal123!")
+  await page.getByRole("button", { name: "Iniciar sesión" }).click()
+  await expect(page.getByRole("heading", { name: "Panel" })).toBeVisible()
+
+  const errors: string[] = []
+  const hydrationError = /hydration|server rendered HTML|Encountered a script tag/i
+  page.on("pageerror", error => errors.push(error.message))
+  page.on("console", message => {
+    if (message.type() === "error" && hydrationError.test(message.text())) errors.push(message.text())
+  })
+
+  await page.evaluate(() => {
+    localStorage.setItem("theme", "dark")
+    localStorage.setItem("dashboard-sidebar-groups", JSON.stringify(["Programa"]))
+  })
+  await page.goto("/dashboard/qr-codes")
+  const operation = page.getByRole("region", { name: "Operación" })
+  await expect(operation.getByRole("link", { name: "Códigos QR" })).toHaveAttribute("aria-current", "page")
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/)
+
+  await operation.getByRole("link", { name: "Tarjetas", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "Tarjetas de Lealtad" })).toBeVisible()
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/)
+  expect(errors).toEqual([])
+})
+
 test("crear tarjeta abre las opciones adicionales y enfoca una sorpresa inválida", async ({ page }) => {
   await page.goto("/login")
   await page.getByLabel("Correo electrónico").fill("operator.local@dev.invalid")
