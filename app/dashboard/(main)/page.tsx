@@ -10,8 +10,9 @@ import type { LoyaltyCard, StampLog } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { isAutomaticProExpiryEnabled } from "@/lib/config"
 import { getCurrentAuthUser } from "@/lib/current-auth-user"
-import { getCardIcon } from "@/lib/card-icons"
-import { daysUntilExpiry } from "@/lib/card-utils"
+import { ProgramThumbnail } from "@/components/dashboard/program-thumbnail"
+import { ProgramBackdrop, ProgramStatus, programPanel } from "@/components/dashboard/program-identity"
+import { daysUntilExpiry, isExpired } from "@/lib/card-utils"
 import { inicioDelDia, inicioDelDiaAnterior } from "@/lib/dia-local"
 import { getProMonthNotice } from "@/lib/pro-month-notice"
 import { findNearRewardPreview, summarizeActiveCardCustomers } from "@/lib/dashboard-card-metrics"
@@ -66,7 +67,7 @@ export default async function DashboardPage() {
 
   let proTrialEndsAt: Date | null = null
   let loadingError = false
-  let cards: LoyaltyCard[] = []
+  let cards: (LoyaltyCard & { effectiveTheme: { code: string } | null })[] = []
   let allLogs: (StampLog & { customer: { name: string; card: { name: string } } | null })[] = []
   let totals: Awaited<ReturnType<typeof summarizeActiveCardCustomers>> = []
   let aUnSello: Awaited<ReturnType<typeof findNearRewardPreview>> = []
@@ -77,6 +78,7 @@ export default async function DashboardPage() {
     const [fetchedCards, fetchedLogs, fetchedPeriodo, fetchedAltas, fetchedTotals, fetchedNearReward, activeSubscription] = await Promise.all([
       prisma.loyaltyCard.findMany({
         where: { businessId: business.id, isActive: true },
+        include: { effectiveTheme: { select: { code: true } } },
         orderBy: { createdAt: "desc" },
       }),
       // La lista solo distingue sello y canje: un alta, una tarjeta llena o una
@@ -285,64 +287,33 @@ export default async function DashboardPage() {
             </Link>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
-            {cards.map((card) => (
-              <div
-                key={card.id}
-                className="bg-card rounded-2xl border border-border hover:shadow-md transition-shadow overflow-hidden min-w-0"
-              >
-                <div className="p-5">
-                  <div className="flex items-start justify-between mb-4">
-                    {(() => {
-                      const icon = getCardIcon(card.iconName)
-                      const IconComp = icon?.Icon
-                      if (card.iconName === "logo" && business.logoUrl) {
-                        return (
-                          <div
-                            className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold shrink-0"
-                            style={{ backgroundColor: card.brandColor }}
-                          >
-                            <img src={business.logoUrl} alt="" className="w-6 h-6 object-contain" />
-                          </div>
-                        )
-                      }
-                      return (
-                        <div
-                          className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold shrink-0"
-                          style={{ backgroundColor: card.brandColor }}
-                        >
-                          {IconComp ? <IconComp className="h-5 w-5" /> : card.name.charAt(0)}
-                        </div>
-                      )
-                    })()}
-                    <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded-full ml-2">
-                      Activa
+            {cards.map((card) => {
+              const customers = totalsByCard.get(card.id)?._count._all ?? 0
+              const stamps = totalsByCard.get(card.id)?._sum.stamps ?? 0
+              return (
+                <Link key={card.id} href={`/dashboard/cards/${card.id}`} aria-label={`Ver tarjeta: ${card.name}`}
+                  className={`${programPanel} relative isolate grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-center gap-3 p-3 focus-visible:ring-2 focus-visible:ring-ring sm:p-4`}
+                  style={{ borderTopColor: card.brandColor }}>
+                  <ProgramBackdrop color={card.brandColor} themeCode={card.effectiveTheme?.code} iconName={card.iconName} />
+                  <ProgramThumbnail name={card.name} color={card.brandColor} iconName={card.iconName} logo={business.logoUrl}
+                    stampGoal={card.stampsRequired} textColor={card.textColor} themeCode={card.effectiveTheme?.code} finishCode={card.effectiveFinishCode} />
+                  <div className="min-w-0 space-y-2">
+                    <h3 className="line-clamp-2 break-words text-sm font-semibold">{card.name}</h3>
+                    <ProgramStatus expired={isExpired(card.expiresAt)} />
+                    <dl className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+                      <div><dt>Clientes</dt><dd className="text-base font-semibold text-foreground">{customers}</dd></div>
+                      <div><dt>Sellos</dt><dd className="text-base font-semibold text-foreground">{stamps}</dd></div>
+                    </dl>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+                      <Eye className="size-3.5" aria-hidden /> Ver tarjeta
                     </span>
                   </div>
-                  <h3 className="font-semibold text-foreground mb-1 truncate">{card.name}</h3>
-                  <p className="text-sm text-muted-foreground mb-4 truncate">
-                    {card.stampsRequired} sellos para {card.reward}
-                  </p>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">
-                      <span className="font-medium text-foreground">{totalsByCard.get(card.id)?._count._all ?? 0}</span> clientes
-                    </span>
-                    <span className="text-muted-foreground">
-                      <span className="font-medium text-foreground">{totalsByCard.get(card.id)?._sum.stamps ?? 0}</span> sellos
-                    </span>
-                  </div>
-                </div>
-                <Link
-                  href={`/dashboard/cards/${card.id}`}
-                  className="flex items-center justify-center gap-2 min-h-11 py-2.5 text-sm font-medium text-primary border-t border-border hover:bg-primary/5 transition-colors"
-                >
-                  <Eye className="h-4 w-4" />
-                  Ver tarjeta
                 </Link>
-              </div>
-            ))}
+              )
+            })}
             {userRecord.role === "admin" && <Link
               href="/dashboard/cards/new"
-              className="bg-muted/50 rounded-2xl border-2 border-dashed border-border hover:border-primary/50 hover:bg-muted transition-colors flex flex-col items-center justify-center text-center p-5 min-h-[200px]"
+              className="bg-muted/50 rounded-2xl border-2 border-dashed border-border hover:border-primary/50 hover:bg-muted transition-colors flex flex-col items-center justify-center text-center p-5 min-h-32"
             >
               <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-3">
                 <Plus className="h-6 w-6 text-primary" />

@@ -78,9 +78,9 @@ describe("DashboardSidebar — role-based navigation", () => {
     it("ya no ofrece Documentación como destino", () =>
       expect(lacksText("Documentación")).toBe(true))
 
-    it("agrupa los destinos en Operación, Programa y Negocio", () => {
+    it("agrupa los destinos en Operación y Negocio", () => {
       expect(hasText("Operación")).toBe(true)
-      expect(hasText("Programa")).toBe(true)
+      expect(lacksText("Programa")).toBe(true)
       expect(hasText("Negocio")).toBe(true)
     })
 
@@ -110,10 +110,10 @@ describe("DashboardSidebar — role-based navigation", () => {
         }
       })
 
-      it("groups Panel under Operación and leaves the scanner to its button", () => {
+      it("groups the four destinations under Operación and leaves the scanner to its button", () => {
         const operacion = capturedProps.current.navGroups.find((g: any) => g.label === "Operación")
         expect(operacion.items.map((i: any) => i.href)).toEqual([
-          "/dashboard", "/dashboard/customers",
+          "/dashboard", "/dashboard/customers", "/dashboard/cards", "/dashboard/qr-codes",
         ])
         const allHrefs = capturedProps.current.navGroups.flatMap((g: any) =>
           g.items.map((i: any) => i.href)

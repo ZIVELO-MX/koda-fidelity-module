@@ -1,0 +1,40 @@
+.fidelity-qr-theme {
+  --background: #FAFAF7;
+  --foreground: #1C1B17;
+  --card: #FFFFFF;
+  --card-foreground: #1C1B17;
+  --popover: #FFFFFF;
+  --popover-foreground: #1C1B17;
+  --primary: #FF6B35;
+  --secondary: #F5F4EE;
+  --secondary-foreground: #1C1B17;
+  --muted: #F7F6F1;
+  --muted-foreground: #5E5A51;
+  --accent: #FFF1E9;
+  --accent-foreground: #5A1F08;
+  --destructive: #B91C1C;
+  --destructive-foreground: #FFFFFF;
+  --border: #EBE9E0;
+  --input: #D9D6C9;
+  --ring: #FF6B35;
+  --radius: 0.875rem;
+  --primary-foreground: #1C1B17;
+  color: var(--foreground);
+  color-scheme: light;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fidelity-qr-enter {
+    animation: fidelity-qr-in 220ms ease-out both;
+  }
+
+  .fidelity-qr-enter > :is([data-slot="card"], section) {
+    animation: fidelity-qr-in 240ms ease-out both;
+    animation-delay: 35ms;
+  }
+}
+
+@keyframes fidelity-qr-in {
+  from { opacity: 0; transform: translateY(6px) scale(.99); }
+  to { opacity: 1; transform: none; }
+}
