@@ -87,7 +87,8 @@ export async function cargarEstadisticasDePrueba(tx: Prisma.TransactionClient, a
   await tx.customer.updateMany({ where: { id: { in: conservar } }, data: { stamps: 0, currentCycleId: null } })
   await tx.loyaltyCycle.deleteMany({ where: { customerId: { in: conservar } } })
   await tx.customer.deleteMany({ where: { card: { businessId }, id: { notIn: conservar } } })
-  await tx.business.update({ where: { id: businessId }, data: { createdAt: en(escenario.alta, -3 * 60) } })
+  // El resumen mensual está apagado por defecto; los escenarios lo encienden para poder revisarlo.
+  await tx.business.update({ where: { id: businessId }, data: { createdAt: en(escenario.alta, -3 * 60), monthlySummaryEnabled: true } })
   await tx.loyaltyCard.upsert({
     where: { id: TARJETA_DE_VISITAS },
     create: { id: TARJETA_DE_VISITAS, businessId, name: "Visitas de prueba", reward: "Postre", stampsRequired: 10 },
