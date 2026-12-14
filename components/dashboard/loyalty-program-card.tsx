@@ -97,16 +97,16 @@ export function LoyaltyProgramCard({ id, draft, preview, customers, primary, loc
           </DropdownMenuContent>
         </DropdownMenu>
       </header>
-      <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-center gap-3">
-        <ProgramThumbnail {...preview} />
-        <div className="grid min-w-0 content-center gap-2">
-          <dl className="min-w-0 divide-y text-sm">
-            <div>
+      <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-3">
+        <div className="min-w-0 self-center"><ProgramThumbnail {...preview} /></div>
+        <div className="grid min-w-0 grid-rows-[1fr_auto_auto] gap-2">
+          <div className="min-w-0 self-center">
+            <dl className="min-w-0 text-sm">
               <dt className="text-xs text-muted-foreground">Recompensa</dt>
               <dd className="line-clamp-2 break-words font-medium" title={draft.reward}>{draft.reward}</dd>
-            </div>
-          </dl>
-          {expiryMessage && <p className="text-xs font-medium text-amber-700 dark:text-amber-400">{expiryMessage}</p>}
+            </dl>
+            {expiryMessage && <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400">{expiryMessage}</p>}
+          </div>
           <Button asChild variant="secondary" size="sm">
             <Link href={locked ? edit : path} aria-label={`${action}: ${draft.name}`} className="after:absolute after:inset-0 after:z-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring">{action}</Link>
           </Button>
