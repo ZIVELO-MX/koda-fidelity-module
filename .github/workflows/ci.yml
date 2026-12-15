@@ -54,6 +54,9 @@ jobs:
           pnpm exec prisma migrate deploy
           pnpm exec prisma migrate diff --from-url "$DIRECT_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
 
+      - name: Verify Amplify database access
+        run: pnpm local:test:db
+
       - name: Lint
         run: pnpm lint
 
@@ -273,6 +276,7 @@ jobs:
 
       - name: Run FID-0025 onboarding tests
         env:
+          FID_REQUIRE_MANUAL_ACTIVATION: 'true'
           E2E_ONBOARDING_EMAIL: fidelity.seed.portal@dev.invalid
         run: >-
           pnpm exec playwright test --config=playwright.auth.config.ts
@@ -286,6 +290,7 @@ jobs:
 
       - name: Check plan prices and unpublished card
         env:
+          FID_REQUIRE_MANUAL_ACTIVATION: 'true'
           E2E_ONBOARDING_EMAIL: fidelity.seed.portal@dev.invalid
         run: >-
           pnpm exec playwright test --config=playwright.auth.config.ts
@@ -301,6 +306,7 @@ jobs:
 
       - name: Check the manual activation request
         env:
+          FID_REQUIRE_MANUAL_ACTIVATION: 'true'
           E2E_ONBOARDING_EMAIL: fidelity.seed.portal@dev.invalid
         run: >-
           pnpm exec playwright test --config=playwright.auth.config.ts

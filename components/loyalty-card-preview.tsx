@@ -91,7 +91,7 @@ export function LoyaltyCardPreview({
 
       {/* El patrón. Sin él la tarjeta es un color plano, y era la pieza que
           separaba la landing del producto. */}
-      {patron && <PatronDeIconos iconos={patron} opacidad={0.12} columnas={4} filas={5} />}
+      {patron && <PatronDeIconos iconos={patron} opacidad={0.12} />}
 
       {/* Hero section */}
       <div className="relative px-6 pt-6 pb-4">

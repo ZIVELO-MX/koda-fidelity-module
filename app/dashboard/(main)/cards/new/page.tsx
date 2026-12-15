@@ -7,6 +7,7 @@ import { submitCardChange } from "@/lib/submit-card-change"
 import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
+import { qrEditorHref } from "@/lib/qr-navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -60,6 +61,7 @@ export default function CreateCardPage() {
   // La marca se hereda del negocio y no se pregunta. El nombre no viaja en el
   // POST: es del negocio, no de la tarjeta.
   const [businessName, setBusinessName] = useState("")
+  const [businessColor, setBusinessColor] = useState<string | null>(null)
   const [businessLogo, setBusinessLogo] = useState<string | null>(null)
   const [marcaHeredada, setMarcaHeredada] = useState(true)
 
@@ -74,6 +76,7 @@ export default function CreateCardPage() {
       .then((data) => {
         if (!data.business) return
         setBusinessName(data.business.name || "")
+        setBusinessColor(data.business.brandColor || null)
         setBrandColor(data.business.brandColor || "#f97316")
         setIconName(data.business.iconName || null)
         setStampIconName(data.business.stampIconName || null)
@@ -192,7 +195,7 @@ export default function CreateCardPage() {
 
       // Se termina en el código de la tarjeta, que es lo que hay que compartir
       // para que alguien se inscriba, no en el inventario.
-      router.push(`/dashboard/qr-codes/${data.card.id}`)
+      router.push(qrEditorHref(data.card.id, "cards"))
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Error al crear la tarjeta")
     } finally {
@@ -288,10 +291,14 @@ export default function CreateCardPage() {
           />
 
           <section className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-6">
-            <CardBrandColorPicker value={brandColor} onChange={(value) => {
-              setBrandColor(value)
-              setMarcaHeredada(false)
-            }} />
+            <CardBrandColorPicker
+              value={brandColor}
+              brandPreset={{ color: businessColor, businessName }}
+              onChange={(value) => {
+                setBrandColor(value)
+                setMarcaHeredada(value.toLowerCase() === businessColor?.toLowerCase())
+              }}
+            />
 
             <div className="space-y-2">
               <Label>Color del texto</Label>
@@ -461,7 +468,7 @@ export default function CreateCardPage() {
                     onClick={() => setPreviewMode(modo)}
                     className={`min-h-10 flex-1 px-3 transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:flex-none ${
                       previewMode === modo
-                        ? "bg-primary text-primary-foreground"
+                        ? "bg-action text-action-foreground"
                         : "bg-card text-muted-foreground hover:text-foreground"
                     }`}
                   >

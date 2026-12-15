@@ -41,6 +41,7 @@ export async function PUT(request: NextRequest) {
     const principal = await getAccountPrincipal()
     const body = await cuerpoJson(request)
     if (typeof body.name !== "string" || !body.name.trim()) throw new ValidationError("Nombre requerido")
+    if (body.name.trim().length > 120) throw new ValidationError("El nombre puede tener hasta 120 caracteres")
     const profile = await createCustomerProfile(prisma, { authUserId: principal.id, email: principal.email ?? "", name: body.name })
     return withRequestId(NextResponse.json({ profile: await withCustomerAvatarUrl(profile) }, noStore), requestId)
   } catch (error) { return withRequestId(handleApiError(error, requestId), requestId) }
@@ -56,6 +57,7 @@ export async function PATCH(request: NextRequest) {
     }
     // Igual que PUT: el nombre no puede quedar vacío.
     if (body.name !== undefined && (typeof body.name !== "string" || !body.name.trim())) throw new ValidationError("Nombre requerido")
+    if (body.name !== undefined && body.name.trim().length > 120) throw new ValidationError("El nombre puede tener hasta 120 caracteres")
     // Sin perfil, `update` lanzaba P2025 y se respondía 500.
     if (!await prisma.customerProfile.findUnique({ where: { authUserId: principal.id }, select: { id: true } })) throw new NotFoundError("Perfil de cliente no encontrado")
     const profile = await prisma.customerProfile.update({ where: { authUserId: principal.id }, data: { ...(body.name !== undefined && { name: body.name.trim() }), ...(body.avatarRingColor !== undefined && { avatarRingColor: body.avatarRingColor }) } })

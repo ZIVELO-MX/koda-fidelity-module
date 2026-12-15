@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { EditCardForm } from "@/components/dashboard/edit-card-form"
 import { expiryInputValue } from "@/lib/card-utils"
 import { resolvePrimaryCard, syncExpiredEntitlements } from "@/lib/account-lifecycle"
@@ -12,8 +12,7 @@ export default async function EditCardPage({
 }) {
   const { id } = await params
 
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getCurrentAuthUser()
 
   if (!user?.email) redirect("/login")
 
@@ -25,6 +24,7 @@ export default async function EditCardPage({
           id: true,
           name: true,
           logoUrl: true,
+          brandColor: true,
         },
       },
     },
@@ -59,6 +59,7 @@ export default async function EditCardPage({
       cardId={card.id}
       businessName={userRecord.business.name}
       businessLogo={userRecord.business.logoUrl}
+      businessColor={userRecord.business.brandColor}
       initialName={card.name}
       initialReward={card.reward}
       initialColor={card.brandColor}

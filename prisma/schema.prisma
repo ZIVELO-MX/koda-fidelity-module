@@ -125,6 +125,8 @@ model Business {
   website              String?
   instagram            String?
   timezone             String                @default("America/Mexico_City")
+  /// El resumen mensual empieza apagado; Fidelity lo enciende cuando el negocio lo pide.
+  monthlySummaryEnabled Boolean              @default(false)
   categoryId           String?
   category             BusinessCategory?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   createdAt            DateTime              @default(now())
@@ -140,6 +142,7 @@ model Business {
   avatarAssets         BusinessAvatarAsset[]
   billingAudits        BillingAuditEvent[]
   onboardingProgresses OnboardingProgress[]
+  monthlySummaries     MonthlySummary[]
 
   @@index([categoryId])
 }
@@ -153,9 +156,11 @@ model User {
   business              Business?           @relation(fields: [businessId], references: [id], onDelete: Cascade)
   createdAt             DateTime            @default(now())
   updatedAt             DateTime            @updatedAt
-  authUserId            String?             @unique @db.Uuid
+  authUserId            String?             @unique
   passwordSetupRequired Boolean             @default(false)
   planChangeNoticeSeenAt DateTime            @default(now())
+  /// Último resumen mensual (AAAA-MM) que el administrador abrió desde la campana.
+  monthlySummarySeenMonth String?
   invitationsSent       TeamInvitation[]    @relation("InvitationSender")
   onboardingProgress    OnboardingProgress?
   subscriptionRequests  SubscriptionRequest[]
@@ -239,7 +244,7 @@ model SubscriptionRequest {
 
 model CustomerProfile {
   id              String             @id @default(cuid())
-  authUserId      String?            @unique @db.Uuid
+  authUserId      String?            @unique
   emailNormalized String             @unique
   name            String
   avatarPath      String?
@@ -363,7 +368,7 @@ model SignupIntent {
   email      String   @unique
   name       String?
   accountType SignupAccountType @default(BUSINESS)
-  authUserId String?  @unique @db.Uuid
+  authUserId String?  @unique
   status     String   @default("pending")
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
@@ -378,7 +383,7 @@ model TeamInvitation {
   status      String    @default("pending")
   expiresAt   DateTime
   acceptedAt  DateTime?
-  authUserId  String?   @db.Uuid
+  authUserId  String?
   businessId  String
   business    Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
   invitedById String
@@ -591,4 +596,19 @@ model DemoDeliveryReceipt {
   status      DemoDeliveryStatus @default(RETRYABLE)
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
+}
+
+/// Instantánea de las cifras de un mes cerrado, en la zona del negocio al
+/// guardarla. No se recalcula: borrar clientes o tarjetas después no la cambia.
+model MonthlySummary {
+  id         String   @id @default(cuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  /// AAAA-MM
+  month      String
+  timezone   String
+  data       Json
+  createdAt  DateTime @default(now())
+
+  @@unique([businessId, month])
 }

@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
+import { qrEditorHref } from "@/lib/qr-navigation"
 import { Archive, Loader2, MoreHorizontal, Pencil, QrCode, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -61,16 +62,30 @@ export function CardActions({ cardId, cardName }: CardActionsProps) {
 
   return (
     <>
-      {/* Compartir el código es la acción del día a día y se queda a la vista.
-          Editar, archivar y eliminar pasan al menú: eran cuatro botones del
-          mismo peso compitiendo entre ellos y con la propia tarjeta. */}
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
         <Button asChild variant="outline" className="min-h-11">
-          <Link href={`/dashboard/qr-codes/${cardId}`}>
+          <Link href={qrEditorHref(cardId, "card")}>
             <QrCode className="mr-2 h-4 w-4" aria-hidden="true" />
             Código QR
           </Link>
         </Button>
+
+        <div className="hidden items-center gap-2 @min-[28rem]:flex">
+          <Button asChild variant="outline" className="min-h-11">
+            <Link href={`/dashboard/cards/${cardId}/edit`}>
+              <Pencil aria-hidden="true" />
+              Editar
+            </Link>
+          </Button>
+          <Button type="button" variant="outline" className="min-h-11" onClick={() => setArchiveOpen(true)} disabled={archiving || deleting}>
+            <Archive aria-hidden="true" />
+            Archivar
+          </Button>
+          <Button type="button" variant="outline" className="min-h-11 text-destructive hover:text-destructive" onClick={() => setDeleteOpen(true)} disabled={archiving || deleting}>
+            <Trash2 aria-hidden="true" />
+            Eliminar
+          </Button>
+        </div>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -79,7 +94,7 @@ export function CardActions({ cardId, cardName }: CardActionsProps) {
               variant="ghost"
               size="icon"
               aria-label={`Más acciones para ${cardName}`}
-              className="min-h-11 min-w-11 text-muted-foreground data-[state=open]:bg-muted"
+              className="min-h-11 min-w-11 text-muted-foreground data-[state=open]:bg-muted @min-[28rem]:hidden"
               disabled={archiving || deleting}
             >
               {archiving || deleting ? (

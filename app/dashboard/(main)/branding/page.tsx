@@ -290,7 +290,7 @@ export default function BrandingPage() {
                 onClick={() => setPreviewMode(modo)}
                 className={`min-h-10 flex-1 px-3 transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:flex-none ${
                   previewMode === modo
-                    ? "bg-primary text-primary-foreground"
+                    ? "bg-action text-action-foreground"
                     : "bg-card text-muted-foreground hover:text-foreground"
                 }`}
               >
