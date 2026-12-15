@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest"
 import type { ReactElement } from "react"
 
-const { tabla } = vi.hoisted(() => ({ tabla: vi.fn(() => null) }))
+const { tabla, acciones, rol } = vi.hoisted(() => ({ tabla: vi.fn(() => null), acciones: vi.fn(() => null), rol: { actual: "admin" } }))
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     business: { findFirst: vi.fn().mockResolvedValue({ id: "biz-1" }) },
-    user: { findUnique: vi.fn().mockResolvedValue({ role: "admin" }) },
+    user: { findUnique: vi.fn(async () => ({ role: rol.actual })) },
     loyaltyCard: { findUnique: vi.fn().mockResolvedValue({
       id: "card-1", businessId: "biz-1", name: "Club", reward: "Café", stampsRequired: 8, brandColor: "#ff6b35", expiresAt: null,
       _count: { customers: 1 }, milestoneRewards: [], effectiveTheme: null,
@@ -16,15 +16,16 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/lib/supabase-server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "auth-1", email: "a@test.invalid" } } }) } }) }))
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
 vi.mock("@/components/dashboard/customers-table", () => ({ CustomersTable: tabla }))
+vi.mock("@/components/dashboard/card-actions", () => ({ CardActions: acciones }))
 
 import CardDetailPage from "./page"
 
-function buscar(nodo: unknown): ReactElement<{ customers: Array<{ card: { stampsRequired: number } }>; puedeArchivar?: boolean }> | null {
+function buscar(nodo: unknown, tipo: unknown = tabla): ReactElement<{ customers: Array<{ card: { stampsRequired: number } }>; puedeArchivar?: boolean }> | null {
   if (!nodo || typeof nodo !== "object") return null
   const elemento = nodo as ReactElement<{ children?: unknown }>
-  if (elemento.type === tabla) return elemento as never
+  if (elemento.type === tipo) return elemento as never
   for (const hijo of ([] as unknown[]).concat(elemento.props?.children ?? [])) {
-    const encontrado = buscar(hijo)
+    const encontrado = buscar(hijo, tipo)
     if (encontrado) return encontrado
   }
   return null
@@ -36,5 +37,15 @@ describe("detalle de tarjeta", () => {
     const props = buscar(pagina)!.props
     expect(props.customers[0].card.stampsRequired).toBe(10)
     expect(props.puedeArchivar).toBe(true)
+    expect(buscar(pagina, acciones)).not.toBeNull()
+  })
+
+  // Editar, archivar y eliminar responden «sin permiso» al sellador.
+  it("no le ofrece al sellador las acciones de la tarjeta", async () => {
+    rol.actual = "sellador"
+    const pagina = await CardDetailPage({ params: Promise.resolve({ id: "card-1" }), searchParams: Promise.resolve({}) })
+    rol.actual = "admin"
+    expect(buscar(pagina, acciones)).toBeNull()
+    expect(buscar(pagina)!.props.puedeArchivar).toBe(false)
   })
 })

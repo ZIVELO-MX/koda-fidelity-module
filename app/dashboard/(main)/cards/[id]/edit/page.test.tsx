@@ -70,6 +70,13 @@ describe("página de edición de tarjeta", () => {
     expect(screen.getByTestId("edit-card-form")).toHaveAttribute("data-card-id", "card-1")
   })
 
+  it("devuelve al sellador al panel, no a la página para clientes", async () => {
+    mocks.findUser.mockResolvedValue({ role: "sellador", business: { id: "business-1", name: "Café Luna", logoUrl: null } })
+
+    await expect(EditCardPage({ params: Promise.resolve({ id: "card-1" }) })).rejects.toThrow("redirect:/dashboard")
+    expect(mocks.redirect).toHaveBeenCalledWith("/dashboard")
+  })
+
   it.each(["ARCHIVED", "DRAFT"] as const)("redirige las tarjetas %s", async (status) => {
     mocks.findCard.mockResolvedValue(card(status))
 

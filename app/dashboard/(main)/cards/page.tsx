@@ -40,6 +40,8 @@ export default async function CardsPage({
     include: { users: { where: { authUserId: user.id }, select: { role: true }, take: 1 } },
   })
   if (!business) redirect("/login")
+  // El sellador ve las tarjetas, pero crearlas y editarlas es del administrador.
+  const esAdmin = business.users[0]?.role === "admin"
   await syncExpiredEntitlements(prisma, business.id)
 
   const where: Prisma.LoyaltyCardWhereInput = {
@@ -88,7 +90,7 @@ export default async function CardsPage({
   return (
     <div className="dashboard-content-enter @container space-y-5">
       <DashboardPageHeader title="Tarjetas de Lealtad" description="Gestiona tus campañas de tarjetas de lealtad digitales">
-          {business.users[0]?.role === "admin" && subscription && primaryCards.length > 0 && (
+          {esAdmin && subscription && primaryCards.length > 0 && (
             <PrimaryCardConfigurator
               cards={primaryCards.filter((card) => card.status === "ACTIVE" || card.status === "LOCKED_BY_PLAN")}
               primaryCardId={primaryCardId}
@@ -102,9 +104,11 @@ export default async function CardsPage({
               Archivadas
             </Link>
           </Button>
-          <Button size="touch" asChild={canCreate} disabled={!canCreate} className="bg-primary text-white hover:bg-primary/90">
-            {canCreate ? <Link href="/dashboard/cards/new"><Plus aria-hidden /> Crear Tarjeta</Link> : <span>Crear Tarjeta</span>}
-          </Button>
+          {esAdmin && (
+            <Button size="touch" asChild={canCreate} disabled={!canCreate} className="bg-primary text-white hover:bg-primary/90">
+              {canCreate ? <Link href="/dashboard/cards/new"><Plus aria-hidden /> Crear Tarjeta</Link> : <span>Crear Tarjeta</span>}
+            </Button>
+          )}
       </DashboardPageHeader>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

@@ -30,9 +30,11 @@ export default async function EditCardPage({
     },
   })
 
-  if (!userRecord || !userRecord.business || userRecord.role !== "admin") {
+  if (!userRecord || !userRecord.business) {
     redirect("/dashboard/forbidden")
   }
+  // El sellador vuelve al panel: la página de prohibido le habla al cliente.
+  if (userRecord.role !== "admin") redirect("/dashboard")
 
   const entitlements = await syncExpiredEntitlements(prisma, userRecord.business.id)
   const [card, primaryCard] = await Promise.all([

@@ -24,6 +24,7 @@ import { executeLoyaltyOperation } from "@/lib/loyalty-engine"
  *             type: object
  *             required:
  *               - customerId
+ *               - type
  *             properties:
  *               customerId:
  *                 type: string
@@ -31,7 +32,6 @@ import { executeLoyaltyOperation } from "@/lib/loyalty-engine"
  *               type:
  *                 type: string
  *                 enum: [stamp, redeem]
- *                 default: stamp
  *                 description: Operation type
  *     responses:
  *       200:

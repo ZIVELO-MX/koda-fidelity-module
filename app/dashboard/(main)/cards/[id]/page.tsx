@@ -128,7 +128,9 @@ export default async function CardDetailPage({
                 {card.stampsRequired} sellos para {card.reward}
               </p>
             </div>
-            <CardActions cardId={card.id} cardName={card.name} />
+            {/* Editar, códigos, archivar y eliminar viven aquí, como acciones
+                secundarias detrás de un menú. */}
+            {miembro?.role === "admin" && <CardActions cardId={card.id} cardName={card.name} />}
           </div>
 
           {card.description && (
