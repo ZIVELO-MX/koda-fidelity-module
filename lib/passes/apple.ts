@@ -176,7 +176,3 @@ export async function generateLoyaltyPass(customerId: string): Promise<Buffer> {
 
   return pass.getAsBuffer()
 }
-
-export async function updateLoyaltyPass(customerId: string): Promise<Buffer> {
-  return generateLoyaltyPass(customerId)
-}

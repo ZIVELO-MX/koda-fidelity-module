@@ -1,7 +1,6 @@
 import jwt from "jsonwebtoken"
 import path from "node:path"
 import fs from "node:fs/promises"
-import { prisma } from "@/lib/prisma"
 import { getPublicUrl } from "@/lib/supabase-storage"
 
 const DEV_MODE = process.env.GOOGLE_WALLET_DEV_MODE === "true"
@@ -195,26 +194,4 @@ export async function generateLoyaltyPassJwt(params: GeneratePassJwtParams): Pro
 
 export function getSaveUrl(jwtToken: string): string {
   return `https://pay.google.com/gp/v/save/${jwtToken}`
-}
-
-export async function generateLoyaltyPassJwtFromCustomer(customerId: string, baseUrl: string): Promise<string> {
-  const customer = await prisma.customer.findUnique({
-    where: { id: customerId },
-    include: { card: { include: { business: true } } },
-  })
-
-  if (!customer) throw new Error("Customer not found")
-
-  return generateLoyaltyPassJwt({
-    customerId: customer.id,
-    cardId: customer.card.id,
-    customerName: customer.name,
-    businessName: customer.card.business.name,
-    cardName: customer.card.name,
-    reward: customer.card.reward,
-    stamps: customer.stamps,
-    stampsRequired: customer.card.stampsRequired,
-    brandColor: customer.card.brandColor || customer.card.business.brandColor,
-    baseUrl,
-  })
 }
