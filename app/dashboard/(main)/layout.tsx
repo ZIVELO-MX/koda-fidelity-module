@@ -96,6 +96,11 @@ export default async function DashboardLayout({
         proMonthNotice={proMonthNotice}
         closureScheduledFor={closure?.scheduledFor.toISOString()}
       >
+        {process.env.KODA_CORE_ENABLED === "true" && process.env.KODA_MENU_ORIGIN && (
+          <a className="mx-4 mt-3 inline-block underline" href={new URL("/api/koda-core/session/start", process.env.KODA_MENU_ORIGIN).href}>
+            Abrir Koda Menu
+          </a>
+        )}
         {children}
       </DashboardLayoutClient>
       {localDemoEnabled() && isLocalDemoAdmin(userRecord) && <LocalDemoEventsMenu />}
