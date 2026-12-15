@@ -2,13 +2,6 @@ import { Prisma, PrismaClient, ThemePlan } from "@prisma/client"
 import { CARD_ICON_PATTERN_CODE, esAcabadoPro } from "@/lib/temas-de-tarjeta"
 import { NotFoundError, ProThemeRequiresProError, ValidationError } from "@/lib/api-utils"
 
-export const fidelityThemeCodes = [
-  CARD_ICON_PATTERN_CODE, "panaderia", "taqueria", "cafeteria", "hamburguesas", "pizzeria", "barberia",
-  "salon-belleza", "gimnasio", "futbol", "sushi", "veterinaria", "farmacia", "heladeria",
-] as const
-
-export const fidelityProThemeCodes = ["gradiente", "foil", "cinetico", "vidrio"] as const
-
 export async function listActiveThemes(db: PrismaClient | Prisma.TransactionClient) {
   return db.loyaltyTheme.findMany({
     where: { isActive: true },

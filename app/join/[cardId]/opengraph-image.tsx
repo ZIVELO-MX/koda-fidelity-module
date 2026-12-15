@@ -1,15 +1,9 @@
 import { motivoNoDisponible } from "@/lib/alta-estados"
 import { ImageResponse } from "next/og"
+import { isLight } from "@/lib/color-utils"
 import { siteConfig } from "@/lib/site-config"
 import { prisma } from "@/lib/prisma"
 
-function isLight(hex: string): boolean {
-  const num = parseInt(hex.replace("#", ""), 16)
-  const r = num >> 16
-  const g = (num >> 8) & 0x00ff
-  const b = num & 0x0000ff
-  return (r * 299 + g * 587 + b * 114) / 1000 > 128
-}
 
 export default async function Image({
   params,

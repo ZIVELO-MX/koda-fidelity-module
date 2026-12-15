@@ -3,7 +3,7 @@
  * faltaba en un entorno de despliegue, el canonical, el og:image y el sitemap
  * se publicaban apuntando a una máquina local sin que nadie se enterara.
  *
- * Ahora hay tres pasos: la variable explícita, el dominio que Vercel asigna
+ * Ahora hay tres pasos: la variable explícita, el dominio que Amplify asigna
  * solo (que cubre los previews), y si en producción no hay ninguno, truena el
  * build en vez de mentir.
  */
@@ -12,12 +12,7 @@ function resolverUrlBase(): string {
   if (explicita) return explicita.replace(/\/$/, "")
 
   const amplifyUrl = process.env.AMPLIFY_APP_URL
-  if (process.env.NEXT_PUBLIC_KODA_AMPLIFY === "true" && amplifyUrl) {
-    return new URL(amplifyUrl.includes("://") ? amplifyUrl : `https://${amplifyUrl}`).origin
-  }
-
-  const deVercel = process.env.NEXT_PUBLIC_VERCEL_URL
-  if (deVercel) return `https://${deVercel}`
+  if (amplifyUrl) return new URL(amplifyUrl.includes("://") ? amplifyUrl : `https://${amplifyUrl}`).origin
 
   if (process.env.NODE_ENV === "production") {
     throw new Error(

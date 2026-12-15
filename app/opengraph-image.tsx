@@ -28,9 +28,8 @@ async function loadFonts() {
 }
 
 export default async function Image() {
-  const local = process.env.KODA_LOCAL_ENVIRONMENT === "true"
   const [fonts, logo] = await Promise.all([
-    local ? undefined : loadFonts(),
+    loadFonts(),
     readFile(join(process.cwd(), "public", "short-logo.svg"))
       .then(svg => sharp(svg).resize(96, 96).png().toBuffer()),
   ])
@@ -45,7 +44,7 @@ export default async function Image() {
         alignItems: "center",
         justifyContent: "center",
         background: "#ffffff",
-        fontFamily: local ? "sans-serif" : "Inter, system-ui, -apple-system, sans-serif",
+        fontFamily: "Inter, system-ui, -apple-system, sans-serif",
         color: "#1a1a1a",
         position: "relative",
       }}

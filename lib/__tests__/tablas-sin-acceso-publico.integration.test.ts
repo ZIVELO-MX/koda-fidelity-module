@@ -3,9 +3,9 @@ import { prisma } from "@/lib/prisma"
 
 const integration = describe.skipIf(process.env.CI !== "true")
 
-// La clave anon de Supabase es pública: con ella PostgREST alcanza cualquier
-// tabla de public a la que anon o authenticated tengan permiso y que no tenga RLS.
-integration("tablas fuera de la API pública de Supabase", () => {
+// Las migraciones crean los roles anon y authenticated. Ninguna tabla de public
+// debe quedar a su alcance sin RLS.
+integration("tablas fuera del alcance de anon y authenticated", () => {
   it("todas tienen RLS y ninguna da permisos a anon ni a authenticated", async () => {
     const abiertas = await prisma.$queryRaw<{ tabla: string; rls: boolean; permisos: boolean }[]>`
       SELECT c.relname AS tabla, c.relrowsecurity AS rls,

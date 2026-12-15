@@ -83,25 +83,16 @@ operadores simultáneamente el mismo folio.
 
 ## Entorno del ensayo local
 
-Requiere Docker, dependencias y Prisma generado. Para coexistir con otro Supabase usa
-configuración temporal fuera de Git, con `project_id="koda-fidelity-support"`, API 56421,
-DB 56432, shadow DB 56430 y SMTP 56434. Copia también la plantilla de recovery referida
-por `supabase/config.toml`. Agrega:
-
-```toml
-[analytics]
-enabled = false
-port = 56427
-```
-
-Verifica que los puertos estén libres. Con Supabase CLI 2.108.0, `--exclude analytics`
-no es un nombre válido; el servicio se llama `logflare`. La configuración anterior fue
-la solución comprobada para evitar el puerto analytics del otro proyecto.
+Requiere Docker, dependencias y Prisma generado. Usa un PostgreSQL 17 desechable y
+prepáralo como lo hace CI: los roles que esperan las migraciones y después las migraciones.
+Verifica antes que el puerto 56432 esté libre.
 
 ```bash
-pnpm dlx supabase@2.108.0 start --workdir /ruta/al/proyecto-local-aislado
+docker run --detach --rm --name koda-soporte --env POSTGRES_PASSWORD=postgres \
+  --publish 56432:5432 postgres:17
 export DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:56432/postgres
 export DIRECT_URL="$DATABASE_URL"
+psql "$DIRECT_URL" -c 'CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;'
 pnpm exec prisma generate
 pnpm exec prisma migrate deploy
 ```
@@ -118,33 +109,20 @@ rechazos de operación. Se omite sin `CI=true` o si `DATABASE_URL` no apunta a l
 En esta entrega las suites y builds pesados quedan al pipeline por petición del usuario.
 
 ```bash
-pnpm dlx supabase@2.108.0 stop --workdir /ruta/al/proyecto-local-aislado
+docker stop koda-soporte
 ```
 
-`stop` conserva los volúmenes y no detiene otros proyectos. No uses `stop --all`, reset,
-seed ni `prepare:onboarding-e2e` sobre development compartido. El ensayo del CLI usa datos
-reales en PostgreSQL local; la validación de Auth/UI corresponde a sus checks de CI.
+`--rm` borra el contenedor y sus datos al detenerlo. El ensayo del CLI usa datos reales en
+PostgreSQL local; Auth y la interfaz se validan en el preview de Amplify.
 
 ## Investigar una referencia de error
 
-El UUID `requestId` de Koda es distinto del Request ID interno de Vercel. Busca el UUID
-como texto en Runtime Logs, acotando entorno y fecha del reporte. Ejemplo con acceso al
-proyecto y la CLI de Vercel configurada:
-
-```bash
-vercel logs --environment preview --no-branch --query "UUID-DE-KODA" --since 1h --expand
-```
-
-Usa `production` para incidentes de ese entorno. `--request-id` filtra el identificador
-interno de Vercel, no el UUID mostrado por Koda.
+El UUID `requestId` de Koda se escribe en los logs del cómputo de Amplify. Búscalo como
+texto, acotando entorno y fecha del reporte.
 
 Hoy `handleApiError` registra errores inesperados 500 con `requestId` y `errorName`.
 Los errores controlados 4xx no pasan por ese registro; recibir un folio no garantiza una
 entrada para cada error. Ahí tampoco se registra mensaje, stack ni negocio.
-La búsqueda real y la retención de esta cuenta Vercel no han sido comprobadas desde esta
-máquina, que no dispone de acceso configurado a sus logs. No se puede prometer recuperación
-fuera de la retención. Por decisión del usuario, no se agrega infraestructura de logs ni
+La búsqueda y la retención de los logs de Amplify no se han comprobado. No se puede
+prometer recuperación fuera de la retención. Por decisión del usuario, no se agrega infraestructura de logs ni
 se contrata retención en esta fase; la comprobación operativa queda pendiente antes del piloto.
-
-Referencias oficiales: [Vercel CLI logs](https://vercel.com/docs/cli/logs) y
-[Runtime Logs y retención](https://vercel.com/docs/logs/runtime).

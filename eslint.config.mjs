@@ -13,7 +13,7 @@ const config = [
       "react-hooks/refs": "warn",
       "react-hooks/set-state-in-effect": "warn",
       // `images.unoptimized` está activo: <Image> no optimizaría nada y los
-      // logos llegan como data URL o desde el almacenamiento de Supabase.
+      // logos llegan como data URL o desde la ruta /logos/.
       "@next/next/no-img-element": "off",
     },
   },

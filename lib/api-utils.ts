@@ -161,8 +161,6 @@ export const getAccountPrincipal = async () => {
   return user
 }
 
-export const requireBusinessPrincipal = getBusinessFromSession
-
 export async function requireWritableBusinessPrincipal() {
   const principal = await getBusinessFromSession()
   const closure = await prisma.accountClosure.findFirst({ where: { businessId: principal.business.id, status: { in: ["SCHEDULED", "PROCESSING", "FAILED"] } }, orderBy: { scheduledFor: "asc" } })
@@ -176,12 +174,6 @@ export async function requireActivatedBusiness(businessId: string) {
     prisma.onboardingProgress.findFirst({ where: { businessId, status: { not: "ACTIVE" } }, select: { id: true } }),
   ])
   if (!activeSubscription && pendingProgress) throw new OnboardingActivationRequiredError()
-}
-
-export async function requireReadyBusinessPrincipal() {
-  const principal = await getBusinessFromSession()
-  if (principal.user.passwordSetupRequired) throw new ForbiddenError("Password setup required")
-  return principal
 }
 
 export function safeNextPath(value: string | null | undefined, fallback: string) {

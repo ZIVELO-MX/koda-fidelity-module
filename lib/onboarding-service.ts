@@ -2,7 +2,7 @@ import { Prisma, PrismaClient } from "@prisma/client"
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/api-utils"
 import { resolveFinish, resolveTheme } from "@/lib/card-themes"
 import { activateManualSubscription } from "@/lib/account-lifecycle"
-import { isOnboardingDemoEnabled, isOnboardingSelfActivationEnabled } from "@/lib/config"
+import { isAmplifyDemo, isOnboardingSelfActivationEnabled } from "@/lib/config"
 
 type Db = PrismaClient
 const categories = ["Café", "Restaurante", "Retail", "Belleza", "Salud y bienestar", "Servicios profesionales", "Entretenimiento", "Otro"]
@@ -94,7 +94,7 @@ export async function advanceOnboarding(db: Db, authUserId: string, action: stri
   }
   const legacyDemo = action === "activate_demo_pro"
   if (legacyDemo || action === "activate_onboarding_lite" || action === "activate_onboarding_pro") {
-    if (!isOnboardingSelfActivationEnabled() || (legacyDemo && !isOnboardingDemoEnabled())) {
+    if (!isOnboardingSelfActivationEnabled() || (legacyDemo && !isAmplifyDemo())) {
       throw new ForbiddenError("Tu plan requiere activación manual")
     }
     const activationStatus = legacyDemo ? "AWAITING_PAYMENT" : "IN_PROGRESS"

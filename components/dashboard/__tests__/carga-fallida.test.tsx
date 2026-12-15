@@ -15,7 +15,6 @@ vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; chil
  */
 function servidorQueFalla() {
   global.fetch = vi.fn(async (url: string) => {
-    if (String(url).startsWith("/api/customer/profile")) return { ok: true, status: 200, json: async () => ({ profile: null }) }
     return { ok: false, status: 500, json: async () => ({ error: "Internal server error", code: "KF-SYS-001" }) }
   }) as unknown as typeof fetch
 }

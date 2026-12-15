@@ -37,9 +37,6 @@ function servidor() {
       puts.push(JSON.parse(String(init?.body)))
       return { ok: true, status: 200, json: async () => ({ business: NEGOCIO }) }
     }
-    if (String(url).startsWith("/api/customer/profile")) {
-      return { ok: true, status: 200, json: async () => ({ profile: null }) }
-    }
     return { ok: true, status: 200, json: async () => ({ business: NEGOCIO }) }
   }) as unknown as typeof fetch
   return puts

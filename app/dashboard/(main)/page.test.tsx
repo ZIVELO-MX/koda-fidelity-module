@@ -16,7 +16,7 @@ vi.mock("@/lib/prisma", () => ({
     $queryRaw: nearReward,
   },
 }))
-vi.mock("@/lib/supabase-server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "auth-1" } } }) } }) }))
+vi.mock("@/lib/current-auth-user", () => ({ getCurrentAuthUser: async () => ({ data: { user: { id: "auth-1" } } }) }))
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
 vi.mock("@/components/dashboard/metricas-historicas", () => ({ MetricasHistoricas: () => null }))
 vi.mock("@/components/dashboard/actividad-paginada", () => ({ ActividadPaginada: () => null }))
@@ -58,7 +58,7 @@ describe("aviso de fin del mes Pro", () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date("2026-12-06T05:00:00Z"))
-    vi.stubEnv("FID_AUTOMATIC_PRO_EXPIRY", "false")
+    vi.stubEnv("AMPLIFY_ENVIRONMENT_NAME", "staging")
     findUser.mockResolvedValue({ businessId: "biz-1", role: "admin" })
     findSubscription.mockResolvedValue(trial)
   })
@@ -89,15 +89,15 @@ describe("aviso de fin del mes Pro", () => {
   })
 
   it.each([
-    ["a un sellador", "stamper", trial, "false"],
-    ["con Pro pagado", "admin", { ...trial, plan: "PRO" }, "false"],
-    ["tras aplicar el cambio a Lite sin acceso Pro", "admin", { ...trial, proAccessGranted: false }, "false"],
-    ["sin fecha de fin", "admin", { ...trial, proTrialEndsAt: null }, "false"],
-    ["sin suscripción activa", "admin", null, "false"],
-    ["con vencimiento automático", "admin", trial, "true"],
-  ])("oculta el aviso %s", async (_case, role, subscription, automaticExpiry) => {
+    ["a un sellador", "stamper", trial, "staging"],
+    ["con Pro pagado", "admin", { ...trial, plan: "PRO" }, "staging"],
+    ["tras aplicar el cambio a Lite sin acceso Pro", "admin", { ...trial, proAccessGranted: false }, "staging"],
+    ["sin fecha de fin", "admin", { ...trial, proTrialEndsAt: null }, "staging"],
+    ["sin suscripción activa", "admin", null, "staging"],
+    ["con vencimiento automático", "admin", trial, "production"],
+  ])("oculta el aviso %s", async (_case, role, subscription, environment) => {
     vi.setSystemTime(new Date("2026-12-10T12:00:00Z"))
-    vi.stubEnv("FID_AUTOMATIC_PRO_EXPIRY", automaticExpiry)
+    vi.stubEnv("AMPLIFY_ENVIRONMENT_NAME", environment)
     findUser.mockResolvedValue({ businessId: "biz-1", role })
     findSubscription.mockResolvedValue(subscription)
 

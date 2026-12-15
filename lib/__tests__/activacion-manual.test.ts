@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
 
-vi.mock("@/lib/supabase-admin", () => ({ createAdminClient: vi.fn() }))
 
 import { activateManualSubscription } from "@/lib/account-lifecycle"
 import { AccountReadOnlyError, ConflictError } from "@/lib/api-utils"

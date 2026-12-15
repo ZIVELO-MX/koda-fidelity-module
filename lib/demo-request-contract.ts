@@ -1,5 +1,3 @@
-import { z } from "zod"
-
 export const GIROS = [
   { valor: "cafeteria", etiqueta: "Cafetería" },
   { valor: "restaurante", etiqueta: "Restaurante o taquería" },
@@ -17,21 +15,9 @@ export const SUCURSALES = [
 ] as const
 
 export const PLANES = ["Lite", "Pro"] as const
-export const DEMO_RECIPIENT = "contacto@zivelo.dev"
 
 export function esContactoDemo(contacto: string) {
   if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contacto)) return true
   const digits = contacto.replace(/\D/g, "")
   return /^[+()\d .-]+$/.test(contacto) && digits.length >= 10 && digits.length <= 15
 }
-
-export const demoRequestSchema = z.object({
-  nombre: z.string().trim().min(2).max(120),
-  negocio: z.string().trim().min(1).max(120),
-  giro: z.enum(GIROS.map(giro => giro.valor)),
-  sucursales: z.enum(SUCURSALES.map(sucursales => sucursales.valor)),
-  contacto: z.string().trim().max(254).refine(esContactoDemo),
-  plan: z.enum(["", ...PLANES]).default(""),
-}).strict()
-
-export type DemoRequest = z.infer<typeof demoRequestSchema>

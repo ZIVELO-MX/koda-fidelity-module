@@ -1,44 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { createSignedUrl, createAdminClient } = vi.hoisted(() => {
-  const createSignedUrl = vi.fn()
-  return {
-    createSignedUrl,
-    createAdminClient: vi.fn(() => ({ storage: { from: vi.fn(() => ({ createSignedUrl })) } })),
-  }
-})
+const { signAmplifyObject } = vi.hoisted(() => ({ signAmplifyObject: vi.fn() }))
 
-vi.mock("@/lib/supabase-admin", () => ({ createAdminClient }))
+vi.mock("@/lib/amplify-storage", () => ({ signAmplifyObject, uploadAmplifyObject: vi.fn(), removeAmplifyObject: vi.fn() }))
 
-import { signPrivateAvatarPath, signPrivateAvatarPathWithClient, withBusinessAvatarUrl, withCustomerAvatarUrl } from "../private-avatar"
+import { signPrivateAvatarPath, withBusinessAvatarUrl } from "../private-avatar"
 
 describe("private avatar URLs", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    createSignedUrl.mockResolvedValue({ data: { signedUrl: "https://signed/avatar" }, error: null })
-    process.env.SUPABASE_PRIVATE_AVATAR_BUCKET = "private-avatars"
+    signAmplifyObject.mockResolvedValue("https://signed/avatar")
   })
 
-  it("returns null without signing a missing or foreign customer path", async () => {
-    await expect(signPrivateAvatarPath(null, "customer/profile-1")).resolves.toBeNull()
-    await expect(signPrivateAvatarPath("customer/profile-2/avatar.webp", "customer/profile-1")).resolves.toBeNull()
-    await expect(signPrivateAvatarPath("customer/profile-1/../profile-2/avatar.webp", "customer/profile-1")).resolves.toBeNull()
-    expect(createAdminClient).not.toHaveBeenCalled()
+  it("returns null without signing a missing or foreign path", async () => {
+    await expect(signPrivateAvatarPath(null, "business/business-1")).resolves.toBeNull()
+    await expect(signPrivateAvatarPath("business/business-2/avatar.webp", "business/business-1")).resolves.toBeNull()
+    await expect(signPrivateAvatarPath("business/business-1/../business-2/avatar.webp", "business/business-1")).resolves.toBeNull()
+    expect(signAmplifyObject).not.toHaveBeenCalled()
   })
 
-  it("signs only an owned path with the private bucket and one-hour TTL", async () => {
-    await expect(signPrivateAvatarPath("customer/profile-1/avatar.webp", "customer/profile-1")).resolves.toBe("https://signed/avatar")
-    expect(createAdminClient).toHaveBeenCalledOnce()
-    expect(createSignedUrl).toHaveBeenCalledWith("customer/profile-1/avatar.webp", 3600)
-  })
-
-  it("adds avatarUrl without exposing the stored customer path", async () => {
-    const profile = await withCustomerAvatarUrl({ id: "profile-1", avatarPath: "customer/profile-1/avatar.webp", name: "Ada" })
-    expect(profile).toMatchObject({
-      id: "profile-1",
-      avatarUrl: "https://signed/avatar",
-    })
-    expect(profile).not.toHaveProperty("avatarPath")
+  it("signs only an owned path in the avatars bucket with a one-hour TTL", async () => {
+    await expect(signPrivateAvatarPath("business/business-1/avatar.webp", "business/business-1")).resolves.toBe("https://signed/avatar")
+    expect(signAmplifyObject).toHaveBeenCalledWith("avatars", "business/business-1/avatar.webp", 3600)
   })
 
   it("uses the latest pending business asset and returns null when none exists", async () => {
@@ -56,7 +39,7 @@ describe("private avatar URLs", () => {
   })
 
   it("propagates storage signing failures", async () => {
-    const admin = { storage: { from: vi.fn(() => ({ createSignedUrl: vi.fn().mockResolvedValue({ data: null, error: new Error("storage down") }) })) } } as never
-    await expect(signPrivateAvatarPathWithClient(admin, "business/business-1/avatar.webp", "business/business-1")).rejects.toThrow("storage down")
+    signAmplifyObject.mockRejectedValue(new Error("storage down"))
+    await expect(signPrivateAvatarPath("business/business-1/avatar.webp", "business/business-1")).rejects.toThrow("storage down")
   })
 })

@@ -1,63 +1,48 @@
 # Entorno de desarrollo
 
-Esta aplicación usa Supabase PostgreSQL mediante Prisma y Supabase Auth.
+Desde `1.3.0` la app corre solo en AWS Amplify: Amplify Auth, su base
+PostgreSQL y un bucket S3. Las variables que lee la app, sus valores y cuándo
+aplica un cambio están en [variables de control](variables-de-control.md).
+La versión con Supabase y Vercel, incluido su entorno local, se conserva en la
+rama `backup/supabase-vercel`.
 
-## Desarrollo local
+## Pruebas locales
 
-1. Copia la plantilla de variables:
+Usa Node.js 22 y pnpm 11.
 
-   ```bash
-   cp .env.example .env.development.local
-   ```
+```bash
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+```
 
-2. Completa `.env.development.local` con las credenciales del proyecto de Supabase de desarrollo.
+`pnpm test` corre Vitest. Las pruebas `*.integration.test.ts` se omiten salvo
+con `CI=true`, y entonces escriben en la base de `DATABASE_URL`: apúntala solo a
+un PostgreSQL local desechable, nunca a una base compartida.
 
-   Como mínimo necesitas:
+`pnpm local:test:db` necesita Docker. Levanta un PostgreSQL 17 temporal,
+aplica las migraciones de `migrations/` en orden y comprueba los permisos de
+`scripts/check-amplify-db-access.sql`. Al terminar borra el contenedor.
 
-   ```env
-   DATABASE_URL="postgresql://...:6543/postgres?pgbouncer=true"
-   DIRECT_URL="postgresql://...:5432/postgres"
-   NEXT_PUBLIC_SUPABASE_URL="https://PROJECT_REF.supabase.co"
-   NEXT_PUBLIC_SUPABASE_ANON_KEY="..."
-   SUPABASE_SERVICE_ROLE_KEY="..."
-   NEXT_PUBLIC_BASE_URL="http://localhost:3000"
-   AUTH_SECURITY_SECRET="..."
-   ```
+## `pnpm dev`
 
-   `DATABASE_URL` usa la conexión pooled para la aplicación y `DIRECT_URL` la conexión de migraciones. Copia ambas desde Supabase → Database → Connect.
+Sin `AMPLIFY_BACKEND_URL`, Prisma usa `DATABASE_URL` y las páginas públicas se
+pueden revisar en http://localhost:3000. El inicio de sesión, el alta y la
+carga de archivos necesitan el backend de Amplify; se validan en el preview.
 
-3. Instala dependencias y aplica el esquema:
+## Migraciones
 
-   ```bash
-   pnpm install
-   pnpm db:generate
-   pnpm db:migrate
-   ```
+El esquema vive en `prisma/schema.prisma` y sus migraciones en
+`prisma/migrations/`. `node scripts/amplify-migrations.mjs` genera en
+`migrations/` la copia para Amplify, en el esquema `fidelity`.
+`pnpm build:amplify` comprueba con `--check` que ambas coincidan y falla si una
+migración ya publicada cambió: corrígela con una migración nueva.
 
-4. Inicia la aplicación:
+## Preview y entorno estable
 
-   ```bash
-   pnpm dev
-   ```
-
-Next.js carga `.env.development.local` automáticamente. Los comandos `pnpm db:*` también lo cargan mediante `scripts/prisma-dev.mjs`.
-
-No ejecutes `pnpm db:seed` contra una base compartida sin revisar antes `prisma/seed.ts`: el seed elimina datos de negocio existentes.
-
-## Vercel Preview
-
-Vercel Preview no lee `.env.development.local` del equipo local. Configura las variables en:
-
-`Vercel → Project → Settings → Environment Variables`
-
-Agrega las mismas variables de Supabase dev con scope **Preview**. La variable `NEXT_PUBLIC_BASE_URL` debe apuntar a la URL de Preview correspondiente, o a la URL estable de Preview si el proyecto la tiene configurada.
-
-No subas `.env.development.local` al repositorio. Los secretos de Preview deben vivir en Vercel.
-
-El build de Vercel solo genera Prisma Client; las migraciones deben ejecutarse como un paso controlado de despliegue, usando las variables de Preview o del entorno que corresponda.
-
-## Producción
-
-Production debe tener sus propias variables en Vercel con scope **Production**. El wrapper de Prisma no carga `.env.development.local` cuando `NODE_ENV=production`; en ese caso usa las variables inyectadas por el entorno.
-
-No compartas `SUPABASE_SERVICE_ROLE_KEY` ni ninguna contraseña entre cliente y navegador. Las variables con prefijo `NEXT_PUBLIC_` sí se exponen al navegador.
+Cada entorno de Amplify tiene su propia base, bucket y secretos, configurados
+en Amplify y nunca en archivos del repositorio. GitHub publica `1.3.0` en el
+entorno estable con cada push; el preview se publica desde la CLI. Los pasos
+están en [el SDD de Amplify](sdd/1.3.0-amplify.md#configuración-y-aceptación).

@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Check, Building2, Mail, Loader2, Globe } from "lucide-react"
 import { AccountClosurePanel } from "@/components/dashboard/account-closure-panel"
-import { PerfilPersonal } from "@/components/dashboard/perfil-personal"
 import type { Role } from "@prisma/client"
 
 export function SettingsClient({ role }: { role: Role }) {
@@ -95,11 +94,9 @@ export function SettingsClient({ role }: { role: Role }) {
       <div>
         <h1 className="text-2xl font-bold text-foreground">Configuración</h1>
         <p className="text-muted-foreground">
-          {esAdmin ? "Gestiona tu cuenta y configuración del negocio" : "Tu perfil y tu cuenta"}
+          {esAdmin ? "Gestiona tu cuenta y configuración del negocio" : "Tu cuenta"}
         </p>
       </div>
-
-      <PerfilPersonal />
 
       {esAdmin && (loading ? (
         <div className="flex items-center justify-center py-20">

@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto"
+import { createHash, createHmac, timingSafeEqual } from "node:crypto"
 import { prisma } from "@/lib/prisma"
 import { RateLimitError } from "@/lib/api-utils"
 
@@ -24,21 +24,6 @@ function digest(domain: string, value: string) {
   return createHmac("sha256", secret()).update(`${domain}\0${value}`).digest("hex")
 }
 
-export function createInvitationToken() {
-  const nonce = randomBytes(32).toString("base64url")
-  const signature = digest("team-invitation", nonce)
-  return { token: `${nonce}.${signature}`, tokenHash: digest("team-invitation-storage", nonce) }
-}
-
-export function invitationTokenHash(token: string) {
-  const [nonce, signature] = token.split(".")
-  if (!nonce || !signature || !/^[a-f0-9]{64}$/.test(signature)) return null
-  const expected = Buffer.from(digest("team-invitation", nonce), "hex")
-  const actual = Buffer.from(signature, "hex")
-  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null
-  return digest("team-invitation-storage", nonce)
-}
-
 export async function enforceRateLimit(scope: string, subject: string, limit: number, windowMs: number) {
   const now = Date.now()
   const start = new Date(Math.floor(now / windowMs) * windowMs)
@@ -51,8 +36,4 @@ export async function enforceRateLimit(scope: string, subject: string, limit: nu
     select: { count: true },
   })
   if (row.count > limit) throw new RateLimitError()
-}
-
-export function requestIp(headers: Headers) {
-  return headers.get("x-forwarded-for")?.split(",")[0]?.trim() || headers.get("x-real-ip") || "unknown"
 }

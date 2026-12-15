@@ -14,7 +14,7 @@ const { mockGetUser, mockUserFind, tx, mockCardFind, mockEntitlements } = vi.hoi
     subscription: { update: vi.fn() },
   },
 }))
-vi.mock("@/lib/supabase-server", () => ({ createClient: vi.fn(async () => ({ auth: { getUser: mockGetUser } })) }))
+vi.mock("@/lib/current-auth-user", () => ({ getCurrentAuthUser: () => mockGetUser() }))
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { findUnique: mockUserFind },
