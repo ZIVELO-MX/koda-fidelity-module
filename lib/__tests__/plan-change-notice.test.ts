@@ -34,3 +34,11 @@ describe("planChangeFromMetadata", () => {
     ], "LITE")).toEqual({ eventId: "lite-now", from: "PRO", to: "LITE" })
   })
 })
+
+
+it("includes the primary card name only for a downgrade with a recorded design fallback", () => {
+  const event = { id: "expiry", metadata: { previousPlan: "PRO", effectivePlan: "LITE", liteFallbackCardName: "Café" } }
+  expect(latestPlanChangeNotice([event], "LITE")).toEqual({
+    eventId: "expiry", from: "PRO", to: "LITE", liteFallbackCardName: "Café",
+  })
+})

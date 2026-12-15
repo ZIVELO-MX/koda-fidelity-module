@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { NotFoundError, UnauthorizedError, ValidationError } from "@/lib/api-utils"
 import { normalizeEmail } from "@/lib/auth-security"
 import { hasUsableCustomerEmail } from "@/lib/customer-session"
@@ -13,7 +13,7 @@ import { hasUsableCustomerEmail } from "@/lib/customer-session"
  */
 export async function clienteTitular(cardId: string, customerId: unknown) {
   if (typeof customerId !== "string" || !customerId) throw new ValidationError("customerId is required")
-  const { data: { user }, error } = await (await createClient()).auth.getUser()
+  const { data: { user }, error } = await getCurrentAuthUser()
   if (error || !hasUsableCustomerEmail(user)) throw new UnauthorizedError()
   const customer = await prisma.customer.findUnique({ where: { id: customerId } })
   if (!customer || customer.cardId !== cardId || normalizeEmail(customer.email ?? "") !== normalizeEmail(user.email)) {

@@ -3,12 +3,14 @@ import { createSupabaseReqResClient } from "@/lib/supabase-req-res"
 import { prisma } from "@/lib/prisma"
 import { safeNextPath } from "@/lib/api-utils"
 import { provisionSignup } from "@/lib/signup-provisioning"
+import { isAmplifyDeployment } from "@/lib/config"
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get("code")
   const rawNext = searchParams.get("next") ?? ""
   const next = safeNextPath(rawNext, "/dashboard/my-cards")
+  if (isAmplifyDeployment) return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(next)}`, origin))
 
   if (code) {
     const response = NextResponse.redirect(`${origin}${next}`)

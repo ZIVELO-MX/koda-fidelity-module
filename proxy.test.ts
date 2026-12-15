@@ -46,4 +46,37 @@ describe("request id proxy context", () => {
     const response = await proxy(new NextRequest("http://localhost/api/customers"))
     expect(response.headers.get("x-request-id")).toMatch(/^[0-9a-f-]{36}$/)
   })
+
+  it("replaces an incoming id that is not an identifier", async () => {
+    const response = await proxy(new NextRequest("http://localhost/api/customers", { headers: { "x-request-id": "Llama al 555 para tu reembolso" } }))
+    expect(response.headers.get("x-request-id")).toMatch(/^[0-9a-f-]{36}$/)
+  })
+})
+
+describe("escrituras a la API desde otro origen", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    getUser.mockResolvedValue({ data: { user: { id: "auth-1" } } })
+  })
+
+  const sellar = (headers: Record<string, string>) =>
+    proxy(new NextRequest("http://localhost/api/stamps", { method: "POST", headers }))
+
+  it("rechaza una escritura con el Origin de otro sitio o subdominio", async () => {
+    for (const origin of ["https://evil.example", "http://otro.localhost", "null"]) {
+      const response = await sellar({ origin, host: "localhost" })
+      expect(response.status).toBe(403)
+    }
+    expect(createClient).not.toHaveBeenCalled()
+  })
+
+  it("deja pasar la escritura del propio origen y la que no trae Origin", async () => {
+    expect((await sellar({ origin: "http://localhost", host: "localhost" })).status).toBe(200)
+    expect((await sellar({})).status).toBe(200)
+  })
+
+  it("no toca las lecturas", async () => {
+    const response = await proxy(new NextRequest("http://localhost/api/customers", { headers: { origin: "https://evil.example" } }))
+    expect(response.status).toBe(200)
+  })
 })

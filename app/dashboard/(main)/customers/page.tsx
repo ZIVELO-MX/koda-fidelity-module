@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Gift, Search } from "lucide-react"
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { CustomerCardListIcon } from "@/components/dashboard/customer-card-list-icon"
 import { CustomersTable, SortField, SortOrder } from "@/components/dashboard/customers-table"
 
@@ -21,8 +21,7 @@ export default async function CustomersPage({
   const sort: SortField = (["name", "stamps", "createdAt"].includes(sortParam ?? "") ? sortParam : "createdAt") as SortField
   const order: SortOrder = orderParam === "asc" ? "asc" : "desc"
 
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getCurrentAuthUser()
 
   if (!user?.email) redirect("/login")
 

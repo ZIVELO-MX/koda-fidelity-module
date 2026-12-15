@@ -3,7 +3,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@
 import { resolveFinish, resolveTheme } from "@/lib/card-themes"
 import type { AccountContext } from "@/lib/fidelity-contracts"
 import { advanceSchema, onboardingDraftSchema, type AdvanceInput, type OnboardingDraftInput } from "@/lib/onboarding-contracts"
-import { config } from "@/lib/config"
+import { config, isOnboardingSelfActivationEnabled } from "@/lib/config"
 
 type MockUser = { id: string; email: string; name: string; role: Role }
 type MockProgress = {
@@ -85,7 +85,7 @@ function response(state: MockState) {
     user: { id: state.user.id, email: state.user.email, name: state.user.name, role: state.user.role },
     business: null,
     onboardingStatus: state.progress.status,
-    plan: state.progress.status === "ACTIVE" ? "LITE" : "PRO",
+    plan: "PRO",
   }
   return { onboarding, categories: state.categories, themes: state.themes, accountContext, mode: "mock" as const }
 }
@@ -133,6 +133,12 @@ export async function advanceMockOnboarding(db: PrismaClient, principal: { id: s
   if (input.action === "select_billing_interval" && !input.billingInterval) throw new ValidationError("Selecciona una modalidad de cobro")
   if (input.action === "open_paywall" && state.progress.step !== "PAYWALL") throw new ValidationError("Primero llega al paso de selección del plan")
 
+  const activate = input.action === "activate_onboarding_lite" || input.action === "activate_onboarding_pro"
+  if (activate && !isOnboardingSelfActivationEnabled()) throw new ForbiddenError("Tu plan requiere activación manual")
+  if (activate && (state.progress.step !== "PAYWALL" || !state.progress.firstCardId)) {
+    throw new ValidationError("Primero confirma tu plan para llegar al último paso")
+  }
+
   const next = { ...state.progress, draftVersion: state.progress.draftVersion + 1 }
   if (input.action === "complete_intro" || input.action === "skip_intro") next.step = "BUSINESS"
   if (input.action === "complete_business") next.step = "CARD"
@@ -149,6 +155,7 @@ export async function advanceMockOnboarding(db: PrismaClient, principal: { id: s
     next.step = "PAYWALL"
     next.status = "AWAITING_PAYMENT"
   }
+  if (activate) next.status = "ACTIVE"
   if (input.billingInterval) next.selectedBillingInterval = input.billingInterval
   state.progress = next
   return response(state)

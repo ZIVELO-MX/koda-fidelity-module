@@ -39,7 +39,7 @@ function TarjetaDigital() {
       className="relative w-full max-w-[232px] overflow-hidden rounded-2xl shadow-[0_18px_36px_-20px_rgba(30,15,0,.7)]"
       style={{ background: "radial-gradient(120% 120% at 20% 5%, #b45309, #7c2d12)" }}
     >
-      <PatronDeIconos iconos={[Coffee]} opacidad={0.14} columnas={2} filas={3} />
+      <PatronDeIconos iconos={[Coffee]} opacidad={0.14} />
       <div className="relative p-5">
         <p className="text-[15px] font-bold text-white">Café Aurora</p>
         <p className="mt-0.5 text-[10px] uppercase tracking-[0.12em] text-white/65">
