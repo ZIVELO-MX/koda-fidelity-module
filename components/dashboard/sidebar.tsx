@@ -143,7 +143,7 @@ function MobileNavLink({ href, name, icon: Icon, pathname }: {
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex min-w-0 flex-col items-center justify-end gap-1 rounded-lg px-1 pb-2 pt-1 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-nav-active",
+        "flex min-w-0 flex-col items-center justify-end gap-1 rounded-md px-1 pb-2 pt-1 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-nav-active",
         active ? "text-nav-active" : "text-muted-foreground",
       )}
     >
@@ -174,7 +174,7 @@ function NavLink({
       // pantalla no sabía dónde estaba.
       aria-current={isActive ? "page" : undefined}
       className={cn(
-        "flex items-center rounded-lg text-sm font-medium transition-colors",
+        "flex items-center rounded-md text-sm font-medium transition-colors",
         collapsed ? "justify-center p-2 min-h-11" : "gap-3 px-3 min-h-11",
         isActive ? "bg-primary/10 text-nav-active" : "text-muted-foreground",
         "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
@@ -208,7 +208,7 @@ function CollapsedNavLink({
           // que sin esto el destino no se anuncia con lector de pantalla.
           aria-label={label}
           className={cn(
-            "mx-auto flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors",
+            "mx-auto flex size-11 shrink-0 items-center justify-center rounded-md transition-colors",
             isActive ? "bg-primary/10 text-nav-active" : "text-muted-foreground",
             "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
           )}
@@ -318,7 +318,7 @@ export function DashboardSidebar({
                 aria-label={collapsed ? "Expandir menú" : "Colapsar menú"}
                 aria-expanded={!collapsed}
                 aria-controls="fidelity-sidebar"
-                className="group relative flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 focus-visible:bg-muted focus-visible:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                className="group relative flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 focus-visible:bg-muted focus-visible:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
               >
                 {collapsed ? (
                   <>
@@ -354,7 +354,7 @@ export function DashboardSidebar({
             >
               {visibleGroups.map((group) => (
                 <AccordionItem key={group.label} value={group.label} className="border-b-0">
-                  <AccordionTrigger className="min-h-10 items-center px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 hover:no-underline">
+                  <AccordionTrigger className="min-h-10 items-center px-3 py-1.5 rounded-md text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 hover:no-underline">
                     {group.label}
                   </AccordionTrigger>
                   <AccordionContent>
@@ -465,7 +465,7 @@ export function DashboardSidebar({
           <Link
             href="/dashboard/scan"
             aria-current={isScanActive ? "page" : undefined}
-            className="flex min-w-0 flex-col items-center justify-end gap-1 rounded-lg px-1 pb-2 pt-1 relative focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-nav-active"
+            className="flex min-w-0 flex-col items-center justify-end gap-1 rounded-md px-1 pb-2 pt-1 relative focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-nav-active"
             aria-label="Abrir escáner"
           >
             <div
@@ -495,7 +495,7 @@ export function DashboardSidebar({
           <button
             ref={menuTrigger}
             onClick={() => setMoreOpen(true)}
-            className="flex min-w-0 flex-col items-center justify-end gap-1 rounded-lg px-1 pb-2 pt-1 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-nav-active"
+            className="flex min-w-0 flex-col items-center justify-end gap-1 rounded-md px-1 pb-2 pt-1 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-nav-active"
             aria-label="Abrir menú"
             aria-expanded={moreOpen}
           >
