@@ -7,6 +7,8 @@ import Link from "next/link"
 import { useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { DEMO_RECIPIENT, esContactoDemo, GIROS, PLANES, SUCURSALES } from "@/lib/demo-request-contract"
+import { isAmplifyDeployment } from "@/lib/config"
+import { toast } from "sonner"
 
 /**
  * Solicitud de demo, según el diseño aprobado.
@@ -62,6 +64,10 @@ export function SolicitarDemo() {
       setTocados({ nombre: true, negocio: true, giro: true, sucursales: true, contacto: true })
       const primero = ORDEN.find((campo) => errores[campo])
       if (primero) formulario.current?.querySelector<HTMLElement>(`#lp-form-${primero}`)?.focus()
+      return
+    }
+    if (isAmplifyDeployment) {
+      toast.info("Funcionalidad no disponible en Amplify")
       return
     }
     const datos = JSON.stringify(valores)

@@ -1,4 +1,5 @@
 export type AccountPlan = "LITE" | "PRO"
+export type PlanChangeNotice = { eventId: string; from: AccountPlan | null; to: AccountPlan; liteFallbackCardName?: string }
 export type PlanChangeEvent = { id: string; metadata: unknown; createdAt?: Date | string }
 
 function planAtEvent(event: PlanChangeEvent): AccountPlan | null {
@@ -47,11 +48,27 @@ export function planChangeFromMetadata(
   return { from, to }
 }
 
-export function latestPlanChangeNotice(events: PlanChangeEvent[], currentPlan: AccountPlan | null) {
+function liteFallbackCardNameFromMetadata(metadata: unknown) {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return null
+  const record = metadata as Record<string, unknown>
+  const name = record.liteFallbackCardName
+  return record.effectivePlan === "LITE" && typeof name === "string" && name ? name : null
+}
+
+export function planNoticeForEvent(events: PlanChangeEvent[], event: PlanChangeEvent, expectedPlan?: AccountPlan): PlanChangeNotice | null {
+  const change = planChangeForEvent(events, event.id, expectedPlan)
+  const liteFallbackCardName = expectedPlan === "PRO" ? null : liteFallbackCardNameFromMetadata(event.metadata)
+  if (liteFallbackCardName) {
+    return { eventId: event.id, from: change?.from ?? null, to: "LITE", liteFallbackCardName }
+  }
+  return change ? { eventId: event.id, ...change } : null
+}
+
+export function latestPlanChangeNotice(events: PlanChangeEvent[], currentPlan: AccountPlan | null): PlanChangeNotice | null {
   if (!currentPlan) return null
   for (const event of events) {
-    const change = planChangeForEvent(events, event.id, currentPlan)
-    if (change) return { eventId: event.id, ...change }
+    const notice = planNoticeForEvent(events, event, currentPlan)
+    if (notice) return notice
   }
   return null
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { cuerpoJson, handleApiError, requestIdFrom, UnauthorizedError, ValidationError, withRequestId } from "@/lib/api-utils"
+import { secretoValido } from "@/lib/auth-security"
 import { issueManualPlanChangeNotice } from "@/lib/manual-plan-change-notice"
 
 const noticeSchema = z.object({
@@ -15,8 +16,7 @@ const noticeSchema = z.object({
 export async function POST(request: NextRequest) {
   const requestId = requestIdFrom(request)
   try {
-    const expected = process.env.BILLING_INTERNAL_SECRET
-    if (!expected || request.headers.get("x-billing-internal-secret") !== expected) throw new UnauthorizedError()
+    if (!secretoValido(request.headers.get("x-billing-internal-secret"), process.env.BILLING_INTERNAL_SECRET)) throw new UnauthorizedError()
     const operator = request.headers.get("x-operator")?.trim()
     if (!operator) throw new ValidationError("Identifica a quien emite el aviso")
     const parsed = noticeSchema.safeParse(await cuerpoJson(request))

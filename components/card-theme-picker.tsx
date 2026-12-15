@@ -76,7 +76,7 @@ export function CardThemePicker({
                           {skin.velo && <span className="absolute inset-0" style={{ backgroundImage: skin.velo }} />}
                           {patternIcons && (
                             <PatronDeIconos iconos={patternIcons} opacidad={0.76}
-                              escala={0.5} columnas={4} filas={1} />
+                              escala={0.5} />
                           )}
                           {code === CARD_ICON_PATTERN_CODE && !patternIcons && (
                             <Shapes className="absolute inset-0 m-auto size-5 text-white/80" />

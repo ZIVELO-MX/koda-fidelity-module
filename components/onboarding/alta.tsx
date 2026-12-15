@@ -88,7 +88,7 @@ function enfocarCampo(elemento: HTMLElement | null) {
   })
 }
 
-export function Alta({ allowPlanSelectionWhileAwaitingActivation = false }: { allowPlanSelectionWhileAwaitingActivation?: boolean } = {}) {
+export function Alta({ allowPlanSelectionWhileAwaitingActivation = false, autoActivate = false }: { allowPlanSelectionWhileAwaitingActivation?: boolean; autoActivate?: boolean } = {}) {
   const router = useRouter()
   const [estado, setEstado] = useState<EstadoDelAlta | null>(null)
   const [cargando, setCargando] = useState(true)
@@ -511,6 +511,7 @@ export function Alta({ allowPlanSelectionWhileAwaitingActivation = false }: { al
               allowPlanSelectionWhileAwaitingActivation={allowPlanSelectionWhileAwaitingActivation}
               onIntervalo={(intervalo) => void pedirAvance("select_billing_interval", intervalo)}
               onSaltar={() => void pedirAvance("open_paywall")}
+              onActivar={autoActivate ? (plan) => void pedirAvance(plan === "LITE" ? "activate_onboarding_lite" : "activate_onboarding_pro") : undefined}
             />
           )}
         </main>
@@ -708,7 +709,7 @@ function Datos({
                 className={cn(
                   "min-h-10 rounded-full border px-4 text-sm transition-colors",
                   elegida
-                    ? "border-primary bg-primary text-primary-foreground"
+                    ? "border-primary bg-action text-action-foreground"
                     : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground",
                 )}
               >
@@ -1147,12 +1148,13 @@ export function TarjetaGuardada({ estado }: { estado: EstadoDelAlta }) {
 }
 
 function Paywall({
-  estado, ocupado, allowPlanSelectionWhileAwaitingActivation, onIntervalo, onSaltar,
+  estado, ocupado, allowPlanSelectionWhileAwaitingActivation, onIntervalo, onSaltar, onActivar,
 }: {
   estado: EstadoDelAlta
   ocupado: boolean
   allowPlanSelectionWhileAwaitingActivation: boolean
   onIntervalo: (intervalo: BillingInterval) => void
+  onActivar?: (plan: PlanSolicitado) => void
   onSaltar: () => void
 }) {
   const router = useRouter()
@@ -1264,7 +1266,7 @@ function Paywall({
         <>
       <div className="space-y-2 text-center">
         <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Ahora sí, los planes.</h1>
-        <p className="text-muted-foreground">Elige el plan que mejor acompaña a tu negocio.</p>
+        <p className="text-muted-foreground">{onActivar ? "Elige tu plan y empieza a usar Pro sin cobro. Lite incluye un mes de Pro de regalo." : "Elige el plan que mejor acompaña a tu negocio."}</p>
       </div>
 
       <div className="flex justify-center">
@@ -1276,7 +1278,7 @@ function Paywall({
           <span
             aria-hidden="true"
             className={cn(
-              "pointer-events-none absolute inset-y-1 left-1 z-0 w-[calc(50%-0.25rem)] rounded-full bg-primary transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
+              "pointer-events-none absolute inset-y-1 left-1 z-0 w-[calc(50%-0.25rem)] rounded-full bg-action transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
               anual ? "translate-x-0" : "translate-x-full",
             )}
           />
@@ -1292,14 +1294,14 @@ function Paywall({
                 onClick={() => onIntervalo(valor)}
                 className={cn(
                   "relative z-10 inline-flex min-h-10 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 text-xs font-medium transition-colors duration-200 motion-reduce:transition-none focus-visible:z-20",
-                  seleccionado ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                  seleccionado ? "text-action-foreground" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {etiqueta}
                 {valor === "ANNUAL" && (
                   <span className={cn(
                     "whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-bold transition-colors duration-200 motion-reduce:transition-none",
-                    seleccionado ? "bg-white/20 text-primary-foreground" : "bg-muted text-muted-foreground",
+                    seleccionado ? "bg-black/15 text-action-foreground" : "bg-muted text-muted-foreground",
                   )}>
                     {mesesGratisExactos(lite.mensual, lite.anual)} meses gratis
                   </span>
@@ -1332,7 +1334,7 @@ function Paywall({
                 ${PESOS.format(precio(plan))}{" "}
                 <span className="text-sm font-normal text-muted-foreground">{periodo}</span>
               </p>
-              {destacado && (
+              {plan.id === "lite" && (
                 <div className="mt-5 flex items-center gap-3 rounded-xl bg-foreground px-4 py-3 text-background">
                   <Gift className="size-5 shrink-0" aria-hidden="true" />
                   <p className="text-sm font-semibold">Incluye un mes con todo lo de Pro</p>
@@ -1349,11 +1351,17 @@ function Paywall({
               <Button
                 className="mt-6 min-h-11 w-full"
                 variant={destacado ? "default" : "outline"}
-                disabled={enviando !== null}
-                onClick={() => void onSolicitar(codigo)}
+                disabled={ocupado || enviando !== null}
+                onClick={() => {
+                  if (onActivar) {
+                    onActivar(codigo)
+                    return
+                  }
+                  void onSolicitar(codigo)
+                }}
               >
                 {enviando === codigo && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-                Solicitar activación de {plan.nombre}
+                {onActivar ? `Elegir ${plan.nombre}` : `Solicitar activación de ${plan.nombre}`}
               </Button>
             </div>
           )
@@ -1381,15 +1389,14 @@ function Paywall({
         />
       )}
 
-      {/* Salir no es un botón escondido. */}
-      <div className="text-center">
+      {!onActivar && <div className="text-center">
         <Button variant="ghost" className="min-h-11" disabled={ocupado} onClick={onSaltar}>
           Saltar sin publicar
         </Button>
         <p className="mt-2 text-xs text-muted-foreground">
           Sin publicar, tu tarjeta no genera código QR y tus clientes todavía no pueden unirse.
         </p>
-      </div>
+      </div>}
 
       <div className="flex justify-center">
         <Button className="min-h-11 px-8" onClick={() => setSlide("tarjeta")}>

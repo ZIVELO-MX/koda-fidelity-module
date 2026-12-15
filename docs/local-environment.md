@@ -28,6 +28,42 @@ conservando los datos locales. Para reconstruir el proyecto local desde cero,
 usa `supabase stop --no-backup` antes de `pnpm local:setup`. La opción
 `--no-backup` elimina los datos del proyecto local.
 
+## Simulación de eventos en el panel
+
+Entra como **Administrador** desde el menú flotante **Demos**. En el panel
+encontrarás **Eventos** en la esquina inferior derecha. Cada opción se aplica
+al negocio local del perfil con el que entraste.
+
+| Evento | Cómo forzarlo en local | Resultado esperado |
+| --- | --- | --- |
+| **Pro → Lite** | Partir de un negocio demo con acceso efectivo Pro y aplicar Lite sin acceso Pro incluido mediante el servicio de suscripciones. | Actualizar el acceso y las tarjetas según Lite. Mostrar el aviso de cambio de plan en la barra lateral. |
+| **Lite → Pro** | Partir de acceso efectivo Lite y aplicar Pro mediante el mismo servicio. | Actualizar el acceso a Pro y mostrar el aviso de cambio en el sentido inverso. |
+| **El mes Pro está por terminar** | Preparar una suscripción Lite con Pro incluido y fijar el fin dentro de los próximos siete días, con la zona horaria del negocio. | Mostrar el aviso en Panel y en Notificaciones. Se conserva el acceso Pro. |
+| **El mes Pro terminó** | Usar la misma suscripción demo y fijar el fin en una fecha pasada, bajo la política manual vigente. | Mostrar el aviso en Panel y en Notificaciones. El acceso sigue en Pro hasta aplicar un cambio de plan. |
+| **Aviso de un cambio anterior** | Preparar una transición histórica elegible y usar el flujo de `notify-plan-change` para registrar el aviso. | Mostrar el aviso en la barra lateral con el plan efectivo actual. La suscripción conserva su estado. |
+| **Restablecer escenario** | Aplicar Pro al negocio demo y marcar sus avisos actuales como vistos para este perfil. | Volver a un punto de partida con Pro y sin avisos de cambio pendientes para ese perfil. Se conserva el historial y los datos de clientes. |
+
+Para el primer escenario, el servicio registra `previousPlan: "PRO"` y
+`effectivePlan: "LITE"` en `BillingAuditEvent`. Al refrescar el panel, su
+layout comprueba que la auditoría corresponde al plan efectivo actual y que
+es posterior a `planChangeNoticeSeenAt` del usuario. Así se prueba el aviso
+real dentro de la app, incluido marcarlo como visto. La entrega por correo
+queda fuera de este escenario. Si más adelante se prueba correo, usar
+Mailpit como destino local.
+
+El servidor valida `localDemoEnabled()`, el origen local y que la sesión
+corresponda al administrador sembrado de Koda Local. Cada ejecución tiene
+una clave de idempotencia y sus cambios se guardan en una sola transacción.
+Al validar, comprobar que volver a cargar el panel conserva el cambio y que
+marcar el aviso como visto lo oculta para ese usuario. Preparar un segundo
+negocio de prueba para verificar que sus datos y avisos quedan intactos.
+
+Referencias de implementación:
+[menú Demos](../components/auth/local-demo-menu.tsx),
+[servicio de suscripciones](../lib/account-lifecycle.ts),
+[avisos de cambio de plan](../lib/plan-change-notice.ts) y
+[flujo de aviso manual](fidelity-admin-cli.md).
+
 ## Pruebas
 
 ```sh

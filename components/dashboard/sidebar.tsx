@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
 import {
   LayoutDashboard,
+  ChartNoAxesCombined,
   CreditCard,
   Users,
   QrCode,
@@ -48,8 +49,9 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import { MobileSettingsPanel } from "./mobile-settings-panel"
 import { useRef, useState, useSyncExternalStore } from "react"
 import type { Role } from "@prisma/client"
-import type { AccountPlan } from "@/lib/plan-change-notice"
+import type { AccountPlan, PlanChangeNotice } from "@/lib/plan-change-notice"
 import { AccountPlanChangeNotice } from "./account-plan-change-notice"
+import type { ProMonthNotice } from "@/lib/pro-month-notice"
 
 interface DashboardSidebarProps {
   userEmail: string
@@ -58,32 +60,29 @@ interface DashboardSidebarProps {
   nickname?: string
   role: Role
   accountPlan: AccountPlan | null
-  planChangeNotice: { eventId: string; from: AccountPlan; to: AccountPlan } | null
+  planChangeNotice: PlanChangeNotice | null
+  proMonthNotice?: ProMonthNotice | null
+  monthlySummaryNotice?: { month: string; label: string } | null
   collapsed: boolean
   onToggleCollapse: () => void
 }
 
-const navGroups = [
+const navGroups: { label: string; roles: Role[]; items: { name: string; href: string; icon: typeof LayoutDashboard; adminOnly?: boolean }[] }[] = [
   {
     label: "Operación",
     roles: ["admin", "sellador"] as Role[],
     items: [
       { name: "Panel", href: "/dashboard", icon: LayoutDashboard },
       { name: "Clientes", href: "/dashboard/customers", icon: Users },
-    ],
-  },
-  {
-    label: "Programa",
-    roles: ["admin"] as Role[],
-    items: [
-      { name: "Tarjetas", href: "/dashboard/cards", icon: CreditCard },
-      { name: "Códigos QR", href: "/dashboard/qr-codes", icon: QrCode },
+      { name: "Tarjetas", href: "/dashboard/cards", icon: CreditCard, adminOnly: true },
+      { name: "Códigos QR", href: "/dashboard/qr-codes", icon: QrCode, adminOnly: true },
     ],
   },
   {
     label: "Negocio",
     roles: ["admin"] as Role[],
     items: [
+      { name: "Estadísticas", href: "/dashboard/stats", icon: ChartNoAxesCombined },
       { name: "Marca", href: "/dashboard/branding", icon: Palette },
       { name: "Equipo", href: "/dashboard/team", icon: UserCog },
       { name: "Configuración", href: "/dashboard/settings", icon: Settings },
@@ -123,7 +122,8 @@ function visibleOpenGroups(value: string | null) {
   try {
     const parsed = JSON.parse(value)
     if (!Array.isArray(parsed)) return GRUPOS_ABIERTOS
-    const current = parsed.filter((label): label is string => typeof label === "string" && GRUPOS_ABIERTOS.includes(label))
+    const current = [...new Set(parsed.map((label) => label === "Programa" ? "Operación" : label)
+      .filter((label): label is string => typeof label === "string" && GRUPOS_ABIERTOS.includes(label)))]
     return current.length || parsed.length === 0 ? current : GRUPOS_ABIERTOS
   } catch {
     return GRUPOS_ABIERTOS
@@ -229,6 +229,8 @@ export function DashboardSidebar({
   role,
   accountPlan,
   planChangeNotice,
+  proMonthNotice,
+  monthlySummaryNotice = null,
   collapsed,
   onToggleCollapse,
 }: DashboardSidebarProps) {
@@ -247,7 +249,9 @@ export function DashboardSidebar({
     } catch { /* El almacenamiento puede no estar disponible. */ }
   }
 
-  const visibleGroups = navGroups.filter((g) => g.roles.includes(role))
+  const visibleGroups = navGroups.filter((group) => group.roles.includes(role)).map((group) => ({
+    ...group, items: group.items.filter((item) => !item.adminOnly || role === "admin"),
+  }))
   const accountPlanLabel = accountPlan === "PRO" ? "Pro" : accountPlan === "LITE" ? "Lite" : "Sin plan"
   const profileHeading = (
     <div className="flex items-center gap-2">
@@ -376,7 +380,7 @@ export function DashboardSidebar({
             )}
 
           <div className={cn("mt-auto shrink-0 pb-2", collapsed ? "flex justify-center px-2" : "px-2")}>
-            <AccountPlanChangeNotice notice={planChangeNotice} collapsed={collapsed} />
+            <AccountPlanChangeNotice notice={planChangeNotice} monthlySummary={monthlySummaryNotice} proMonthNotice={proMonthNotice} collapsed={collapsed} />
           </div>
         </nav>
 
@@ -440,7 +444,7 @@ export function DashboardSidebar({
                   await logout()
                   router.refresh()
                 }}
-                className="bg-destructive hover:bg-destructive/90"
+                className="bg-destructive text-white hover:bg-destructive/90"
               >
                 Cerrar sesión
               </AlertDialogAction>

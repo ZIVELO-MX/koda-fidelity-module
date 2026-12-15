@@ -30,6 +30,9 @@ Cuerpo base 14px con interlínea 1.5. Etiquetas de sección a 10px, peso 600, ma
 | `--brand-soft` | `#FFF1E9` |
 | `--brand-soft-2` | `#FFE3D4` |
 | `--brand-ink` | `#5A1F08` |
+| `--action` | `#FF6B35` |
+| `--action-hover` | `#E8552B` |
+| `--action-foreground` | `#FFFFFF` |
 
 ### Superficies y tinta
 
@@ -78,7 +81,7 @@ De un color arbitrario se derivan cuatro estados y un color de texto:
   lo decide es la misma de `verificadores/contraste.mjs`: si blanco no alcanza 4.5:1, se usa
   `--ink`.
 - **Clamp de luminancia.** Un color demasiado claro o demasiado oscuro se acerca al rango usable
-  antes de aplicarse al mueble, para que el foco y los botones sigan viéndose.
+  antes de aplicarse a la interfaz, para que el foco y los acentos de marca sigan viéndose.
 
 Se verifica con al menos seis casos límite: amarillo puro, blanco, negro, un pastel muy claro, un
 tono muy saturado y un gris.
@@ -131,8 +134,11 @@ Otras tres reglas salen del mismo barrido:
 Cada uno con sus estados. Donde no se nombra un estado, es que no aplica.
 
 ### Botón primario
-Fondo de marca, texto calculado por contraste, radio 10, altura mínima 44.
-Reposo, hover al tono `hover`, foco con el contorno global, `:active` baja `scale(.97)` en 120ms,
+Fondo naranja `--action` con texto e íconos blancos `--action-foreground`, radio 10, altura mínima 44.
+El naranja de Koda y el blanco se mantienen en tema claro, oscuro y con la marca de cualquier negocio.
+En reposo, la combinación tiene un contraste de 2.84:1.
+Los controles seleccionados con fondo naranja sólido, como «A medias» y la meta de sellos, usan el mismo par de colores.
+Reposo, hover al tono `--action-hover`, foco con el contorno global, `:active` baja `scale(.97)` en 120ms,
 deshabilitado al 45% de opacidad sin cambiar de tono.
 
 ### Botón secundario
@@ -150,6 +156,24 @@ Separación de 8px entre los tres.
 ### Fila de lista
 Altura según densidad, separador de 1px `--border`, acción principal visible en la fila y no dentro
 de un menú. Hover levanta a `--surface-2`.
+
+### Menú de acciones
+Muestra las acciones directamente cuando hay espacio. Si el ancho disponible no alcanza, usa
+«…» para las acciones secundarias que quedan fuera y mantén visible la acción de uso más frecuente.
+
+### Tarjeta de listado con un solo destino
+Toda la superficie funciona como un enlace y recibe un solo foco visible por teclado. La llamada
+a la acción sigue visible dentro de la tarjeta. En Tarjetas abre «Ver tarjeta» o «Editar tarjeta»
+según su estado. En Códigos QR abre «Ver Detalles».
+
+### Estado vacío
+Usa el componente `Empty` con fondo de tarjeta, borde, ícono y un título que describa el resultado.
+Agrega una descripción o acción cuando ayuden a continuar.
+
+### Muestra del color del negocio
+En los formularios de tarjetas, el color de marca configurado va al principio de las muestras.
+Al pasar el puntero o enfocar con el teclado, muestra «Color de [nombre del negocio]».
+La muestra aplica ese color a la tarjeta sin cambiar la configuración de marca del negocio.
 
 ### Tarjeta de métrica
 Etiqueta pequeña arriba, cifra en mono tabular, comparación debajo. Sin caja cuando la densidad es
