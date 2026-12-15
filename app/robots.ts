@@ -10,7 +10,7 @@ import { siteConfig } from "@/lib/site-config"
  * -- panel, API, enlaces de alta de clientes -- que no tiene por qué aparecer
  * en un índice ni en una respuesta.
  */
-const PRIVADO = ["/api/", "/dashboard/", "/auth/", "/invite/", "/join/", "/my-cards", "/login"]
+const PRIVADO = ["/api/", "/dashboard/", "/join/", "/my-cards", "/login"]
 
 export default function robots(): MetadataRoute.Robots {
   return {

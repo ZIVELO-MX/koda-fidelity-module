@@ -147,7 +147,7 @@ export function JoinCardLayout({
                 Continuar con Google
               </Button>
             ) : (
-              <GoogleButton redirectTo={`/join/${cardId}`} />
+              <GoogleButton />
             )}
 
             <p className="mt-3 text-center text-sm text-muted-foreground">

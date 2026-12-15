@@ -8,7 +8,7 @@
 
 Koda Fidelity es un módulo SaaS de tarjetas de fidelidad digitales para negocios pequeños. El negocio crea tarjetas, comparte un QR o link de alta, y el cliente consulta sus tarjetas digitales desde web. El equipo del negocio puede sellar o canjear recompensas desde el dashboard.
 
-La aplicación está construida con Next.js App Router. La UI vive en `app/` y `components/`; la persistencia de negocio usa Prisma sobre PostgreSQL administrado por Supabase; la autenticación y sesiones usan Supabase Auth con cookies SSR.
+La aplicación está construida con Next.js App Router. La UI vive en `app/` y `components/`; la persistencia de negocio usa Prisma sobre la base PostgreSQL de AWS Amplify; la autenticación y sesiones usan Amplify Auth con cookies. Desde `1.3.0` la app se publica solo en Amplify; la versión con Supabase y Vercel se conserva en la rama `backup/supabase-vercel`.
 
 ## Versiones y ramas
 
@@ -25,9 +25,9 @@ La aplicación está construida con Next.js App Router. La UI vive en `app/` y `
 | --- | --- | --- |
 | Rutas y layouts | `app/` | App Router, páginas server/client, API Routes, metadata y OG images. |
 | Componentes | `components/` | UI compartida, dashboard, auth, scanner y primitives de shadcn/ui. |
-| Dominio y helpers | `lib/` | Auth service, Supabase clients, Prisma client, guards, OpenAPI, pases Wallet, helpers de tarjetas. |
-| Datos | `prisma/` | Schema, migraciones y seed/mock data. |
-| Operación | `scripts/` | Alta de clientes/usuarios, invitaciones, reset de contraseña y assets de pases. |
+| Dominio y helpers | `lib/` | Sesión de Amplify Auth, almacenamiento S3, Prisma client, guards, OpenAPI, helpers de tarjetas. |
+| Datos | `prisma/`, `migrations/` | Schema de Prisma y migraciones SQL de Amplify. |
+| Operación | `scripts/` | Migraciones de Amplify, base de pruebas local y CLI de soporte para planes y cuentas. |
 | Tests | `lib/__tests__/`, `components/**/__tests__/`, `e2e/` | Unit, integración, componentes y flujos Playwright. |
 | Documentación | `docs/`, `plans/`, `roadmap.md` | Stack, auth, email, changelog, arquitectura, planes técnicos y roadmap. |
 
@@ -38,7 +38,7 @@ El modelo central está en `prisma/schema.prisma`.
 - `Business`: negocio propietario de tarjetas. Guarda marca, logo, email, nickname, datos de contacto, `iconName` y `stampIconName`.
 - `User`: colaborador autenticado del negocio. Pertenece a un `Business` y tiene rol `admin` o `sellador`.
 - `LoyaltyCard`: tarjeta de fidelidad. Pertenece a un negocio, define recompensa, sellos requeridos, color, íconos, estado activo y caducidad.
-- `Customer`: cliente inscrito a una tarjeta. Guarda email opcional, progreso de sellos, estado activo y referencias futuras a Wallet.
+- `Customer`: cliente inscrito a una tarjeta. Guarda email opcional, progreso de sellos y estado activo.
 - `MilestoneReward`: recompensa sorpresa configurable para una tarjeta, asociada a un número de sello, probabilidad e ícono.
 - `CustomerMilestoneClaim`: recompensa sorpresa obtenida por un cliente, conservada como historial independiente del ciclo actual.
 - `StampLog`: historial de eventos de sellado/canje por cliente.
@@ -47,16 +47,16 @@ Las relaciones usan cascada desde `Business` hacia `User` y `LoyaltyCard`, y des
 
 ## Autenticación y Autorización
 
-Supabase Auth maneja login, Google OAuth, magic links, recuperación de contraseña y sesiones SSR.
+Amplify Auth maneja registro con correo y contraseña, login, recuperación de contraseña y sesiones. Google aparece desactivado. `lib/current-auth-user.ts` lee la sesión de la cookie con `getAmplifyUser()`.
 
-La aplicación no autoriza directamente por metadata editable del usuario. El acceso de negocio se resuelve en `lib/api-utils.ts` con `getBusinessFromSession()`, que toma el email autenticado desde Supabase y busca el `User` interno con su `Business`.
+La aplicación no autoriza directamente por metadata editable del usuario. El acceso de negocio se resuelve en `lib/api-utils.ts` con `getBusinessFromSession()`, que toma el identificador autenticado de Amplify Auth y busca el `User` interno con su `Business`.
 
 Los roles se aplican con `requireRole()`:
 
 - `admin`: administra marca, configuración, tarjetas, clientes y equipo.
 - `sellador`: accede a operación diaria como escaneo/sellado y datos necesarios del negocio.
 
-`proxy.ts` protege rutas bajo `/dashboard`, excepto `/dashboard/my-cards`, que funciona como portal de cliente autenticado por magic link/OAuth.
+`proxy.ts` protege rutas bajo `/dashboard`, excepto `/dashboard/my-cards`, que funciona como portal de cliente.
 
 ## Rutas Principales
 
@@ -65,8 +65,6 @@ Los roles se aplican con `requireRole()`:
 - `/`: landing pública.
 - `/login` y `/signup`: autenticación. Signup puede quedar cerrado con `INVITE_ONLY=true`.
 - `/join/[cardId]`: alta del cliente a una tarjeta.
-- `/invite`: landing de bienvenida para colaboradores invitados.
-- `/auth/callback`, `/auth/confirm`, `/auth/error`: callbacks y errores de Supabase Auth.
 
 ### Dashboard
 
@@ -91,24 +89,23 @@ Los roles se aplican con `requireRole()`:
 - `/api/join`
 - `/api/dashboard/stats`
 - `/api/business`
-- `/api/users`, `/api/users/[id]`
+- `/api/users` (lectura), `/api/users/[id]`
 - `/api/my-cards/[customerId]`
-- `/api/passes/apple/[cardId]`, `/api/passes/google/[cardId]`
 - `/api/openapi`
 
 ## Flujos Clave
 
 ### Alta de negocio
 
-Un usuario de negocio entra por invitación o signup permitido. El sistema crea o vincula `Business` y `User{role: admin}`. En flujos operativos se usa contraseña temporal con `must_change_password` para forzar cambio inicial.
+Un usuario de negocio se registra en `/signup` si `INVITE_ONLY` no lo cierra. El alta guiada crea o vincula `Business` y `User{role: admin}`.
 
 ### Invitación de colaborador
 
-Un admin usa `/dashboard/team`. La API crea un usuario de Supabase Auth, crea el `User` interno con rol, marca `must_change_password`, y la UI genera credenciales/link para compartir. El teléfono para WhatsApp solo existe client-side.
+Un admin ve y administra su equipo en `/dashboard/team`. Invitar colaboradores está aplazado en Amplify: el formulario muestra un aviso de función no disponible.
 
 ### Alta de cliente
 
-El cliente entra a `/join/[cardId]`. Si la tarjeta está activa y no vencida, se crea o consulta `Customer`; después el acceso a sus tarjetas se hace por Google OAuth o magic link hacia `/dashboard/my-cards`.
+El cliente entra a `/join/[cardId]`. Si la tarjeta está activa y no vencida, se crea o consulta `Customer`; en la demo estable la tarjeta se vincula a la identidad de la sesión de Amplify Auth.
 
 ### Sellado y canje
 
@@ -120,13 +117,9 @@ Las tarjetas pueden usar color, `iconName`, `stampIconName`, logo del negocio co
 
 ## Integraciones Externas
 
-- Supabase Auth: sesiones, OAuth, magic links y password reset.
-- Supabase PostgreSQL: base relacional vía Prisma.
-- Supabase Storage: logos e imágenes usadas por marca/pases.
-- Vercel: hosting y analytics.
+- AWS Amplify: hosting, Auth, base PostgreSQL y bucket S3 de avatares y logos. Las variables están en [variables de control](variables-de-control.md).
 - Cloudflare: DNS/WAF planeado.
-- Apple Wallet / Google Wallet: endpoints existen, pero la UI pública los mantiene como "Próximamente" hasta completar certificados, pruebas y publicación.
-- SMTP Zoho / `noreply@zivelo.dev`: invitaciones y templates personalizados.
+- Apple Wallet / Google Wallet: aplazados. Los botones muestran un aviso de función no disponible.
 
 ## Seguridad
 
@@ -134,7 +127,6 @@ Las tarjetas pueden usar color, `iconName`, `stampIconName`, logo del negocio co
 - Las operaciones de negocio dependen de `getBusinessFromSession()` y no de parámetros enviados por cliente.
 - Los permisos por rol se validan server-side.
 - El portal de cliente y el dashboard comparten prefijo `/dashboard`, pero la protección de `proxy.ts` distingue `/dashboard/my-cards`.
-- Hay deuda conocida por contraseña temporal hardcodeada; el plan de solución vive en `plans/002-random-temp-passwords.md`.
 
 ## Testing y Calidad
 
@@ -153,9 +145,8 @@ pnpm e2e
 El workflow de CI ejecuta instalación reproducible, generación de Prisma, lint,
 typecheck y tests en `dev` y `main`.
 
-`plans/` conserva planes técnicos ejecutados y pendientes; las deudas activas
-más relevantes incluyen endurecer las rutas Wallet, reemplazar la contraseña
-temporal compartida y preparar el siguiente ciclo de producto.
+`plans/` conserva planes técnicos ejecutados y pendientes; la deuda activa más
+relevante es preparar el siguiente ciclo de producto.
 
 ## Estado de Release
 
@@ -169,7 +160,7 @@ Gates recomendados antes de liberar cambios de `dev` a una futura versión estab
 - `pnpm test`
 - `pnpm lint`
 - `pnpm build`
-- Validación manual de login admin, login sellador, invitación de equipo,
+- Validación manual de login admin, login sellador,
   sellado, archivado/restauración, recompensas sorpresa, QR/PDF y branding.
-- Confirmar migraciones/schema en Supabase y revisar los cambios pendientes de
-  Wallet antes de publicar una nueva versión estable.
+- Confirmar el estado del backend de Amplify y sus migraciones antes de
+  publicar una nueva versión estable.

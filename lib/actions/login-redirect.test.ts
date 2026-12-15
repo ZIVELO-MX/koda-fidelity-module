@@ -9,16 +9,15 @@ const { signIn, getUser, memberFind, customerFind, rateLimit, redirect } = vi.ho
   redirect: vi.fn(),
 }))
 
-vi.mock("@/lib/auth-service", () => ({ authService: { signIn } }))
-vi.mock("@/lib/config", () => ({ isAmplifyDeployment: false, config: { isDebugEmail: () => false } }))
+vi.mock("@/lib/amplify-auth", () => ({ postAmplifyAuth: signIn }))
+vi.mock("@/lib/config", () => ({ isAmplifyDemo: () => false, config: { isInviteOnly: false } }))
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { findUnique: memberFind },
     customerProfile: { findUnique: customerFind },
   },
 }))
-vi.mock("@/lib/supabase-server", () => ({ createClient: async () => ({ auth: { getUser } }) }))
-vi.mock("@/lib/supabase-admin", () => ({ createAdminClient: vi.fn() }))
+vi.mock("@/lib/current-auth-user", () => ({ getCurrentAuthUser: () => getUser() }))
 vi.mock("@/lib/auth-security", () => ({
   enforceRateLimit: rateLimit,
   normalizeEmail: (email: string) => email.toLowerCase(),
@@ -36,7 +35,7 @@ import { login, signup } from "./auth"
 describe("login destination for a QR customer", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    signIn.mockResolvedValue(undefined)
+    signIn.mockResolvedValue({ session: true })
     getUser.mockResolvedValue({ data: { user: { id: "auth-user-1" } } })
     memberFind.mockResolvedValue(null)
     customerFind.mockResolvedValue(null)
@@ -76,7 +75,7 @@ describe("login destination for a QR customer", () => {
 })
 
 describe("signup password rules on the server", () => {
-  it("rejects a weak password sent straight to the action, before contacting Supabase", async () => {
+  it("rejects a weak password sent straight to the action, before contacting Amplify Auth", async () => {
     vi.clearAllMocks()
     const form = new FormData()
     for (const [key, value] of Object.entries({ email: "nuevo@example.com", password: "aaaaaaaa", confirm: "aaaaaaaa", accountType: "BUSINESS" })) form.set(key, value)

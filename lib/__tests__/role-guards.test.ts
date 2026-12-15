@@ -2,7 +2,6 @@ import { describe, it, expect, vi } from "vitest"
 import { ForbiddenError, requireRole } from "../api-utils"
 import type { Role } from "@prisma/client"
 
-vi.mock("@/lib/supabase-server", () => ({ createClient: vi.fn() }))
 vi.mock("@/lib/prisma", () => ({ prisma: {} }))
 vi.mock("next/server", () => ({
   NextResponse: {

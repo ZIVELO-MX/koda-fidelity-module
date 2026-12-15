@@ -38,21 +38,15 @@ describe("OpenAPI spec", () => {
       "/api/cron/account-closures",
       "/api/cron/monthly-summaries",
       "/api/cron/subscription-entitlements",
-      "/api/customer-profile",
-      "/api/customer/profile/avatar",
-      "/api/customer/profile",
       "/api/customers",
       "/api/customers/{id}",
       "/api/dashboard/activity",
       "/api/dashboard/stats",
-      "/api/demo-requests",
       "/api/join",
       "/api/me",
       "/api/my-cards/{customerId}",
       "/api/onboarding",
       "/api/openapi",
-      "/api/passes/apple/{cardId}",
-      "/api/passes/google/{cardId}",
       "/api/stamps",
       "/api/subscription",
       "/api/subscription-requests",
@@ -82,8 +76,6 @@ describe("OpenAPI spec", () => {
     expect(spec.paths["/api/stamps"]).toHaveProperty("post")
     expect(spec.paths["/api/subscription-requests"]).toHaveProperty("get")
     expect(spec.paths["/api/subscription-requests"]).toHaveProperty("post")
-    expect(spec.paths["/api/passes/apple/{cardId}"]).toHaveProperty("post")
-    expect(spec.paths["/api/passes/google/{cardId}"]).toHaveProperty("post")
   })
 
   it("has all required components schemas", () => {

@@ -6,8 +6,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import Link from "next/link"
 import { useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
-import { DEMO_RECIPIENT, esContactoDemo, GIROS, PLANES, SUCURSALES } from "@/lib/demo-request-contract"
-import { isAmplifyDeployment } from "@/lib/config"
+import { esContactoDemo, GIROS, PLANES, SUCURSALES } from "@/lib/demo-request-contract"
 import { toast } from "sonner"
 
 /**
@@ -48,84 +47,21 @@ export function SolicitarDemo() {
     nombre: "", negocio: "", giro: "", sucursales: "", contacto: "", plan: "",
   })
   const [tocados, setTocados] = useState<Partial<Record<Campo, boolean>>>({})
-  const [enviado, setEnviado] = useState(false)
-  const [enviando, setEnviando] = useState(false)
-  const [errorEnvio, setErrorEnvio] = useState<string | null>(null)
-  const intento = useRef<{ datos: string; folio: string } | null>(null)
   const formulario = useRef<HTMLFormElement>(null)
 
   const errores = validarSolicitud(valores)
   const errorDe = (campo: Campo) => (tocados[campo] ? errores[campo] : undefined)
 
-  const enviar = async (evento: React.FormEvent) => {
+  // El envío sigue desactivado en Amplify: valida los campos y solo lo avisa.
+  const enviar = (evento: React.FormEvent) => {
     evento.preventDefault()
-    if (enviando) return
     if (Object.keys(errores).length > 0) {
       setTocados({ nombre: true, negocio: true, giro: true, sucursales: true, contacto: true })
       const primero = ORDEN.find((campo) => errores[campo])
       if (primero) formulario.current?.querySelector<HTMLElement>(`#lp-form-${primero}`)?.focus()
       return
     }
-    if (isAmplifyDeployment) {
-      toast.info("Funcionalidad no disponible en Amplify")
-      return
-    }
-    const datos = JSON.stringify(valores)
-    if (intento.current?.datos !== datos) {
-      intento.current = { datos, folio: crypto.randomUUID() }
-    }
-    const { folio } = intento.current
-
-    setErrorEnvio(null)
-    setEnviando(true)
-    try {
-      const respuesta = await fetch("/api/demo-requests", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Idempotency-Key": folio },
-        body: datos,
-      })
-      if (respuesta.ok) {
-        setEnviado(true)
-        return
-      }
-      const body = await respuesta.json()
-      if (respuesta.status === 429) {
-        setErrorEnvio("Espera unos minutos antes de volver a enviar la solicitud.")
-      } else if (body.code !== "KF-SYS-001" && typeof body.error === "string") {
-        setErrorEnvio(body.retryable === false ? `${body.error} Folio ${folio}.` : body.error)
-      } else {
-        setErrorEnvio("No pudimos enviar la solicitud. Intenta de nuevo.")
-      }
-    } catch {
-      setErrorEnvio("No pudimos enviar la solicitud. Intenta de nuevo.")
-    } finally {
-      setEnviando(false)
-    }
-  }
-
-  if (enviado) {
-    return (
-      <div className="rounded-2xl bg-white p-8 text-center sm:p-11">
-        <h3 className="text-2xl font-bold text-[#17130f]">
-          Listo, {valores.nombre.trim().split(" ")[0] || "ya casi"}
-        </h3>
-        <p className="mx-auto mt-3 max-w-xs text-[#736a5d] leading-relaxed">
-          Recibimos tu solicitud de demo. Te contactaremos en {valores.contacto}.
-        </p>
-        <Button
-          variant="outline"
-          className="mt-6 min-h-11"
-          onClick={() => {
-            intento.current = null
-            setEnviado(false)
-            setValores({ nombre: "", negocio: "", giro: "", sucursales: "", contacto: "", plan: valores.plan })
-            setTocados({})
-          }}
-        >
-          Enviar otra solicitud
-        </Button>
-      </div>
-    )
+    toast.info("Funcionalidad no disponible en Amplify")
   }
 
   return (
@@ -152,14 +88,9 @@ export function SolicitarDemo() {
         </div>
       </div>
 
-      <Button type="submit" size="lg" disabled={enviando} className="mt-6 min-h-11 w-full">
-        {enviando ? "Enviando…" : "Solicitar demo"}
+      <Button type="submit" size="lg" className="mt-6 min-h-11 w-full">
+        Solicitar demo
       </Button>
-      {errorEnvio && (
-        <p role="alert" className="mt-3 text-sm text-[#c0392b]">
-          {errorEnvio} También puedes escribir a <a href={`mailto:${DEMO_RECIPIENT}`} className="underline">{DEMO_RECIPIENT}</a>.
-        </p>
-      )}
       <p className="mt-3 text-center text-xs text-[#736a5d]">
         No compartimos tus datos. Al enviar aceptas nuestro aviso de privacidad.
       </p>

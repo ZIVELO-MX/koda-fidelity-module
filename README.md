@@ -18,11 +18,11 @@
 | ----------- | --------------------------- |
 | Frontend    | Next.js 16 + Tailwind CSS 4 |
 | UI          | shadcn/ui (new-york)        |
-| Deploy      | Vercel + Cloudflare         |
-| DB          | Supabase (PostgreSQL)       |
+| Deploy      | AWS Amplify                 |
+| DB          | PostgreSQL de Amplify       |
 | ORM         | Prisma                      |
-| Auth        | Supabase Auth               |
-| Wallet      | Próximamente (PKPass/JWT)   |
+| Auth        | Amplify Auth                |
+| Archivos    | S3 (integración de Amplify) |
 
 ## Pages
 
@@ -41,8 +41,9 @@
 
 ## Desarrollo local
 
-Consulta el [instructivo de Docker y Supabase local](docs/local-environment.md)
-para arrancar la app y ejecutar pruebas con datos de ejemplo.
+Consulta el [entorno de desarrollo](docs/development-environment.md) y las
+[variables de control](docs/variables-de-control.md). La versión con Supabase y
+Vercel se conserva en la rama `backup/supabase-vercel`.
 
 ## Scripts
 

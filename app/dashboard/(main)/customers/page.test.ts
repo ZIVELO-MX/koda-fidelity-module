@@ -10,7 +10,7 @@ vi.mock("@/lib/prisma", () => ({
     customer: { findMany },
   },
 }))
-vi.mock("@/lib/supabase-server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "auth-1", email: "a@test.invalid" } } }) } }) }))
+vi.mock("@/lib/current-auth-user", () => ({ getCurrentAuthUser: async () => ({ data: { user: { id: "auth-1", email: "a@test.invalid" } } }) }))
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
 vi.mock("@/components/dashboard/customers-table", () => ({ CustomersTable: () => null }))
 

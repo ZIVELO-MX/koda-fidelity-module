@@ -24,27 +24,18 @@ Dependency levels:
 | Technology | Version | Dependency | Notes |
 |---|---|---|---|
 | **PostgreSQL** | — | High | The relational data model (Business, LoyaltyCard, Customer, StampLog) is built for PostgreSQL. Migrations are tied to it. |
-| **Prisma** | 6 | High | All database access goes through Prisma Client. The schema, migrations, seed scripts, and every data access call use Prisma exclusively. |
+| **Prisma** | 6 | High | All database access goes through Prisma Client. In Amplify it connects through `@prisma/adapter-pg` and the `db-js` connector. |
 
 ---
 
-## Authentication & Backend-as-a-Service
+## Authentication, Hosting & Storage
 
 | Technology | Version | Dependency | Notes |
 |---|---|---|---|
-| **Supabase** | 2.x | High | Handles user authentication (email/password, OAuth), session management via SSR cookies, and file storage. Auth flows, protected routes, and the storage layer all depend on it. |
-| **Google OAuth** | — | Medium | Used as a social login provider via Supabase. Removing it would only affect that sign-in option. |
+| **AWS Amplify (`@aws-amplifygen3/auth-js`, `db-js`, `adapter-nextjs`)** | 1.x | High | Hosting, email/password authentication with cookie sessions, and the database connector. `proxy.ts`, `lib/amplify-auth.ts` and `lib/prisma.ts` depend on it. Google sign-in is disabled. |
+| **AWS S3 (`@aws-sdk/client-s3`, `s3-request-presigner`)** | 3 | Medium | Private bucket for avatars and business logos, wrapped in `lib/amplify-storage.ts`. |
 
----
-
-## Wallet Integrations
-
-| Technology | Version | Dependency | Notes |
-|---|---|---|---|
-| **Apple Wallet (passkit-generator)** | 3.5 | Medium | Generates `.pkpass` files for iOS. Depends on Apple-issued certificates stored in `certificates/`. Self-contained in `lib/passes/apple.ts`; removable without affecting the rest of the app. |
-| **Google Wallet (`@googleapis/walletobjects`)** | 12 | Medium | Issues loyalty passes to Google Wallet via a service account. Self-contained in `lib/passes/google.ts`. Requires a Google Cloud project and service account credentials. |
-| **jsonwebtoken** | 9 | Low | Used only to sign Google Wallet JWT tokens. |
-| **google-auth-library** | 10 | Low | Used only for Google Wallet service account authentication. |
+Up to `1.2.0` the app ran on Supabase (Auth, PostgreSQL, Storage) and Vercel, with Apple and Google Wallet passes. That version is kept in the `backup/supabase-vercel` branch.
 
 ---
 
@@ -82,7 +73,7 @@ Dependency levels:
 
 | Technology | Version | Dependency | Notes |
 |---|---|---|---|
-| **sharp** | 0.34 | Medium | Converts SVG icons to PNG buffers for embedding in Apple Wallet passes. Required at build/generation time for pass creation. |
+| **sharp** | 0.35 | Medium | Re-encodes uploaded avatars and business logos before they are stored. |
 
 ---
 
@@ -101,14 +92,6 @@ Dependency levels:
 |---|---|---|---|
 | **swagger-jsdoc** | 6 | Low | Generates OpenAPI spec from JSDoc comments in API route files. |
 | **swagger-ui-react** | 5 | Low | Renders the interactive API docs UI at `/api/openapi`. |
-
----
-
-## Analytics
-
-| Technology | Version | Dependency | Notes |
-|---|---|---|---|
-| **Vercel Analytics** | 2.0 | Low | Page view and event tracking injected in the root layout. Trivial to remove. |
 
 ---
 
@@ -135,7 +118,7 @@ Dependency levels:
 
 ## Infrastructure Assumptions
 
-- **Deployment target**: Vercel (implied by `@vercel/analytics` and Next.js conventions).
-- **Database host**: Supabase-managed PostgreSQL (two connection URLs: pooled `DATABASE_URL` and direct `DIRECT_URL`).
-- **File storage**: Supabase Storage (used for business logos referenced in wallet passes).
-- **Certificates**: Apple Wallet certificates and Google Wallet service account keys are stored in the `certificates/` directory and referenced via environment variables at runtime.
+- **Deployment target**: AWS Amplify (`pnpm build:amplify`). `vercel.json` only keeps Vercel from deploying `1.3.0`.
+- **Database host**: Amplify-managed PostgreSQL, schema `fidelity`. Tests and scripts use `DATABASE_URL` and `DIRECT_URL`.
+- **File storage**: the bucket of the Amplify S3 integration (`BUCKET_NAME`, `BUCKET_REGION`).
+- **Configuration**: every environment variable is listed in [variables-de-control.md](variables-de-control.md).

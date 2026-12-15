@@ -1,6 +1,5 @@
 "use client"
 
-import { isAmplifyDeployment } from "@/lib/config"
 import { toast } from "sonner"
 
 import { DashboardPageHeader } from "@/components/dashboard/page-header"
@@ -8,7 +7,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import {
   UserPlus, UserMinus, UsersRound, Shield, Stamp,
-  Check, X, ChevronRight, Loader2, Lock, Clock, Mail,
+  Check, X, ChevronRight, Loader2, Lock, Clock,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -50,7 +49,6 @@ type TeamUser = {
   hasLoggedIn?: boolean
 }
 
-type InviteStep = "form" | "resultado"
 
 interface TeamClientProps {
   currentUserId: string
@@ -91,13 +89,6 @@ const ROLE_CONFIG: Record<Role, {
  * tarjeta del selector y otra vez al pie. Ahora existe una sola, detras de un
  * boton, y el selector solo dice que rol esta elegido.
  */
-/** "16 de septiembre", sin la hora, que a quien invita no le dice nada. */
-function formatearCaducidad(iso: string): string {
-  const fecha = new Date(iso)
-  if (Number.isNaN(fecha.getTime())) return "pronto"
-  return fecha.toLocaleDateString("es-MX", { day: "numeric", month: "long" })
-}
-
 function ComparacionDeRoles() {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -138,21 +129,9 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
 
   // Invite modal state
   const [inviteOpen, setInviteOpen] = useState(false)
-  const [inviteStep, setInviteStep] = useState<InviteStep>("form")
   const [inviteName, setInviteName] = useState("")
   const [inviteEmail, setInviteEmail] = useState("")
   const [inviteRole, setInviteRole] = useState<Role>("sellador")
-  const [inviteLoading, setInviteLoading] = useState(false)
-  const [inviteError, setInviteError] = useState<string | null>(null)
-  // El backend ya no crea la cuenta al invitar: manda un enlace de un uso por
-  // correo y nunca devuelve una contraseña. Por eso aquí no hay credenciales
-  // que enseñar ni nada que compartir a mano; solo a quién se le mandó y hasta
-  // cuándo sirve el enlace.
-  const [invitedUser, setInvitedUser] = useState<{
-    name: string
-    email: string
-    expiraEn?: string
-  } | null>(null)
 
   // Comparacion de permisos, a peticion
   const [permisosOpen, setPermisosOpen] = useState(false)
@@ -169,58 +148,13 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
   const isAtLimit = users.length >= memberLimit
 
   const resetInviteModal = () => {
-    setInviteStep("form")
     setInviteName("")
     setInviteEmail("")
     setInviteRole("sellador")
-    setInviteError(null)
-    setInvitedUser(null)
   }
 
-  const handleInvite = async () => {
-    if (isAmplifyDeployment) {
-      toast.info("Funcionalidad no disponible en Amplify")
-      return
-    }
-    setInviteLoading(true)
-    setInviteError(null)
-    try {
-      const res = await fetch("/api/users", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: inviteEmail, name: inviteName, role: inviteRole }),
-      })
-      if (!res.ok) {
-        setInviteError(await motivoDelRechazo(res, "No fue posible invitar al usuario."))
-        return
-      }
-      const data = await res.json().catch(() => null)
-      // Un 2xx no basta: si el cuerpo no trae ni la invitación ni el alta, no
-      // sabemos si se mandó nada, y anunciar "invitación enviada" sería
-      // inventarlo. Tampoco se enseña una contraseña temporal aunque llegue:
-      // ese contrato se retiró y mostrarla sería filtrar una credencial.
-      const invitacionValida = typeof data?.invitation?.email === "string"
-      const altaValida = typeof data?.user?.id === "string"
-      if (!invitacionValida && !altaValida) {
-        setInviteError("El servidor respondió algo que no reconocemos. No podemos confirmar el envío.")
-        return
-      }
-
-      // Con el flujo de invitación por correo la fila todavía no existe: la
-      // persona entra al equipo cuando acepta el enlace.
-      if (altaValida) setUsers((prev) => [...prev, data.user])
-      setInvitedUser({
-        name: inviteName,
-        email: inviteEmail,
-        expiraEn: data.invitation?.expiresAt,
-      })
-      setInviteStep("resultado")
-    } catch {
-      setInviteError("Error de red. Intenta de nuevo.")
-    } finally {
-      setInviteLoading(false)
-    }
-  }
+  // Las invitaciones siguen desactivadas en Amplify.
+  const handleInvite = () => toast.info("Funcionalidad no disponible en Amplify")
 
   /**
    * El servidor rechaza por permisos y protege al último administrador. Antes
@@ -462,7 +396,6 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
           onPointerDownOutside={(e) => e.preventDefault()}
           onEscapeKeyDown={(e) => e.preventDefault()}
         >
-          {inviteStep === "form" ? (
             <>
               <DialogHeader>
                 <DialogTitle>Invitar colaborador</DialogTitle>
@@ -519,10 +452,6 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
                   </Select>
                   <p className="text-xs text-muted-foreground">{ROLE_CONFIG[inviteRole].description}</p>
                 </div>
-
-                {inviteError && (
-                  <p className="text-sm text-destructive">{inviteError}</p>
-                )}
               </div>
 
               <div className="flex gap-2 justify-end">
@@ -531,57 +460,13 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
                 </Button>
                 <Button
                   onClick={handleInvite}
-                  disabled={inviteLoading || !inviteName.trim() || !inviteEmail.trim()}
+                  disabled={!inviteName.trim() || !inviteEmail.trim()}
                   className="min-h-11 gap-2"
                 >
-                  {inviteLoading ? (
-                    <><Loader2 className="h-4 w-4 animate-spin" />Creando cuenta...</>
-                  ) : (
-                    <><ChevronRight className="h-4 w-4" />Crear cuenta</>
-                  )}
+                  <ChevronRight className="h-4 w-4" />Crear cuenta
                 </Button>
               </div>
             </>
-          ) : (
-            <div className="flex flex-col gap-4 min-h-0">
-              <DialogHeader>
-                <DialogTitle>Invitación enviada</DialogTitle>
-                <DialogDescription className="break-words">
-                  Le mandamos un enlace de un uso a{" "}
-                  <strong className="text-foreground">{invitedUser?.email}</strong>.
-                  Aparecerá en la lista cuando lo acepte.
-                </DialogDescription>
-              </DialogHeader>
-
-              {/* Cuerpo con scroll: el encabezado y los botones no se mueven */}
-              <div className="space-y-4 overflow-y-auto">
-                <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/50 p-4">
-                  <Mail className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  <div className="min-w-0 space-y-1">
-                    <p className="truncate text-sm font-medium text-foreground">{invitedUser?.email}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {invitedUser?.expiraEn
-                        ? `El enlace caduca el ${formatearCaducidad(invitedUser.expiraEn)}.`
-                        : "El enlace sirve una sola vez."}
-                    </p>
-                  </div>
-                </div>
-
-                <p className="text-xs text-muted-foreground">
-                  No hay contraseña que compartir: el enlace va en el correo y solo funciona una
-                  vez. Si no llega, invítalo de nuevo y el anterior deja de servir.
-                </p>
-              </div>
-
-              <Button
-                variant="outline"
-                onClick={() => { setInviteOpen(false); resetInviteModal() }}
-                className="min-h-11 w-full"
-              >
-                Listo
-              </Button>
-            </div>
-          )}
         </DialogContent>
       </Dialog>
 

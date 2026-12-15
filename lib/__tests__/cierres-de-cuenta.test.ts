@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
 
-vi.mock("@/lib/supabase-admin", () => ({ createAdminClient: vi.fn() }))
 
 import { executeDueClosure } from "@/lib/account-lifecycle"
 
@@ -25,7 +24,7 @@ describe("executeDueClosure", () => {
   })
 })
 
-// Una invitación guarda el `authUserId` que creó Supabase aunque no se acepte.
+// Una invitación guarda el `authUserId` que creó Auth aunque no se acepte.
 // Si esa persona entró después a otro negocio, cerrar el primero le borraba la
 // cuenta de acceso y la dejaba fuera del segundo.
 describe("cuentas de acceso al cerrar un negocio", () => {

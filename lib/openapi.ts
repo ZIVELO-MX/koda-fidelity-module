@@ -7,7 +7,7 @@ const options: swaggerJsdoc.Options = {
       title: "Koda Fidelity API",
       version: "1.0.0",
       description:
-        "API for the Koda POS loyalty module. Manages loyalty cards, customers, stamps, and digital passes for Apple Wallet and Google Wallet.",
+        "API for the Koda POS loyalty module. Manages loyalty cards, customers and stamps.",
       contact: {
         name: "Koda Fidelity",
         url: "https://fidelity.zivelo.dev",
@@ -31,7 +31,7 @@ const options: swaggerJsdoc.Options = {
           in: "cookie",
           name: "sb-auth-token",
           description:
-            "Authentication through the Supabase session cookie for protected business routes.",
+            "Authentication through the Amplify Auth session cookie for protected business routes.",
         },
       },
       schemas: {
@@ -72,7 +72,7 @@ const options: swaggerJsdoc.Options = {
             email: {
               type: "string",
               format: "email",
-              description: "Business email linked to Supabase Auth",
+              description: "Business email linked to Amplify Auth",
             },
             brandColor: {
               type: "string",

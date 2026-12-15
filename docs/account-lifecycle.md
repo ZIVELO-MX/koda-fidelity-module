@@ -35,7 +35,7 @@ El asistente solicita correo, plan (`PRO`, `LITE` o `INACTIVO`), resumen y confi
 ## Reglas de datos
 
 - La primera activación manual de Lite concede acceso Pro e informa la fecha de referencia en `proTrialEndsAt`. Al pasar esa fecha, el negocio conserva su acceso hasta que el equipo operativo aplique un cambio de plan. Las renovaciones y cambios manuales no ejecutan cobros.
-- En la operación actual, `FID_AUTOMATIC_PRO_EXPIRY` queda desactivada. El endpoint `POST /api/cron/subscription-entitlements` responde con cero cambios después de autenticar el scheduler. Las consultas de la app conservan tanto el acceso como el estado de las tarjetas.
+- El vencimiento automático del mes Pro solo está activo en la demo estable (`AMPLIFY_ENVIRONMENT_NAME=production`). En los demás entornos, `POST /api/cron/subscription-entitlements` responde con cero cambios después de autenticar el scheduler, y las consultas de la app conservan tanto el acceso como el estado de las tarjetas.
 - El ledger se anonimiza (`customerId = null`) antes de un borrado permanente de cliente.
 - El cierre de negocio se agenda a 30 días y su ejecución elimina el negocio en cascada después de la gracia.
 - Durante la gracia el negocio queda en solo lectura. El panel indica cómo solicitar el cierre o su cancelación a soporte.
@@ -59,9 +59,9 @@ contra producción.
 
 ## Logos públicos del negocio
 
-Crear el bucket público `business-logos` antes de habilitar cargas en un
-entorno remoto. Solo el servidor de Koda escribe mediante su cuenta de
-servicio. Supabase local crea el bucket con `pnpm local:setup`.
+Los logos viven bajo el prefijo `business-logos/` del bucket privado de la
+integración S3 de Amplify. Solo el servidor de Koda escribe en él, y la ruta
+`/logos/[businessId]/[archivo]` los sirve al público.
 Las cargas nuevas reemplazan la URL de la ficha de marca y limpian el archivo
 anterior del mismo negocio. Los logos guardados con el formato anterior siguen
 mostrándose hasta que el negocio los reemplace o quite.

@@ -8,9 +8,7 @@ const mocks = vi.hoisted(() => ({
   findPlanEvent: vi.fn(),
 }))
 
-vi.mock("@/lib/supabase-server", () => ({
-  createClient: async () => ({ auth: { getUser: mocks.getUser } }),
-}))
+vi.mock("@/lib/current-auth-user", () => ({ getCurrentAuthUser: () => mocks.getUser() }))
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { findUnique: mocks.findUser },

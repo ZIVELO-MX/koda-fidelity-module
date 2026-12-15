@@ -5,7 +5,6 @@ import { advanceSchema, onboardingDraftSchema } from "@/lib/onboarding-contracts
 import { advanceOnboarding, ensureCategories, getOnboarding, saveDraft } from "@/lib/onboarding-service"
 import { assertBusinessWritable, syncExpiredEntitlements } from "@/lib/account-lifecycle"
 import { listActiveThemes } from "@/lib/card-themes"
-import { advanceMockOnboarding, getMockOnboarding, parseMockAdvance, parseMockDraft, saveMockDraft, shouldUseOnboardingMock } from "@/lib/onboarding-mock"
 import type { AccountContext } from "@/lib/fidelity-contracts"
 
 /**
@@ -77,9 +76,6 @@ export async function GET(request: NextRequest) {
   const requestId = requestIdFrom(request)
   try {
     const principal = await getAccountPrincipal()
-    if (shouldUseOnboardingMock()) {
-      return withRequestId(NextResponse.json(await getMockOnboarding(prisma, principal)), requestId)
-    }
     await ensureCategories(prisma)
     const onboarding = await getOnboarding(prisma, principal.id)
     return withRequestId(NextResponse.json(await liveContext(onboarding)), requestId)
@@ -90,10 +86,6 @@ export async function PATCH(request: NextRequest) {
   const requestId = requestIdFrom(request)
   try {
     const principal = await getAccountPrincipal()
-    if (shouldUseOnboardingMock()) {
-      const input = parseMockDraft(await cuerpoJson(request))
-      return withRequestId(NextResponse.json(await saveMockDraft(prisma, principal, input)), requestId)
-    }
     const current = await getOnboarding(prisma, principal.id)
     if (current.business) await assertBusinessWritable(prisma, current.business.id)
     const parsed = onboardingDraftSchema.safeParse(await cuerpoJson(request))
@@ -107,10 +99,6 @@ export async function POST(request: NextRequest) {
   const requestId = requestIdFrom(request)
   try {
     const principal = await getAccountPrincipal()
-    if (shouldUseOnboardingMock()) {
-      const input = parseMockAdvance(await cuerpoJson(request))
-      return withRequestId(NextResponse.json(await advanceMockOnboarding(prisma, principal, input)), requestId)
-    }
     const current = await getOnboarding(prisma, principal.id)
     if (current.business) await assertBusinessWritable(prisma, current.business.id)
     const parsed = advanceSchema.safeParse(await cuerpoJson(request))

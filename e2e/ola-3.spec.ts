@@ -12,7 +12,7 @@ import { entrar } from "./sesion"
 
 const CORREO = process.env.E2E_EMAIL
 const CLAVE = process.env.E2E_PASSWORD
-const HAY_SUPABASE = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL)
+const HAY_AUTH = Boolean(process.env.AMPLIFY_BACKEND_URL)
 
 const ANCHOS = [
   { nombre: "movil", width: 375, height: 812 },
@@ -38,7 +38,7 @@ async function desborda(page: Page): Promise<boolean> {
 const areasTactiles = verificarAreasTactiles
 
 test.describe("ola 3, administración del negocio", () => {
-  test.skip(!HAY_SUPABASE, "Requiere NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY")
+  test.skip(!HAY_AUTH, "Requiere AMPLIFY_BACKEND_URL y AMPLIFY_BACKEND_PUBLISHABLE_KEY")
   test.skip(!CORREO || !CLAVE, "Requiere E2E_EMAIL y E2E_PASSWORD de una cuenta admin de prueba")
 
   for (const ancho of ANCHOS) {

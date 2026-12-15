@@ -21,15 +21,15 @@ registra el tamaño, fecha, entorno y resultado de `pg_restore --list`.
 
 1. Detén el despliegue que escribe en la base y conserva sus logs/request IDs.
 2. Identifica la base de destino y genera un backup de su estado actual.
-3. En una base Supabase de restauración, verifica el dump con `pg_restore --list`.
-4. Restaura usando la herramienta Supabase/PostgreSQL aprobada por operaciones, respetando
-   los esquemas administrados (`auth`, `storage` y `realtime`) y sus extensiones.
+3. En una base PostgreSQL de restauración, verifica el dump con `pg_restore --list`.
+4. Restaura usando la herramienta PostgreSQL aprobada por operaciones, respetando el
+   esquema `fidelity` y las extensiones que administra Amplify.
 5. Ejecuta `prisma migrate status`, el diff contra `prisma/schema.prisma`, smoke tests de
    sellos/completion/redeem y las pruebas de autenticación antes de reabrir tráfico.
 6. Registra el resultado y conserva el backup anterior para una recuperación adicional.
 
 La restauración parcial del esquema `public` en un contenedor compatible solo demuestra la
-integridad del dump de aplicación; no sustituye una restauración integral de Supabase.
+integridad del dump de aplicación; no sustituye una restauración integral de la base de Amplify.
 
 ## Promoción
 
