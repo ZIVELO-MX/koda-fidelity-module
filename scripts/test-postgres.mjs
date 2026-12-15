@@ -17,6 +17,8 @@ function applySql(container, sql) {
 }
 
 const migrations = new URL("../migrations/", import.meta.url)
+const coreProductsMigration = "20261214090000_koda_core_products.sql"
+const corePermissions = new URL("./check-core-migration.sql", import.meta.url)
 const permissions = new URL("./check-amplify-db-access.sql", import.meta.url)
 const container = docker([
   "run", "--detach", "--rm", "--env", "POSTGRES_PASSWORD=fidelity_test",
@@ -35,11 +37,19 @@ try {
   }
 
   applySql(container, "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;")
-  for (const file of readdirSync(migrations).filter(name => name.endsWith(".sql")).sort()) {
+  const files = readdirSync(migrations).filter(name => name.endsWith(".sql")).sort()
+  for (const file of files) {
+    if (file === coreProductsMigration) {
+      applySql(container, `
+        INSERT INTO fidelity."Business" (id, name, email, "updatedAt")
+        VALUES ('core-migration-fixture', 'Migración Core', 'core-migration@example.test', now())
+      `)
+    }
     console.log(`Aplicando ${file}`)
     applySql(container, readFileSync(new URL(file, migrations)))
   }
   applySql(container, readFileSync(permissions))
+  if (files.includes(coreProductsMigration)) applySql(container, readFileSync(corePermissions))
 } finally {
   docker(["stop", container])
 }
