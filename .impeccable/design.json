@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-15T04:07:50+00:00",
+  "generatedAt": "2026-12-15T17:03:08+00:00",
   "title": "Design System: Koda Fidelity",
   "extensions": {
     "colorMeta": {
@@ -244,27 +244,27 @@
     "shadows": [
       {
         "name": "shadow-xs",
-        "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+        "value": "0 1px 0 rgba(28,27,23,.04)",
         "purpose": "Campos y botones de contorno."
       },
       {
         "name": "shadow-sm",
-        "value": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+        "value": "0 1px 2px rgba(28,27,23,.06), 0 1px 0 rgba(28,27,23,.03)",
         "purpose": "Tarjetas."
       },
       {
         "name": "shadow-md",
-        "value": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
-        "purpose": "Menús y popovers."
+        "value": "0 4px 12px rgba(28,27,23,.08), 0 1px 2px rgba(28,27,23,.04)",
+        "purpose": "Menús, popovers y hover de las tarjetas de métricas."
       },
       {
         "name": "shadow-lg",
-        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "value": "0 12px 32px rgba(28,27,23,.12), 0 2px 4px rgba(28,27,23,.04)",
         "purpose": "Diálogos."
       },
       {
         "name": "shadow-xl",
-        "value": "0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)",
+        "value": "0 24px 64px rgba(28,27,23,.16), 0 4px 12px rgba(28,27,23,.08)",
         "purpose": "Tarjeta de lealtad."
       },
       {
@@ -326,7 +326,7 @@
       "refersTo": "button-primary",
       "description": "Acción principal de cada pantalla, siempre Naranja Koda.",
       "html": "<button class=\"ds-btn-primary\">Registrar sello</button>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; font-size: 14px; font-weight: 500; line-height: 20px; border-radius: 12px; cursor: pointer; transition: background-color 150ms ease-out, color 150ms ease-out; height: 36px; padding: 8px 16px; border: none; background: var(--action, #FF6B35); color: var(--action-foreground, #FFFFFF); } .ds-btn-primary:hover { background: var(--action-hover, #E8552B); } .ds-btn-primary:active { background: var(--action-hover, #E8552B); } .ds-btn-primary:focus-visible { outline: 2px solid var(--ring, #FF6B35); outline-offset: 2px; box-shadow: 0 0 0 1px rgba(28,27,23,.55); }"
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; font-size: 14px; font-weight: 500; line-height: 20px; border-radius: 10px; cursor: pointer; transition: background-color 150ms ease-out, color 150ms ease-out; height: 44px; padding: 8px 16px; border: none; background: var(--action, #FF6B35); color: var(--action-foreground, #FFFFFF); } .ds-btn-primary:hover { background: var(--action-hover, #E8552B); } .ds-btn-primary:active { background: var(--action-hover, #E8552B); } .ds-btn-primary:focus-visible { outline: 2px solid var(--ring, #FF6B35); outline-offset: 2px; box-shadow: 0 0 0 1px rgba(28,27,23,.55); }"
     },
     {
       "name": "Botón primario táctil",
@@ -334,7 +334,7 @@
       "refersTo": "button-primary-touch",
       "description": "Acciones del mostrador y del escáner, 44px de alto.",
       "html": "<button class=\"ds-btn-touch\">Canjear premio</button>",
-      "css": ".ds-btn-touch { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; font-size: 14px; font-weight: 500; line-height: 20px; border-radius: 12px; cursor: pointer; transition: background-color 150ms ease-out, color 150ms ease-out; height: 44px; padding: 0 16px; border: none; background: var(--action, #FF6B35); color: var(--action-foreground, #FFFFFF); } .ds-btn-touch:hover, .ds-btn-touch:active { background: var(--action-hover, #E8552B); } .ds-btn-touch:focus-visible { outline: 2px solid var(--ring, #FF6B35); outline-offset: 2px; box-shadow: 0 0 0 1px rgba(28,27,23,.55); }"
+      "css": ".ds-btn-touch { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; font-size: 14px; font-weight: 500; line-height: 20px; border-radius: 10px; cursor: pointer; transition: background-color 150ms ease-out, color 150ms ease-out; height: 44px; padding: 0 16px; border: none; background: var(--action, #FF6B35); color: var(--action-foreground, #FFFFFF); } .ds-btn-touch:hover, .ds-btn-touch:active { background: var(--action-hover, #E8552B); } .ds-btn-touch:focus-visible { outline: 2px solid var(--ring, #FF6B35); outline-offset: 2px; box-shadow: 0 0 0 1px rgba(28,27,23,.55); }"
     },
     {
       "name": "Botón de contorno",
@@ -342,7 +342,7 @@
       "refersTo": "button-outline",
       "description": "Acción secundaria junto a la principal.",
       "html": "<button class=\"ds-btn-outline\">Archivadas</button>",
-      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; font-size: 14px; font-weight: 500; line-height: 20px; border-radius: 12px; cursor: pointer; transition: background-color 150ms ease-out, color 150ms ease-out; height: 36px; padding: 8px 16px; background: var(--background, #FAFAF7); color: var(--foreground, #1C1B17); border: 1px solid var(--border, #EBE9E0); box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); } .ds-btn-outline:hover, .ds-btn-outline:active { background: var(--accent, #FFF1E9); color: var(--accent-foreground, #5A1F08); } .ds-btn-outline:focus-visible { outline: 2px solid var(--ring, #FF6B35); outline-offset: 2px; box-shadow: 0 0 0 1px rgba(28,27,23,.55); }"
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; font-size: 14px; font-weight: 500; line-height: 20px; border-radius: 10px; cursor: pointer; transition: background-color 150ms ease-out, color 150ms ease-out; height: 44px; padding: 8px 16px; background: var(--background, #FAFAF7); color: var(--foreground, #1C1B17); border: 1px solid var(--border, #EBE9E0); box-shadow: 0 1px 0 rgba(28,27,23,.04); } .ds-btn-outline:hover, .ds-btn-outline:active { background: var(--accent, #FFF1E9); color: var(--accent-foreground, #5A1F08); } .ds-btn-outline:focus-visible { outline: 2px solid var(--ring, #FF6B35); outline-offset: 2px; box-shadow: 0 0 0 1px rgba(28,27,23,.55); }"
     },
     {
       "name": "Botón destructivo",
@@ -350,7 +350,7 @@
       "refersTo": "button-destructive",
       "description": "Borrar o cerrar; siempre acompañado de cancelar.",
       "html": "<button class=\"ds-btn-destructive\">Eliminar «Café del mes»</button>",
-      "css": ".ds-btn-destructive { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; font-size: 14px; font-weight: 500; line-height: 20px; border-radius: 12px; cursor: pointer; transition: background-color 150ms ease-out, color 150ms ease-out; height: 36px; padding: 8px 16px; border: none; background: var(--destructive, #B91C1C); color: #FFFFFF; } .ds-btn-destructive:hover, .ds-btn-destructive:active { background: rgb(185 28 28 / 0.9); } .ds-btn-destructive:focus-visible { outline: 2px solid var(--ring, #FF6B35); outline-offset: 2px; box-shadow: 0 0 0 1px rgba(28,27,23,.55); }"
+      "css": ".ds-btn-destructive { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; font-size: 14px; font-weight: 500; line-height: 20px; border-radius: 10px; cursor: pointer; transition: background-color 150ms ease-out, color 150ms ease-out; height: 44px; padding: 8px 16px; border: none; background: var(--destructive, #B91C1C); color: #FFFFFF; } .ds-btn-destructive:hover, .ds-btn-destructive:active { background: rgb(185 28 28 / 0.9); } .ds-btn-destructive:focus-visible { outline: 2px solid var(--ring, #FF6B35); outline-offset: 2px; box-shadow: 0 0 0 1px rgba(28,27,23,.55); }"
     },
     {
       "name": "Campo con etiqueta",
@@ -358,7 +358,7 @@
       "refersTo": "input",
       "description": "Etiqueta visible encima; el error va debajo con texto.",
       "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Nombre del cliente</span><input class=\"ds-input\" placeholder=\"Ana Núñez\"></label>",
-      "css": ".ds-field { display: grid; gap: 8px; font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; } .ds-field-label { font-size: 14px; font-weight: 500; color: var(--foreground, #1C1B17); } .ds-input { font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; height: 36px; padding: 4px 12px; font-size: 14px; color: var(--foreground, #1C1B17); background: transparent; border: 1px solid var(--input, #D9D6C9); border-radius: 12px; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); outline: none; } .ds-input::placeholder { color: var(--muted-foreground, #5E5A51); } .ds-input:hover { border-color: var(--input, #D9D6C9); } .ds-input:focus-visible { border-color: var(--ring, #FF6B35); box-shadow: 0 0 0 3px rgb(255 107 53 / 0.5); } .ds-input:active { border-color: var(--ring, #FF6B35); }"
+      "css": ".ds-field { display: grid; gap: 8px; font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; } .ds-field-label { font-size: 14px; font-weight: 500; color: var(--foreground, #1C1B17); } .ds-input { font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; height: 36px; padding: 4px 12px; font-size: 14px; color: var(--foreground, #1C1B17); background: transparent; border: 1px solid var(--input, #D9D6C9); border-radius: 10px; box-shadow: 0 1px 0 rgba(28,27,23,.04); outline: none; } .ds-input::placeholder { color: var(--muted-foreground, #5E5A51); } .ds-input:hover { border-color: var(--input, #D9D6C9); } .ds-input:focus-visible { border-color: var(--ring, #FF6B35); box-shadow: 0 0 0 3px rgb(255 107 53 / 0.5); } .ds-input:active { border-color: var(--ring, #FF6B35); }"
     },
     {
       "name": "Tarjeta",
@@ -366,7 +366,7 @@
       "refersTo": "card",
       "description": "Contenedor de un bloque del panel; nunca dentro de otra tarjeta.",
       "html": "<article class=\"ds-card\"><h3 class=\"ds-card-title\">Clientes activos</h3><p class=\"ds-card-num\">128</p><p class=\"ds-card-desc\">+12 frente a noviembre</p></article>",
-      "css": ".ds-card { font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; display: grid; gap: 8px; padding: 24px; background: var(--card, #FFFFFF); color: var(--card-foreground, #1C1B17); border: 1px solid var(--border, #EBE9E0); border-radius: 18px; box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1); } .ds-card-title { margin: 0; font-size: 14px; font-weight: 600; line-height: 1; } .ds-card-num { margin: 0; font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; font-size: 30px; font-weight: 600; } .ds-card-desc { margin: 0; font-size: 14px; color: var(--muted-foreground, #5E5A51); } .ds-card:hover { border-color: var(--input, #D9D6C9); } .ds-card:focus-visible { outline: 2px solid var(--ring, #FF6B35); outline-offset: 2px; } .ds-card:active { border-color: var(--input, #D9D6C9); }"
+      "css": ".ds-card { font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; display: grid; gap: 8px; padding: 24px; background: var(--card, #FFFFFF); color: var(--card-foreground, #1C1B17); border: 1px solid var(--border, #EBE9E0); border-radius: 14px; box-shadow: 0 1px 2px rgba(28,27,23,.06), 0 1px 0 rgba(28,27,23,.03); } .ds-card-title { margin: 0; font-size: 14px; font-weight: 600; line-height: 1; } .ds-card-num { margin: 0; font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; font-size: 30px; font-weight: 600; } .ds-card-desc { margin: 0; font-size: 14px; color: var(--muted-foreground, #5E5A51); } .ds-card:hover { border-color: var(--input, #D9D6C9); } .ds-card:focus-visible { outline: 2px solid var(--ring, #FF6B35); outline-offset: 2px; } .ds-card:active { border-color: var(--input, #D9D6C9); }"
     },
     {
       "name": "Insignia",
@@ -374,7 +374,7 @@
       "refersTo": "badge",
       "description": "Estado corto; toma el color del negocio.",
       "html": "<span class=\"ds-badge\">Principal</span>",
-      "css": ".ds-badge { font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; font-size: 12px; font-weight: 500; border-radius: 12px; border: 1px solid transparent; background: var(--primary, #FF6B35); color: var(--primary-foreground, #FFFFFF); } .ds-badge:hover { background: rgb(255 107 53 / 0.9); } .ds-badge:focus-visible { outline: 2px solid var(--ring, #FF6B35); outline-offset: 2px; } .ds-badge:active { background: rgb(255 107 53 / 0.9); }"
+      "css": ".ds-badge { font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; font-size: 12px; font-weight: 500; border-radius: 9999px; border: 1px solid transparent; background: var(--primary, #FF6B35); color: var(--primary-foreground, #FFFFFF); } .ds-badge:hover { background: rgb(255 107 53 / 0.9); } .ds-badge:focus-visible { outline: 2px solid var(--ring, #FF6B35); outline-offset: 2px; } .ds-badge:active { background: rgb(255 107 53 / 0.9); }"
     },
     {
       "name": "Ítem de navegación activo",
@@ -382,7 +382,7 @@
       "refersTo": "nav-item-active",
       "description": "Destino actual de la barra lateral, 44px.",
       "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item\" aria-current=\"page\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M3 3v18h18\"/><path d=\"M7 14l4-4 4 4 5-5\"/></svg>Estadísticas</a><a class=\"ds-nav-item\" href=\"#\">Clientes</a></nav>",
-      "css": ".ds-nav { font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; display: grid; gap: 4px; width: 256px; padding: 8px; background: var(--sidebar, #FFFFFF); border-right: 1px solid var(--sidebar-border, #EBE9E0); } .ds-nav-item { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 14px; font-size: 14px; font-weight: 500; color: var(--muted-foreground, #5E5A51); text-decoration: none; } .ds-nav-item[aria-current='page'] { background: rgb(255 107 53 / 0.1); color: var(--nav-active, #9A3412); } .ds-nav-item:hover { background: var(--accent, #FFF1E9); color: var(--accent-foreground, #5A1F08); } .ds-nav-item:focus-visible { outline: 2px solid var(--nav-active, #9A3412); outline-offset: -2px; } .ds-nav-item:active { background: var(--accent, #FFF1E9); }"
+      "css": ".ds-nav { font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; display: grid; gap: 4px; width: 256px; padding: 8px; background: var(--sidebar, #FFFFFF); border-right: 1px solid var(--sidebar-border, #EBE9E0); } .ds-nav-item { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; color: var(--muted-foreground, #5E5A51); text-decoration: none; } .ds-nav-item[aria-current='page'] { background: rgb(255 107 53 / 0.1); color: var(--nav-active, #9A3412); } .ds-nav-item:hover { background: var(--accent, #FFF1E9); color: var(--accent-foreground, #5A1F08); } .ds-nav-item:focus-visible { outline: 2px solid var(--nav-active, #9A3412); outline-offset: -2px; } .ds-nav-item:active { background: var(--accent, #FFF1E9); }"
     }
   ],
   "narrative": {

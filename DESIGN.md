@@ -46,10 +46,10 @@ typography:
     fontWeight: 700
 rounded:
   sm: "10px"
-  md: "12px"
+  md: "10px"
   lg: "14px"
-  xl: "18px"
-  2xl: "16px"
+  xl: "14px"
+  2xl: "14px"
   3xl: "24px"
   full: "9999px"
 spacing:
@@ -65,7 +65,7 @@ components:
     typography: "{typography.body}"
     rounded: "{rounded.md}"
     padding: "8px 16px"
-    height: "36px"
+    height: "44px"
   button-primary-hover:
     backgroundColor: "{colors.naranja-koda-hover}"
   button-primary-touch:
@@ -79,7 +79,7 @@ components:
     textColor: "{colors.tinta}"
     rounded: "{rounded.md}"
     padding: "8px 16px"
-    height: "36px"
+    height: "44px"
   button-outline-hover:
     backgroundColor: "{colors.durazno}"
     textColor: "{colors.durazno-tinta}"
@@ -88,7 +88,7 @@ components:
     textColor: "{colors.blanco}"
     rounded: "{rounded.md}"
     padding: "8px 16px"
-    height: "36px"
+    height: "44px"
   input:
     textColor: "{colors.tinta}"
     typography: "{typography.body}"
@@ -103,11 +103,11 @@ components:
   badge:
     backgroundColor: "{colors.naranja-koda}"
     textColor: "{colors.blanco}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.full}"
     padding: "2px 8px"
   nav-item-active:
     textColor: "{colors.naranja-tostado}"
-    rounded: "{rounded.lg}"
+    rounded: "{rounded.md}"
     padding: "0 12px"
     height: "44px"
   loyalty-card:
@@ -181,36 +181,37 @@ Rejilla de Tailwind 4 con sus cortes por defecto (640, 768, 1024 y 1280px) y un 
 
 ## Elevation & Depth
 
-La profundidad es baja: el panel se ordena con bordes cálidos de 1px y superficies tonales, y las sombras solo separan lo que flota. Se usan las sombras por defecto de Tailwind.
+La profundidad es baja: el panel se ordena con bordes cálidos de 1px y superficies tonales, y las sombras solo separan lo que flota. Las sombras son cálidas: se proyectan con la tinta (`rgba(28,27,23,…)`), no con negro, y reemplazan la escala de Tailwind con los mismos nombres.
 
 **Shadow Vocabulary**
-- `shadow-xs`: campos y botones de contorno, apenas un asiento.
-- `shadow-sm`: tarjetas (`Card`).
-- `shadow-md` y `shadow-lg`: menús, popovers y diálogos que flotan sobre el contenido.
-- `shadow-xl`: la tarjeta de lealtad, el único objeto que se presenta como pieza física. En oscuro, además, un anillo blanco al 10%.
+- `shadow-xs` (`0 1px 0 rgba(28,27,23,.04)`): campos y botones de contorno, apenas un asiento.
+- `shadow-sm` (`0 1px 2px rgba(28,27,23,.06), 0 1px 0 rgba(28,27,23,.03)`): tarjetas.
+- `shadow-md` (`0 4px 12px rgba(28,27,23,.08), 0 1px 2px rgba(28,27,23,.04)`): menús, popovers y el hover de las tarjetas de métricas.
+- `shadow-lg` (`0 12px 32px rgba(28,27,23,.12), 0 2px 4px rgba(28,27,23,.04)`): diálogos.
+- `shadow-xl` (`0 24px 64px rgba(28,27,23,.16), 0 4px 12px rgba(28,27,23,.08)`): la tarjeta de lealtad, el único objeto que se presenta como pieza física. En oscuro, además, un anillo blanco al 10%.
 
 **La regla del foco que se ve.** Todo lo enfocable lleva un contorno de 2px en `--ring` con 2px de separación y un anillo interior oscuro de 1px (`rgba(28,27,23,.55)`), porque el naranja solo queda en 2.84:1 sobre superficie clara. Nunca se quita.
 
 ## Shapes
 
-Radio base de 14px (`--radius`), del que salen 10px (`sm`), 12px (`md`, botones, campos e insignias), 14px (`lg`, ítems de navegación) y 18px (`xl`, tarjetas y estados vacíos). Las clases `2xl` (16px) y `3xl` (24px) conservan los valores de Tailwind: 24px es el radio de la tarjeta de lealtad. `full` se reserva para avatares, sellos y píldoras. Los bordes son de 1px en Línea; los campos usan Línea fuerte.
+La escala de radios es 4, 6, 8, 10, 14, 18, 24 y 999, y todo lo que se dibuja cae en ella. Del radio base de 14px (`--radius`) salen dos niveles de trabajo: 10px (`sm` y `md`) para botones, campos, menús e ítems de navegación, y 14px (`lg`, `xl` y `2xl`) para tarjetas y estados vacíos. Los diálogos suben a 18px (`calc(var(--radius) + 4px)`), la tarjeta de lealtad usa 24px (`3xl`) e insignias, avatares y sellos son píldoras (`full`). Los bordes son de 1px en Línea; los campos usan Línea fuerte.
 
 ## Components
 
 ### Buttons
-Directos y táctiles. Naranja Koda con texto blanco, 12px de radio y 36px de alto (32px `sm`, 40px `lg`, 44px `touch` para el mostrador y la navegación). Hover a Naranja Koda hover; foco con el contorno global; deshabilitado al 50% de opacidad sin cambiar de tono. Variantes: contorno (Crema, borde Línea, hover Durazno), secundario (Arena), fantasma (hover Durazno), destructivo (Rojo error, texto blanco, nunca solo en un diálogo: siempre con cancelar) y enlace (color del negocio, subrayado al pasar).
+Directos y táctiles. Naranja Koda con texto blanco, 10px de radio y 44px de alto (`lg` y `touch` también miden 44px; `sm`, 32px). Hover a Naranja Koda hover; foco con el contorno global; deshabilitado al 45% de opacidad sin cambiar de tono. Variantes: contorno (Crema, borde Línea, hover Durazno), secundario (Arena), fantasma (hover Durazno), destructivo (Rojo error, texto blanco, nunca solo en un diálogo: siempre con cancelar) y enlace (color del negocio, subrayado al pasar).
 
 ### Inputs
-Etiqueta visible encima, siempre; el marcador de posición no hace de etiqueta. 36px de alto, 12px de radio, borde Línea fuerte, fondo transparente. Foco con borde en `--ring` y halo de 3px al 50%. Error con `aria-invalid`, borde Rojo error y mensaje debajo del campo; el borde nunca comunica solo.
+Etiqueta visible encima, siempre; el marcador de posición no hace de etiqueta. 36px de alto, 10px de radio, borde Línea fuerte, fondo transparente. Foco con borde en `--ring` y halo de 3px al 50%. Error con `aria-invalid`, borde Rojo error y mensaje debajo del campo; el borde nunca comunica solo.
 
 ### Cards
-Superficie Blanco, borde Línea, radio de 18px, `shadow-sm`, 24px de relleno y 24px entre bloques. Una tarjeta de listado con un solo destino funciona entera como enlace, con un solo foco y su llamada a la acción visible.
+Superficie Blanco, borde Línea, radio de 14px, `shadow-sm`, 24px de relleno y 24px entre bloques. Una tarjeta de listado con un solo destino funciona entera como enlace, con un solo foco y su llamada a la acción visible.
 
 ### Badges
-Compactas: 12px de radio, 2px por 8px de relleno, texto de 0.75rem en peso 500. La variante por defecto toma el color del negocio (`--primary`).
+Compactas y en píldora: radio completo, 2px por 8px de relleno, texto de 0.75rem en peso 500. La variante por defecto toma el color del negocio (`--primary`).
 
 ### Navigation
-Barra lateral Blanco con borde Línea; ítems de 44px, radio de 14px, texto Tinta suave. El destino activo lleva `aria-current="page"`, fondo del color del negocio al 10% y texto Naranja tostado. Hover a Durazno. En móvil, barra inferior con el mismo estado activo.
+Barra lateral Blanco con borde Línea; ítems de 44px, radio de 10px, texto Tinta suave. El destino activo lleva `aria-current="page"`, fondo del color del negocio al 10% y texto Naranja tostado. Hover a Durazno. En móvil, barra inferior con el mismo estado activo.
 
 ### Empty states
 Componente `Empty` sobre superficie de tarjeta con borde, ícono en caja Arena clara de 40px y radio de 14px, título que describe el resultado (1.125rem, peso 500) y, cuando ayudan, una descripción o una acción.
