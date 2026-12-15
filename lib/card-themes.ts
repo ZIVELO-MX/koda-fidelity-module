@@ -5,7 +5,11 @@ import { NotFoundError, ProThemeRequiresProError, ValidationError } from "@/lib/
 export const fidelityThemeCodes = [
   CARD_ICON_PATTERN_CODE, "panaderia", "taqueria", "cafeteria", "hamburguesas", "pizzeria", "barberia",
   "salon-belleza", "gimnasio", "futbol", "sushi", "veterinaria", "farmacia", "heladeria",
+  "navidad",
 ] as const
+
+/** Los patrones que también puede usar Lite; los demás son Pro. */
+export const fidelityLiteThemeCodes: readonly string[] = [CARD_ICON_PATTERN_CODE, "navidad"]
 
 export const fidelityProThemeCodes = ["gradiente", "foil", "cinetico", "vidrio"] as const
 
