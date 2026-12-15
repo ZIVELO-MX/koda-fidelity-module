@@ -212,7 +212,7 @@ export default function LandingPage() {
                   Iniciar Sesión
                 </Link>
               </Button>
-              <Button asChild className="hidden min-h-11 bg-white text-[#17130f] hover:bg-primary hover:text-primary-foreground md:inline-flex active:scale-[0.97] transition-transform">
+              <Button asChild className="hidden min-h-11 bg-white text-[#17130f] hover:bg-action hover:text-action-foreground md:inline-flex active:scale-[0.97] transition-transform">
                 <Link href="/signup">
                   Empieza por solo $149 al mes
                 </Link>

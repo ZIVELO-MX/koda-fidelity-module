@@ -91,6 +91,7 @@ test("la API aplica roles, titularidad y aislamiento entre negocios", async ({ b
     await expect(operator).toHaveURL(new RegExp(key))
 
     const actions = operator.getByRole("button", { name: "Más acciones para " + name })
+    const row = operator.getByRole("row").filter({ hasText: name })
     for (const width of [320, 390]) {
       await operator.setViewportSize({ width, height: 844 })
       await expect.poll(() => sorting.evaluate(nav => {
@@ -104,9 +105,10 @@ test("la API aplica roles, titularidad y aislamiento entre negocios", async ({ b
         })
       })).toBe(true)
 
+      await expect(row.getByRole("button", { name: "Sellar", exact: true })).toBeVisible()
       await actions.click()
       const actionMenu = operator.getByRole("menu")
-      await expect(actionMenu.getByRole("menuitem", { name: "Sellar", exact: true })).toBeVisible()
+      await expect(actionMenu.getByRole("menuitem", { name: "Sellar", exact: true })).toHaveCount(0)
       await expect(actionMenu.getByRole("menuitem", { name: "Editar datos", exact: true })).toBeVisible()
       await expect(actionMenu.getByRole("menuitem", { name: "Archivar" })).toBeVisible()
       await expect.poll(() => actionMenu.evaluate(menu => {

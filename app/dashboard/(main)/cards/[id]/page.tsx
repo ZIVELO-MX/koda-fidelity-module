@@ -1,10 +1,12 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { Input } from "@/components/ui/input"
 import { ArrowLeft, Search, AlertTriangle } from "lucide-react"
 import { CardActions } from "@/components/dashboard/card-actions"
+import { allowedQrLogo } from "@/lib/allowed-qr-logo"
+import { siteConfig } from "@/lib/site-config"
 import { CardQRInline } from "@/components/dashboard/card-qr-inline"
 import { CustomersTable, SortField, SortOrder } from "@/components/dashboard/customers-table"
 import { LoyaltyCardPreview } from "@/components/loyalty-card-preview"
@@ -23,8 +25,7 @@ export default async function CardDetailPage({
   const sort: SortField = (["name", "stamps", "createdAt"].includes(sortParam ?? "") ? sortParam : "createdAt") as SortField
   const order: SortOrder = orderParam === "asc" ? "asc" : "desc"
 
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getCurrentAuthUser()
 
   if (!user?.email) redirect("/login")
 
@@ -110,8 +111,8 @@ export default async function CardDetailPage({
           finishCode={card.effectiveFinishCode}
         />
 
-        <div className="space-y-4">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="@container space-y-4">
+          <div className="flex flex-col gap-4 @min-[44rem]:flex-row @min-[44rem]:items-start @min-[44rem]:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-3">
                 <h1 className="min-w-0 break-words text-2xl font-bold text-foreground text-balance">
@@ -127,8 +128,6 @@ export default async function CardDetailPage({
                 {card.stampsRequired} sellos para {card.reward}
               </p>
             </div>
-            {/* Editar, códigos, archivar y eliminar viven aquí, como acciones
-                secundarias detrás de un menú. */}
             <CardActions cardId={card.id} cardName={card.name} />
           </div>
 
@@ -163,7 +162,8 @@ export default async function CardDetailPage({
         </div>
       </div>
 
-      <CardQRInline cardId={card.id} brandColor={card.brandColor} />
+      <CardQRInline cardId={card.id} name={card.name} brandColor={card.brandColor} iconName={card.iconName}
+        themeCode={card.effectiveTheme?.code} businessLogo={allowedQrLogo(business.logoUrl, business.id, siteConfig.url)} />
 
       {cardExpired && incompleteCustomers > 0 && (
         <div className="flex items-start gap-3 bg-destructive/5 border border-destructive/20 rounded-xl p-4">

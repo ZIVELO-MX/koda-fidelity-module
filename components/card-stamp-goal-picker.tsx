@@ -12,7 +12,7 @@ export function CardStampGoalPicker({ value, onChange }: { value: number; onChan
             className={cn(
               "min-h-11 min-w-12 rounded-xl border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               value === goal
-                ? "border-primary bg-primary text-primary-foreground"
+                ? "border-primary bg-action text-action-foreground"
                 : "border-border bg-card text-foreground hover:border-primary/60",
             )}>
             {goal}

@@ -107,6 +107,23 @@ describe("Alta: guardado y avance en una sola cola", () => {
     expect(screen.queryByRole("heading", { name: "Ahora sí, los planes." })).not.toBeInTheDocument()
   })
 
+  it.each([
+    ["Lite", "activate_onboarding_lite"],
+    ["Pro", "activate_onboarding_pro"],
+  ])("activa el acceso Pro al elegir %s sin mostrar el muro", async (plan, accion) => {
+    const paywall = { ...INICIAL, step: "PAYWALL" as const, primeraTarjetaId: "card-1" }
+    vi.mocked(leerAlta).mockResolvedValue(paywall)
+    vi.mocked(avanzar).mockResolvedValueOnce({ ...paywall, status: "ACTIVE", draftVersion: 11 })
+
+    await act(async () => { render(<Alta autoActivate />) })
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }))
+    expect(screen.getByText("Incluye un mes con todo lo de Pro")).toBeInTheDocument()
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: `Elegir ${plan}` })) })
+
+    expect(avanzar).toHaveBeenCalledExactlyOnceWith(accion, 10, undefined)
+    expect(screen.getByRole("link", { name: "Ir a tu panel" })).toHaveAttribute("href", "/dashboard")
+  })
+
   it("Saltar sin publicar abre el muro persistente hasta que soporte active el plan", async () => {
     vi.mocked(leerAlta).mockResolvedValue({ ...INICIAL, step: "PAYWALL", status: "IN_PROGRESS", primeraTarjetaId: "card-1" })
     vi.mocked(avanzar).mockResolvedValue({ ...INICIAL, step: "PAYWALL", status: "AWAITING_PAYMENT", primeraTarjetaId: "card-1" })

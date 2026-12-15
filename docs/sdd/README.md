@@ -68,4 +68,7 @@ para desarrollo local. Pendientes de especificar; no representan alcance aprobad
 - [Placeholders y trazabilidad de formularios](./1.3.0-placeholders.md).
 - [Mapa de cambios y trazabilidad de diseño](./1.3.0-trazabilidad-diseno.md).
 - [Revisión de las ramas conservadas](./1.3.0-ramas-conservadas.md).
+- [Despliegue y alcance de AWS Amplify 1.3.0](./1.3.0-amplify.md).
+- [Editor de códigos QR y verificación de impresión](./1.3.0-editor-qr.md).
+- [Listado administrativo de tarjetas](./1.3.0-listado-tarjetas.md).
 - [Salida a producción](./1.3.0-salida-a-produccion.md): migraciones, configuración, bucket de logos y prueba rápida para desplegar 1.3.0.

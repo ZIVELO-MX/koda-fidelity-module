@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og"
 import { siteConfig } from "@/lib/site-config"
 
-export const runtime = "edge"
+export const runtime = "nodejs"
 export const alt = "Invitación a Koda Fidelity"
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
@@ -9,11 +9,11 @@ export const contentType = "image/png"
 export default async function Image({
   searchParams,
 }: {
-  searchParams: Promise<{ business?: string; name?: string }>
+  searchParams?: Promise<{ business?: string; name?: string }>
 }) {
   const params = await searchParams
-  const businessName = params.business ?? siteConfig.name
-  const collaboratorName = params.name ?? null
+  const businessName = params?.business ?? siteConfig.name
+  const collaboratorName = params?.name ?? null
   const accent = siteConfig.defaultBrandColor
 
   return new ImageResponse(

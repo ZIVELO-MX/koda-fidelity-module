@@ -1,0 +1,29 @@
+@media (prefers-reduced-motion: no-preference) {
+  .section > :is(div, section) > :where(:not([hidden], script, style, template)) {
+    animation: section-in 240ms ease-out backwards;
+  }
+
+  .section > :is(div, section) > :nth-child(2) {
+    animation-delay: 35ms;
+  }
+
+  .section > :is(div, section) > :nth-child(3) {
+    animation-delay: 70ms;
+  }
+
+  .section > :is(div, section) > :nth-child(n + 4) {
+    animation-delay: 105ms;
+  }
+}
+
+@keyframes section-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(.99);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

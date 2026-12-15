@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto"
+import { readFile } from "node:fs/promises"
 import { PrismaClient } from "@prisma/client"
 import { expect, test } from "@playwright/test"
 import sharp from "sharp"
@@ -41,6 +42,36 @@ test("abre el listado, el detalle, las archivadas y la edición de tarjetas", as
     expect(response?.ok(), path).toBeTruthy()
     await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible()
   }
+})
+
+test("hidrata QR con el tema oscuro y las preferencias previas de Operación", async ({ page }) => {
+  await page.goto("/login")
+  await page.getByLabel("Correo electrónico").fill("operator.local@dev.invalid")
+  await page.getByRole("button", { name: "Continuar", exact: true }).click()
+  await page.locator('input[name="password"]').fill("KodaLocal123!")
+  await page.getByRole("button", { name: "Iniciar sesión" }).click()
+  await expect(page.getByRole("heading", { name: "Panel" })).toBeVisible()
+
+  const errors: string[] = []
+  const hydrationError = /hydration|server rendered HTML|Encountered a script tag/i
+  page.on("pageerror", error => errors.push(error.message))
+  page.on("console", message => {
+    if (message.type() === "error" && hydrationError.test(message.text())) errors.push(message.text())
+  })
+
+  await page.evaluate(() => {
+    localStorage.setItem("theme", "dark")
+    localStorage.setItem("dashboard-sidebar-groups", JSON.stringify(["Programa"]))
+  })
+  await page.goto("/dashboard/qr-codes")
+  const operation = page.getByRole("region", { name: "Operación" })
+  await expect(operation.getByRole("link", { name: "Códigos QR" })).toHaveAttribute("aria-current", "page")
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/)
+
+  await operation.getByRole("link", { name: "Tarjetas", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "Tarjetas de Lealtad" })).toBeVisible()
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/)
+  expect(errors).toEqual([])
 })
 
 test("crear tarjeta abre las opciones adicionales y enfoca una sorpresa inválida", async ({ page }) => {
@@ -99,7 +130,7 @@ test("las tarjetas comparten filas aunque varíen el título y el vencimiento", 
 
     await page.goto(`/dashboard/cards?q=${encodeURIComponent(marker)}`)
     const grid = page.locator("[data-card-grid]")
-    const actions = grid.getByRole("link", { name: "Ver tarjeta", exact: true })
+    const actions = grid.getByRole("link", { name: /^Ver tarjeta: / }).getByText("Ver tarjeta", { exact: true })
     await expect(actions).toHaveCount(3)
     await expect(grid.getByText(/Vence en /)).toBeVisible()
     const y = await actions.evaluateAll(links => links.map(link => link.getBoundingClientRect().top))
@@ -225,8 +256,9 @@ test("el cliente se inscribe y el operador sella y canjea en Supabase local", as
     }
     await expect(row.getByRole("button", { name: `Más acciones para ${name}` })).toBeHidden()
     await operator.setViewportSize({ width: 390, height: 844 })
+    await expect(row.getByRole("button", { name: "Sellar", exact: true })).toBeVisible()
     await operator.getByRole("button", { name: `Más acciones para ${name}` }).click()
-    await expect(operator.getByRole("menuitem", { name: "Sellar", exact: true })).toBeVisible()
+    await expect(operator.getByRole("menuitem", { name: "Sellar", exact: true })).toHaveCount(0)
     await expect(operator.getByRole("menuitem", { name: "Archivar", exact: true })).toBeVisible()
     await operator.getByRole("menuitem", { name: "Editar datos" }).click()
     const updatedName = `${name} Actualizado`
@@ -416,31 +448,26 @@ test("Marca conserva logos antiguos y sirve reemplazos desde Supabase Storage", 
     expect((await (await request.get(publicCard)).json()).card.businessLogoUrl).toBe(stored)
 
     await page.goto(`/dashboard/qr-codes/${cardId}`)
+    await page.getByRole("switch", { name: "Logo o ícono junto al nombre" }).click()
     const logo = page.locator(`img[src="${stored}"]`).first()
     await expect(logo).toBeVisible()
     await expect.poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(pixel.width)
-    await page.evaluate(() => {
-      window.open = () => null
-      const click = HTMLAnchorElement.prototype.click
-      HTMLAnchorElement.prototype.click = function () {
-        if (this.download.endsWith(".pdf")) {
-          document.body.dataset.generatedPdf = this.href
-        } else {
-          click.call(this)
-        }
-      }
-    })
-    await page.getByRole("button", { name: "Media Carta", exact: true }).click()
-    await page.getByRole("button", { name: "Abrir PDF" }).click()
-    await expect(page.locator("body")).toHaveAttribute("data-generated-pdf", /^blob:/)
-    const pdf = await page.evaluate(async () => {
-      const response = await fetch(document.body.dataset.generatedPdf!)
-      return await response.text()
-    })
+
+    const format = page.getByRole("combobox", { name: "Tipo de archivo" })
+    const download = async (kind: "SVG" | "PDF") => {
+      await format.click()
+      await page.getByRole("option", { name: kind, exact: true }).click()
+      const pending = page.waitForEvent("download")
+      await page.getByRole("button", { name: "Descargar", exact: true }).click()
+      return readFile(await (await pending).path(), "utf8")
+    }
+    const logoBytes = await (await request.get(stored)).body()
+    const svg = await download("SVG")
+    expect(svg).toContain(`data:image/png;base64,${logoBytes.toString("base64")}`)
+    const pdf = await download("PDF")
     expect(pdf.slice(0, 5)).toBe("%PDF-")
-    expect(pdf.match(/<<[^>]*\/Subtype \/Image[^>]*>>/g)).toEqual(expect.arrayContaining([
-      expect.stringMatching(/\/Width 32\b[\s\S]*\/Height 32\b/),
-    ]))
+    expect(pdf).toMatch(/\/Width 1440\b[\s\S]*\/Height 2040\b/)
+
   } finally {
     try {
       if (stored) await page.request.put("/api/business", { data: { logoUrl: null }, timeout: 2000 })

@@ -21,8 +21,12 @@ export function desplazarFechaLocal(fecha: string, dias: number): string {
 }
 
 export function inicioDelDia(referencia: Date = new Date(), zona: string = ZONA, diasAntes = 0): Date {
+  return inicioDeFechaLocal(desplazarFechaLocal(fechaLocal(referencia, zona), -diasAntes), zona)
+}
+
+/** Primer instante de una fecha de calendario AAAA-MM-DD en la zona dada. */
+export function inicioDeFechaLocal(fecha: string, zona: string = ZONA): Date {
   const formato = calendario(zona)
-  const fecha = desplazarFechaLocal(formato.format(referencia), -diasAntes)
   const centro = Date.parse(fecha)
 
   // Buscar el primer instante de la fecha local da el desplazamiento de

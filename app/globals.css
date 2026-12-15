@@ -10,6 +10,9 @@
   --card-foreground: #1C1B17;
   --popover: #FFFFFF;
   --popover-foreground: #1C1B17;
+  --action: #FF6B35;
+  --action-hover: #E8552B;
+  --action-foreground: #FFFFFF;
   --primary: #FF6B35;
   --nav-active: #9A3412;
   --primary-foreground: #FFFFFF;
@@ -173,6 +176,9 @@
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-action-foreground: var(--action-foreground);
   --color-primary: var(--primary);
   --color-nav-active: var(--nav-active);
   --color-primary-foreground: var(--primary-foreground);
