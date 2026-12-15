@@ -56,6 +56,7 @@ describe("DashboardSidebar — role-based navigation", () => {
     it("shows Panel", () => expect(hasText("Panel")).toBe(true))
     it("shows Tarjetas", () => expect(hasText("Tarjetas")).toBe(true))
     it("shows Clientes", () => expect(hasText("Clientes")).toBe(true))
+    it("muestra Estadísticas", () => expect(hasText("Estadísticas")).toBe(true))
     it("shows Marca", () => expect(hasText("Marca")).toBe(true))
     it("shows Configuración", () => expect(hasText("Configuración")).toBe(true))
     it("places Notificaciones below Configuración in the nav and before the profile divider", () => {
@@ -67,16 +68,20 @@ describe("DashboardSidebar — role-based navigation", () => {
       expect(config.compareDocumentPosition(notifications) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(notifications.compareDocumentPosition(profile) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
-    it("shows the account plan after the email", () => expect(screen.getAllByText(/· Pro/).length).toBeGreaterThan(0))
+    it("shows the plan separately from the email in the desktop profile", () => {
+      const profile = within(escritorio().getByRole("button", { name: "Abrir menú de perfil" }))
+      expect(profile.getByText("Pro", { exact: true })).toBeInTheDocument()
+      expect(profile.getByText(BASE_PROPS.userEmail, { exact: true })).toBeInTheDocument()
+    })
     it("shows Equipo", () => expect(hasText("Equipo")).toBe(true))
     // La ayuda dejó de ser un destino: se abre desde el encabezado, con lo de
     // la pantalla en la que estás. Ver components/dashboard/ayuda-contextual.tsx.
     it("ya no ofrece Documentación como destino", () =>
       expect(lacksText("Documentación")).toBe(true))
 
-    it("agrupa los destinos en Operación, Programa y Negocio", () => {
+    it("agrupa los destinos en Operación y Negocio", () => {
       expect(hasText("Operación")).toBe(true)
-      expect(hasText("Programa")).toBe(true)
+      expect(lacksText("Programa")).toBe(true)
       expect(hasText("Negocio")).toBe(true)
     })
 
@@ -106,10 +111,10 @@ describe("DashboardSidebar — role-based navigation", () => {
         }
       })
 
-      it("groups Panel under Operación and leaves the scanner to its button", () => {
+      it("groups the four destinations under Operación and leaves the scanner to its button", () => {
         const operacion = capturedProps.current.navGroups.find((g: any) => g.label === "Operación")
         expect(operacion.items.map((i: any) => i.href)).toEqual([
-          "/dashboard", "/dashboard/customers",
+          "/dashboard", "/dashboard/customers", "/dashboard/cards", "/dashboard/qr-codes",
         ])
         const allHrefs = capturedProps.current.navGroups.flatMap((g: any) =>
           g.items.map((i: any) => i.href)
@@ -121,6 +126,7 @@ describe("DashboardSidebar — role-based navigation", () => {
         const allHrefs = capturedProps.current.navGroups.flatMap((g: any) =>
           g.items.map((i: any) => i.href)
         )
+        expect(allHrefs).toContain("/dashboard/stats")
         expect(allHrefs).toContain("/dashboard/branding")
         expect(allHrefs).toContain("/dashboard/settings")
         expect(allHrefs).toContain("/dashboard/team")
@@ -136,6 +142,7 @@ describe("DashboardSidebar — role-based navigation", () => {
 
     it("shows Panel", () => expect(hasText("Panel")).toBe(true))
     it("shows Clientes", () => expect(hasText("Clientes")).toBe(true))
+    it("oculta Estadísticas", () => expect(lacksText("Estadísticas")).toBe(true))
     it("does NOT show Marca", () => expect(lacksText("Marca")).toBe(true))
     it("does NOT show Equipo", () => expect(lacksText("Equipo")).toBe(true))
     it("does NOT show Documentación", () => expect(lacksText("Documentación")).toBe(true))

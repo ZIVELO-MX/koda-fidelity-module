@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { PropsWithChildren } from "react"
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }))
@@ -10,7 +10,6 @@ vi.mock("@/components/dashboard/icon-picker", () => ({ IconPicker: () => <div />
 vi.mock("@/components/dashboard/text-color-picker", () => ({ TextColorPicker: () => <div /> }))
 vi.mock("@/components/dashboard/expiration-picker", () => ({ ExpirationPicker: () => <div /> }))
 vi.mock("@/components/aviso-de-color-de-texto", () => ({ AvisoDeColorDeTexto: () => null }))
-vi.mock("@/components/dashboard/tema-pro-requiere-pro-alert", () => ({ TemaProRequiereProAlert: () => null }))
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 import CreateCardPage from "./page"
@@ -25,7 +24,7 @@ describe("CreateCardPage primary card selection", () => {
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input) === "/api/business") return jsonResponse({ business: { name: "Café Aurora" } })
       if (String(input) === "/api/card-themes") return jsonResponse({
-        themes: [],
+        themes: [{ id: "theme-gradiente", code: "gradiente", plan: "PRO" }],
         plan: "LITE",
         primaryCardId: "current-card",
         primaryCardName: "Tarjeta actual",
@@ -42,18 +41,33 @@ describe("CreateCardPage primary card selection", () => {
     vi.unstubAllGlobals()
   })
 
+  it("shows the Pro notice before submitting and names each group", async () => {
+    render(<CreateCardPage />)
+    const pattern = screen.getByRole("group", { name: "Patrón" })
+    const finish = screen.getByRole("group", { name: "Acabado" })
+    expect(within(pattern).getByRole("radio", { name: "Solo color de marca" })).toBeChecked()
+    fireEvent.click(await within(finish).findByRole("radio", { name: /Gradiente vivo/ }))
+    expect(screen.getByRole("alert")).toHaveTextContent(/no puede guardarse con el plan Lite/i)
+    fireEvent.click(within(finish).getByRole("radio", { name: "Estándar" }))
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  })
+
   it("posts an unchecked Lite card as plan-locked and returns to the card list", async () => {
     render(<CreateCardPage />)
     const checkbox = await screen.findByRole("checkbox", { name: "Marcar como tarjeta principal" })
     expect(checkbox).not.toBeChecked()
     expect(screen.getByText(/Tarjeta actual seguirá como la única tarjeta activa/)).toBeInTheDocument()
 
-    fireEvent.change(screen.getByLabelText("¿Qué se lleva el cliente?"), { target: { value: "Café gratis" } })
+    fireEvent.change(screen.getByLabelText("Recompensa"), { target: { value: "Café gratis" } })
     fireEvent.change(screen.getByLabelText("¿Cómo se llama la tarjeta?"), { target: { value: "Tarjeta nueva" } })
+    const color = screen.getByRole("textbox", { name: "Color en hexadecimal" })
+    fireEvent.change(color, { target: { value: "#315E86" } })
+    fireEvent.keyDown(color, { key: "Enter" })
+    expect(screen.getByRole("button", { name: "Cuentagotas" })).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Guardar bloqueada" }))
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard/cards"))
     const postCall = vi.mocked(fetch).mock.calls.find(([url, init]) => url === "/api/cards" && init?.method === "POST")
-    expect(JSON.parse(String(postCall?.[1]?.body))).toMatchObject({ name: "Tarjeta nueva", isPrimary: false })
+    expect(JSON.parse(String(postCall?.[1]?.body))).toMatchObject({ name: "Tarjeta nueva", isPrimary: false, brandColor: "#315e86" })
   })
 })

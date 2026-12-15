@@ -18,6 +18,7 @@ export interface JoinCardData {
   iconName: string | null
   stampIconName?: string | null
   themeCode?: string | null
+  finishCode?: string | null
   expiresAt: string | null
   businessName: string
   businessBrandColor: string
@@ -108,6 +109,7 @@ export function JoinCardLayout({
                 brandColor={cardInfo.brandColor}
                 textColor={cardInfo.textColor}
                 themeCode={cardInfo.themeCode}
+                finishCode={cardInfo.finishCode}
                 showQR={false}
                 onMemberClick={preview ? undefined : onMemberClick}
               />
@@ -166,7 +168,7 @@ export function JoinCardLayout({
                 <Label htmlFor="name">Tu Nombre</Label>
                 <Input
                   id="name"
-                  placeholder="Ej: Juan Pérez"
+                  placeholder="Escribe tu nombre"
                   value={name}
                   onChange={(e) => onNameChange?.(e.target.value)}
                   className="text-base"
@@ -182,7 +184,7 @@ export function JoinCardLayout({
                 <Input
                   id="email"
                   type="email"
-                  placeholder="ejemplo@correo.com"
+                  placeholder="Escribe tu correo"
                   value={email}
                   onChange={(e) => onEmailChange?.(e.target.value)}
                   className="text-base"

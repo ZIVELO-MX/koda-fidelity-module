@@ -84,6 +84,43 @@ test("la API aplica roles, titularidad y aislamiento entre negocios", async ({ b
     await expect(navigation).toBeHidden()
     await expect(mobileMenu).toBeFocused()
 
+    await operator.goto("/dashboard/customers?q=" + key)
+    const sorting = operator.getByRole("navigation", { name: "Ordenar clientes" })
+    await sorting.getByRole("link", { name: "Ordenar por Cliente" }).click()
+    await expect(operator).toHaveURL(/sort=name/)
+    await expect(operator).toHaveURL(new RegExp(key))
+
+    const actions = operator.getByRole("button", { name: "Más acciones para " + name })
+    const row = operator.getByRole("row").filter({ hasText: name })
+    for (const width of [320, 390]) {
+      await operator.setViewportSize({ width, height: 844 })
+      await expect.poll(() => sorting.evaluate(nav => {
+        const bounds = nav.getBoundingClientRect()
+        const links = [...nav.querySelectorAll("a")]
+        const top = links[0]?.getBoundingClientRect().top
+        return links.length === 3 && links.every(link => {
+          const rect = link.getBoundingClientRect()
+          return rect.left >= bounds.left && rect.right <= bounds.right &&
+            rect.top === top && link.scrollWidth <= link.clientWidth
+        })
+      })).toBe(true)
+
+      await expect(row.getByRole("button", { name: "Sellar", exact: true })).toBeVisible()
+      await actions.click()
+      const actionMenu = operator.getByRole("menu")
+      await expect(actionMenu.getByRole("menuitem", { name: "Sellar", exact: true })).toHaveCount(0)
+      await expect(actionMenu.getByRole("menuitem", { name: "Editar datos", exact: true })).toBeVisible()
+      await expect(actionMenu.getByRole("menuitem", { name: "Archivar" })).toBeVisible()
+      await expect.poll(() => actionMenu.evaluate(menu => {
+        const bounds = menu.getBoundingClientRect()
+        return bounds.left >= 0 && bounds.right <= innerWidth &&
+          bounds.top >= 0 && bounds.bottom <= innerHeight
+      })).toBe(true)
+      await operator.keyboard.press("Escape")
+      await expect(actionMenu).toBeHidden()
+      await expect(actions).toBeFocused()
+    }
+
     const search = await seller.page.request.get("/api/customers", { params: { q: key } })
     expect(search.ok()).toBeTruthy()
     expect((await search.json()).items).toEqual([expect.objectContaining({ id: own.id })])

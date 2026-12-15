@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest"
-import { render, screen, cleanup } from "@testing-library/react"
+import { render, screen, within, cleanup } from "@testing-library/react"
 import { CustomersTable, type TableCustomer } from "../customers-table"
 
 vi.mock("next/link", () => ({
@@ -109,7 +109,7 @@ describe("CustomersTable", () => {
   describe("sortable column headers", () => {
     it("renders Cliente as a sortable link", () => {
       renderTable([makeCustomer()])
-      const link = screen.getByRole("link", { name: /cliente/i })
+      const link = within(screen.getByRole("columnheader", { name: /cliente/i })).getByRole("link")
       expect(link.getAttribute("href")).toContain("sort=name")
     })
 
@@ -121,13 +121,13 @@ describe("CustomersTable", () => {
 
     it("renders Registro as a sortable link", () => {
       renderTable([makeCustomer()])
-      const link = screen.getByRole("link", { name: /registro/i })
+      const link = within(screen.getByRole("columnheader", { name: /registro/i })).getByRole("link")
       expect(link.getAttribute("href")).toContain("sort=createdAt")
     })
 
     it("Canjes column is not a sortable link", () => {
       renderTable([makeCustomer()])
-      expect(screen.getByText("Canjes").closest("a")).toBeNull()
+      expect(screen.getByRole("columnheader", { name: "Canjes" }).closest("a")).toBeNull()
     })
   })
 

@@ -39,7 +39,7 @@ export function Precios() {
               className={cn(
                 "inline-flex min-h-10 items-center gap-2 rounded-full px-5 text-sm font-medium transition-colors",
                 modalidad === opcion.valor
-                  ? "bg-primary text-primary-foreground"
+                  ? "bg-action text-action-foreground"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -48,7 +48,7 @@ export function Precios() {
                 <span
                   className={cn(
                     "rounded-full px-2 py-0.5 text-xs font-bold",
-                    modalidad === "anual" ? "bg-white/20" : "bg-primary/15 text-primary",
+                    modalidad === "anual" ? "bg-black/15" : "bg-primary/15 text-primary",
                   )}
                 >
                   {mesesGratisExactos(PLANES[0].mensual, PLANES[0].anual)} meses gratis

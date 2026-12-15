@@ -3,13 +3,12 @@ import { redirect } from "next/navigation"
 import { ArrowLeft, ArchiveRestore, Trash2, Archive } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { LoyaltyCardPreview } from "@/components/loyalty-card-preview"
 import { RestoreCardButton } from "@/components/dashboard/restore-card-button"
 
 export default async function ArchivedCardsPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getCurrentAuthUser()
 
   if (!user?.email) redirect("/login")
 
@@ -81,6 +80,7 @@ export default async function ArchivedCardsPage() {
                   brandColor={card.brandColor}
                   textColor={card.textColor}
                   themeCode={card.effectiveTheme?.code}
+                  finishCode={card.effectiveFinishCode}
                 />
               </div>
 

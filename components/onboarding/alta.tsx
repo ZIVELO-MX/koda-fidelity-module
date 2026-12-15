@@ -1,5 +1,6 @@
 "use client"
 
+import { Disclosure } from "@/components/ui/disclosure"
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import Image from "next/image"
 import Link from "next/link"
@@ -10,7 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { LoyaltyCardPreview } from "@/components/loyalty-card-preview"
-import { IconPicker } from "@/components/dashboard/icon-picker"
+import { CardIconFields } from "@/components/card-icon-fields"
 import { TextColorPicker } from "@/components/dashboard/text-color-picker"
 import { AvisoDeColorDeTexto } from "@/components/aviso-de-color-de-texto"
 import { BarraDePasos } from "@/components/onboarding/barra-de-pasos"
@@ -21,13 +22,15 @@ import {
   solicitudVigente, SOPORTE, type IntervaloSolicitado, type PlanSolicitado, type Solicitud,
 } from "@/lib/solicitudes-de-activacion"
 import {
-  ErrorDelAlta, ORIGENES, SELLOS_POSIBLES, avanzar, guardarBorrador, leerAlta,
+  ErrorDelAlta, ORIGENES, avanzar, guardarBorrador, leerAlta,
   type AccionDelAlta, type AcquisitionSource, type BillingInterval, type EstadoDelAlta,
 } from "@/lib/onboarding"
 import { conservarContexto } from "@/lib/onboarding"
 import { enumerar, hayQueReanudar, loGuardado } from "@/lib/alta-reanudacion"
 import { crearColaDeBorrador, fusionarCambios, type ColaDeBorrador } from "@/lib/cola-de-borrador"
-import { esAcabadoPro, nombreDeTema } from "@/lib/temas-de-tarjeta"
+import { CardBrandColorPicker } from "@/components/card-brand-color-picker"
+import { CardThemePicker } from "@/components/card-theme-picker"
+import { CardStampGoalPicker } from "@/components/card-stamp-goal-picker"
 import { siteConfig } from "@/lib/site-config"
 import { type Fallo } from "@/lib/fallos-de-api"
 import { cn } from "@/lib/utils"
@@ -85,7 +88,7 @@ function enfocarCampo(elemento: HTMLElement | null) {
   })
 }
 
-export function Alta({ allowPlanSelectionWhileAwaitingActivation = false }: { allowPlanSelectionWhileAwaitingActivation?: boolean } = {}) {
+export function Alta({ allowPlanSelectionWhileAwaitingActivation = false, autoActivate = false }: { allowPlanSelectionWhileAwaitingActivation?: boolean; autoActivate?: boolean } = {}) {
   const router = useRouter()
   const [estado, setEstado] = useState<EstadoDelAlta | null>(null)
   const [cargando, setCargando] = useState(true)
@@ -426,7 +429,7 @@ export function Alta({ allowPlanSelectionWhileAwaitingActivation = false }: { al
   const enPaywall = paso === "PAYWALL" || estado.status === "AWAITING_PAYMENT"
 
   return (
-    <div className="landing min-h-screen bg-background forced-light">
+    <div className={cn("landing min-h-screen forced-light", paso === "CARD" ? "bg-muted/40" : "bg-background")}>
       <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-4 py-8 sm:px-6 lg:px-8">
         <header className="space-y-5">
           {estado.modo === "mock" && (
@@ -508,6 +511,7 @@ export function Alta({ allowPlanSelectionWhileAwaitingActivation = false }: { al
               allowPlanSelectionWhileAwaitingActivation={allowPlanSelectionWhileAwaitingActivation}
               onIntervalo={(intervalo) => void pedirAvance("select_billing_interval", intervalo)}
               onSaltar={() => void pedirAvance("open_paywall")}
+              onActivar={autoActivate ? (plan) => void pedirAvance(plan === "LITE" ? "activate_onboarding_lite" : "activate_onboarding_pro") : undefined}
             />
           )}
         </main>
@@ -650,7 +654,7 @@ function Datos({
         <Input id="nombre-responsable" value={estado.negocio.ownerName ?? ""} onChange={(e) => {
           onCambioLocal({ ...estado, negocio: { ...estado.negocio, ownerName: e.target.value } })
           onCambio({ business: { ownerName: e.target.value } })
-        }} placeholder="Alex García" autoComplete="name" maxLength={120} />
+        }} placeholder="Escribe tu nombre" autoComplete="name" maxLength={120} />
       </div>
 
       <div className="space-y-2">
@@ -664,7 +668,7 @@ function Datos({
             onCambioLocal({ ...estado, negocio: { ...estado.negocio, name: e.target.value } })
             onCambio({ business: { name: e.target.value } })
           }}
-          placeholder="Café Aurora"
+          placeholder="Escribe el nombre del negocio"
           maxLength={120}
           required
           aria-invalid={errorNombre || undefined}
@@ -705,7 +709,7 @@ function Datos({
                 className={cn(
                   "min-h-10 rounded-full border px-4 text-sm transition-colors",
                   elegida
-                    ? "border-primary bg-primary text-primary-foreground"
+                    ? "border-primary bg-action text-action-foreground"
                     : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground",
                 )}
               >
@@ -723,7 +727,7 @@ export function Tarjeta({
   estado, onCambio, onCambioLocal, errorRecompensa, recompensaRef, onRecompensaCorregida,
 }: {
   estado: EstadoDelAlta
-  onCambio: (c: { card?: { reward?: string; stampsRequired?: number; brandColor?: string; themeId?: string; textColor?: "AUTO" | "DARK" | "LIGHT"; iconName?: string | null; stampIconName?: string | null } }) => void
+  onCambio: (c: { card?: { reward?: string; stampsRequired?: number; brandColor?: string; themeId?: string | null; finishCode?: string | null; textColor?: "AUTO" | "DARK" | "LIGHT"; iconName?: string | null; stampIconName?: string | null } }) => void
   onCambioLocal: (e: EstadoDelAlta) => void
   errorRecompensa: boolean
   recompensaRef: RefObject<HTMLInputElement | null>
@@ -733,11 +737,11 @@ export function Tarjeta({
   const color = colorDeRespaldo(estado)
 
   const elegido = estado.temas.find((t) => t.id === estado.tarjeta.themeId)
-  const proSinPlan = Boolean(elegido && elegido.plan === "PRO" && estado.plan !== "PRO")
+  const proSinPlan = Boolean((elegido?.plan === "PRO" || estado.tarjeta.finishCode) && estado.plan !== "PRO")
 
   const elegirTema = (idDelTema: string) => {
-    onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, themeId: idDelTema } })
-    onCambio({ card: { themeId: idDelTema } })
+    onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, themeId: idDelTema || null } })
+    onCambio({ card: { themeId: idDelTema || null } })
   }
 
   return (
@@ -750,30 +754,10 @@ export function Tarjeta({
           </p>
         </div>
 
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-medium text-foreground">Sellos para la recompensa</legend>
-          <div className="flex flex-wrap gap-2">
-            {SELLOS_POSIBLES.map((n) => (
-              <button
-                key={n}
-                type="button"
-                aria-pressed={sellos === n}
-                onClick={() => {
-                  onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, stampsRequired: n } })
-                  onCambio({ card: { stampsRequired: n } })
-                }}
-                className={cn(
-                  "min-h-10 min-w-12 rounded-xl border px-4 text-sm font-semibold transition-colors",
-                  sellos === n
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground",
-                )}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
-        </fieldset>
+        <CardStampGoalPicker value={sellos} onChange={(stampsRequired) => {
+          onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, stampsRequired } })
+          onCambio({ card: { stampsRequired } })
+        }} />
 
         <div className="space-y-2">
           <Label htmlFor="recompensa">Recompensa</Label>
@@ -786,7 +770,7 @@ export function Tarjeta({
               onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, reward: e.target.value } })
               onCambio({ card: { reward: e.target.value } })
             }}
-            placeholder="Décimo café gratis"
+            placeholder="Escribe la recompensa"
             maxLength={240}
             required
             aria-invalid={errorRecompensa || undefined}
@@ -796,104 +780,51 @@ export function Tarjeta({
           {errorRecompensa && <span id="error-recompensa" className="sr-only">Escribe la recompensa para continuar.</span>}
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="color">Color de tu marca</Label>
-          <div className="flex items-center gap-3">
-            <input
-              id="color"
-              type="color"
-              value={color}
-              onChange={(e) => {
-                onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, brandColor: e.target.value } })
-                onCambio({ card: { brandColor: e.target.value } })
-              }}
-              className="h-10 w-16 cursor-pointer rounded-lg border border-border bg-card p-1"
-            />
-            <span className="font-mono text-sm text-muted-foreground">{color}</span>
-          </div>
-        </div>
+        <CardBrandColorPicker value={color} onChange={(brandColor) => {
+          onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, brandColor } })
+          onCambio({ card: { brandColor } })
+        }} />
 
         <div className="space-y-2">
           <Label>Color del texto</Label>
           <TextColorPicker
             value={estado.tarjeta.textColor ?? "LIGHT"}
             brandColor={color}
-            themeCode={elegido?.code ?? null}
+            themeCode={estado.tarjeta.finishCode ?? elegido?.code ?? null}
             onChange={(textColor) => {
               onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, textColor } })
               onCambio({ card: { textColor } })
             }}
           />
-          <AvisoDeColorDeTexto brandColor={color} themeCode={elegido?.code ?? null} textColor={estado.tarjeta.textColor ?? "LIGHT"} />
+          <AvisoDeColorDeTexto brandColor={color} themeCode={estado.tarjeta.finishCode ?? elegido?.code ?? null} textColor={estado.tarjeta.textColor ?? "LIGHT"} />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label>Ícono de la tarjeta</Label>
-            <IconPicker
-              value={estado.tarjeta.iconName ?? null}
-              onChange={(iconName) => {
-                onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, iconName } })
-                onCambio({ card: { iconName } })
-              }}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label>Ícono del sello</Label>
-            <IconPicker
-              value={estado.tarjeta.stampIconName ?? null}
-              onChange={(stampIconName) => {
-                onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, stampIconName } })
-                onCambio({ card: { stampIconName } })
-              }}
-            />
-          </div>
-        </div>
+        <CardIconFields
+          iconName={estado.tarjeta.iconName ?? null}
+          stampIconName={estado.tarjeta.stampIconName ?? null}
+          onIconChange={(iconName) => {
+            onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, iconName } })
+            onCambio({ card: { iconName } })
+          }}
+          onStampIconChange={(stampIconName) => {
+            onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, stampIconName } })
+            onCambio({ card: { stampIconName } })
+          }}
+        />
 
-        {estado.temas.length > 0 && (
-          <fieldset className="space-y-3">
-            <legend className="text-sm font-medium text-foreground">Tema de la tarjeta</legend>
-            <p className="text-xs text-muted-foreground">
-              Los acabados Pro se pueden elegir desde ahora. Se marcan, pero no se bloquean.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {estado.temas.map((tema) => {
-                const activo = estado.tarjeta.themeId === tema.id
-                return (
-                  <button
-                    key={tema.id}
-                    type="button"
-                    aria-pressed={activo}
-                    onClick={() => elegirTema(tema.id)}
-                    className={cn(
-                      "inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm transition-colors",
-                      activo
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground",
-                    )}
-                  >
-                    {nombreDeTema(tema.code)}
-                    {esAcabadoPro(tema.code) && (
-                      <span
-                        className={cn(
-                          "rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em]",
-                          activo ? "bg-white/20" : "bg-primary/15 text-primary",
-                        )}
-                      >
-                        Pro
-                      </span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-            {proSinPlan && (
-              <p className="text-xs text-muted-foreground">
-                Tu plan es Lite, así que la tarjeta se publica con tu color. El acabado queda
-                guardado y se aplica en cuanto pases a Pro.
-              </p>
-            )}
-          </fieldset>
+        <CardThemePicker themes={estado.temas} value={estado.tarjeta.themeId ?? ""}
+          finishCode={estado.tarjeta.finishCode ?? ""}
+          onFinishChange={(code) => {
+            const finishCode = code || null
+            onCambioLocal({ ...estado, tarjeta: { ...estado.tarjeta, finishCode } })
+            onCambio({ card: { finishCode } })
+          }}
+          onChange={elegirTema} brandColor={color}
+          iconName={estado.tarjeta.iconName} textColor={estado.tarjeta.textColor ?? "LIGHT"} />
+        {proSinPlan && (
+          <p className="text-xs text-muted-foreground">
+            Con Lite se publica con las opciones incluidas en tu plan. Las opciones Pro quedan guardadas para cuando cambies de plan.
+          </p>
         )}
       </div>
 
@@ -912,6 +843,7 @@ export function Tarjeta({
           // se publica con el color del negocio. Cómo queda publicada lo enseña
           // «Tarjeta lista», con el tema efectivo.
           themeCode={elegido?.code ?? null}
+          finishCode={estado.tarjeta.finishCode}
           textColor={estado.tarjeta.textColor ?? "LIGHT"}
           iconName={estado.tarjeta.iconName}
           stampIconName={estado.tarjeta.stampIconName}
@@ -926,7 +858,7 @@ export function Tarjeta({
 export function TarjetaLista({ estado, soloTarjeta = false }: { estado: EstadoDelAlta; soloTarjeta?: boolean }) {
   const nombre = estado.negocio.name || estado.nombreDeLaCuenta || "Tu negocio"
   const temaElegido = estado.temas.find((t) => t.id === estado.tarjeta.themeId)
-  const temaProSinPlan = temaElegido?.plan === "PRO" && estado.plan !== "PRO"
+  const temaProSinPlan = (temaElegido?.plan === "PRO" || estado.tarjeta.finishCode) && estado.plan !== "PRO"
 
   return (
     <section className="mx-auto w-full max-w-2xl space-y-6">
@@ -953,6 +885,7 @@ export function TarjetaLista({ estado, soloTarjeta = false }: { estado: EstadoDe
           reward={estado.tarjeta.reward || "Tu recompensa"}
           brandColor={colorDeRespaldo(estado)}
           themeCode={temaElegido?.code ?? null}
+          finishCode={estado.tarjeta.finishCode}
           textColor={estado.tarjeta.textColor ?? "LIGHT"}
           iconName={estado.tarjeta.iconName}
           stampIconName={estado.tarjeta.stampIconName}
@@ -964,7 +897,7 @@ export function TarjetaLista({ estado, soloTarjeta = false }: { estado: EstadoDe
 
       {temaProSinPlan && (
         <p className="text-center text-sm text-muted-foreground">
-          Estás viendo el acabado Pro que elegiste. Se aplicará al contratar Pro; con Lite, la tarjeta se publica con el color de tu negocio.
+          Estás viendo las opciones Pro que elegiste. Con Lite, la tarjeta se publica con las opciones incluidas en tu plan.
         </p>
       )}
 
@@ -1152,12 +1085,9 @@ export function SolicitudCreada({
         </Button>
       </div>
 
-      <details className="rounded-xl border border-border p-3">
-        <summary className="min-h-11 cursor-pointer text-sm font-medium text-foreground">
-          Ver el texto del correo
-        </summary>
+      <Disclosure title="Ver el texto del correo">
         <pre className="mt-2 overflow-x-auto whitespace-pre-wrap text-xs text-muted-foreground">{cuerpo}</pre>
-      </details>
+      </Disclosure>
     </section>
   )
 }
@@ -1181,6 +1111,7 @@ export function TarjetaGuardada({ estado }: { estado: EstadoDelAlta }) {
           reward={estado.tarjeta.reward || "Tu recompensa"}
           brandColor={colorDeRespaldo(estado)}
           themeCode={temaEfectivo}
+          finishCode={estado.plan === "PRO" ? estado.tarjeta.finishCode : null}
           textColor={estado.tarjeta.textColor ?? "LIGHT"}
           iconName={estado.tarjeta.iconName}
           stampIconName={estado.tarjeta.stampIconName}
@@ -1217,12 +1148,13 @@ export function TarjetaGuardada({ estado }: { estado: EstadoDelAlta }) {
 }
 
 function Paywall({
-  estado, ocupado, allowPlanSelectionWhileAwaitingActivation, onIntervalo, onSaltar,
+  estado, ocupado, allowPlanSelectionWhileAwaitingActivation, onIntervalo, onSaltar, onActivar,
 }: {
   estado: EstadoDelAlta
   ocupado: boolean
   allowPlanSelectionWhileAwaitingActivation: boolean
   onIntervalo: (intervalo: BillingInterval) => void
+  onActivar?: (plan: PlanSolicitado) => void
   onSaltar: () => void
 }) {
   const router = useRouter()
@@ -1334,7 +1266,7 @@ function Paywall({
         <>
       <div className="space-y-2 text-center">
         <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Ahora sí, los planes.</h1>
-        <p className="text-muted-foreground">Elige el plan que mejor acompaña a tu negocio.</p>
+        <p className="text-muted-foreground">{onActivar ? "Elige tu plan y empieza a usar Pro sin cobro. Lite incluye un mes de Pro de regalo." : "Elige el plan que mejor acompaña a tu negocio."}</p>
       </div>
 
       <div className="flex justify-center">
@@ -1346,7 +1278,7 @@ function Paywall({
           <span
             aria-hidden="true"
             className={cn(
-              "pointer-events-none absolute inset-y-1 left-1 z-0 w-[calc(50%-0.25rem)] rounded-full bg-primary transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
+              "pointer-events-none absolute inset-y-1 left-1 z-0 w-[calc(50%-0.25rem)] rounded-full bg-action transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
               anual ? "translate-x-0" : "translate-x-full",
             )}
           />
@@ -1362,14 +1294,14 @@ function Paywall({
                 onClick={() => onIntervalo(valor)}
                 className={cn(
                   "relative z-10 inline-flex min-h-10 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 text-xs font-medium transition-colors duration-200 motion-reduce:transition-none focus-visible:z-20",
-                  seleccionado ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                  seleccionado ? "text-action-foreground" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {etiqueta}
                 {valor === "ANNUAL" && (
                   <span className={cn(
                     "whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-bold transition-colors duration-200 motion-reduce:transition-none",
-                    seleccionado ? "bg-white/20 text-primary-foreground" : "bg-muted text-muted-foreground",
+                    seleccionado ? "bg-black/15 text-action-foreground" : "bg-muted text-muted-foreground",
                   )}>
                     {mesesGratisExactos(lite.mensual, lite.anual)} meses gratis
                   </span>
@@ -1402,7 +1334,7 @@ function Paywall({
                 ${PESOS.format(precio(plan))}{" "}
                 <span className="text-sm font-normal text-muted-foreground">{periodo}</span>
               </p>
-              {destacado && (
+              {plan.id === "lite" && (
                 <div className="mt-5 flex items-center gap-3 rounded-xl bg-foreground px-4 py-3 text-background">
                   <Gift className="size-5 shrink-0" aria-hidden="true" />
                   <p className="text-sm font-semibold">Incluye un mes con todo lo de Pro</p>
@@ -1419,11 +1351,17 @@ function Paywall({
               <Button
                 className="mt-6 min-h-11 w-full"
                 variant={destacado ? "default" : "outline"}
-                disabled={enviando !== null}
-                onClick={() => void onSolicitar(codigo)}
+                disabled={ocupado || enviando !== null}
+                onClick={() => {
+                  if (onActivar) {
+                    onActivar(codigo)
+                    return
+                  }
+                  void onSolicitar(codigo)
+                }}
               >
                 {enviando === codigo && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-                Solicitar activación de {plan.nombre}
+                {onActivar ? `Elegir ${plan.nombre}` : `Solicitar activación de ${plan.nombre}`}
               </Button>
             </div>
           )
@@ -1451,15 +1389,14 @@ function Paywall({
         />
       )}
 
-      {/* Salir no es un botón escondido. */}
-      <div className="text-center">
+      {!onActivar && <div className="text-center">
         <Button variant="ghost" className="min-h-11" disabled={ocupado} onClick={onSaltar}>
           Saltar sin publicar
         </Button>
         <p className="mt-2 text-xs text-muted-foreground">
           Sin publicar, tu tarjeta no genera código QR y tus clientes todavía no pueden unirse.
         </p>
-      </div>
+      </div>}
 
       <div className="flex justify-center">
         <Button className="min-h-11 px-8" onClick={() => setSlide("tarjeta")}>

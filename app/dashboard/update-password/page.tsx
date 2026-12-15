@@ -27,7 +27,9 @@ const initialState: AuthResult = {}
  * sabe por cuál entró.
  */
 function CambiarContrasena() {
-  const esRecuperacion = useSearchParams().get("reason") === "recovery"
+  const searchParams = useSearchParams()
+  const esRecuperacion = searchParams.get("reason") === "recovery"
+  const recoveryToken = searchParams.get("token")
   const [state, action, pending] = useActionState(updatePassword, initialState)
   const [password, setPassword] = useState("")
   const [confirm, setConfirm] = useState("")
@@ -63,10 +65,12 @@ function CambiarContrasena() {
           )}
 
           <form action={action} className="space-y-4">
+            {recoveryToken && <input type="hidden" name="recoveryToken" value={recoveryToken} />}
             <div className="space-y-2">
               <Label htmlFor="password">Nueva contraseña</Label>
               <Input
                 id="password"
+                placeholder="Crea una contraseña"
                 name="password"
                 type="password"
                 value={password}
@@ -86,6 +90,7 @@ function CambiarContrasena() {
               <Label htmlFor="confirm">Confirmar contraseña</Label>
               <Input
                 id="confirm"
+                placeholder="Confirma tu contraseña"
                 name="confirm"
                 type="password"
                 value={confirm}
@@ -112,7 +117,7 @@ function CambiarContrasena() {
                   id="nickname"
                   name="nickname"
                   type="text"
-                  placeholder="Ej. Juan, El Jefe, Administrador"
+                  placeholder="Escribe tu apodo"
                   autoComplete="off"
                   maxLength={40}
                 />

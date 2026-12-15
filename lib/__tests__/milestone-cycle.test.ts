@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { withCurrentCycleMilestoneClaims } from "@/app/api/join/route"
+import { withCurrentCycleMilestoneClaims } from "@/lib/milestone-cycle"
 
 const oldClaim = { id: "old", createdAt: new Date("2026-07-01T10:00:00Z") }
 const currentClaim = { id: "current", createdAt: new Date("2026-07-03T10:00:00Z") }

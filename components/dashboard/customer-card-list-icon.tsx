@@ -1,4 +1,5 @@
 import { getCardIcon } from "@/lib/card-icons"
+import { contraste } from "@/lib/color-marca"
 import { cn } from "@/lib/utils"
 
 interface CustomerCardListIconProps {
@@ -22,10 +23,10 @@ export function CustomerCardListIcon({
   return (
     <div
       className={cn(
-        "w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold shrink-0 overflow-hidden",
+        "w-10 h-10 rounded-xl flex items-center justify-center font-bold shrink-0 overflow-hidden",
         className,
       )}
-      style={{ backgroundColor: brandColor }}
+      style={{ backgroundColor: brandColor, color: contraste("#ffffff", brandColor) >= 4.5 ? "#ffffff" : "#000000" }}
     >
       {iconName === "logo" && businessLogo ? (
         <img src={businessLogo} alt="" className="w-full h-full object-contain" />

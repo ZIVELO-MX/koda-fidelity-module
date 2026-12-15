@@ -109,7 +109,7 @@ export function ExpirationPicker({ value, onChange }: ExpirationPickerProps) {
           <div className="border-b border-border px-3 py-3">
             <Select value={selectValue} onValueChange={handleSelectChange}>
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Seleccionar plazo" />
+                <SelectValue placeholder="Selecciona el plazo" />
               </SelectTrigger>
               <SelectContent>
                 {QUICK_OPTIONS.map(({ key, label }) => (

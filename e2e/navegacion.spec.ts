@@ -18,8 +18,8 @@ const MARGEN_MS = 20000
 
 const DESTINOS = [
   { grupo: "Operación", nombre: "Clientes", url: "/dashboard/customers", titulo: "Clientes" },
-  { grupo: "Programa", nombre: "Tarjetas", url: "/dashboard/cards", titulo: "Tarjetas de Lealtad" },
-  { grupo: "Programa", nombre: "Códigos QR", url: "/dashboard/qr-codes", titulo: "Códigos QR" },
+  { grupo: "Operación", nombre: "Tarjetas", url: "/dashboard/cards", titulo: "Tarjetas de Lealtad" },
+  { grupo: "Operación", nombre: "Códigos QR", url: "/dashboard/qr-codes", titulo: "Códigos QR" },
   { grupo: "Negocio", nombre: "Marca", url: "/dashboard/branding", titulo: "Marca" },
   { grupo: "Negocio", nombre: "Equipo", url: "/dashboard/team", titulo: "Equipo" },
   { grupo: "Negocio", nombre: "Configuración", url: "/dashboard/settings", titulo: "Configuración" },
@@ -94,10 +94,20 @@ test.describe("fluidez de la navegación", () => {
       await entrar(page, CORREO!, CLAVE!)
       const aside = page.locator("aside")
 
-      await page.getByRole("button", { name: "Colapsar barra lateral" }).click()
+      const collapse = aside.getByRole("button", { name: "Colapsar menú" })
+      await expect(collapse).toHaveAttribute("aria-expanded", "true")
+      await collapse.click()
       await expect(aside.getByRole("link", { name: "Panel", exact: true })).toBeVisible()
 
-      await page.getByRole("button", { name: "Expandir barra lateral" }).click()
+      const expand = aside.getByRole("button", { name: "Expandir menú" })
+      await expect(expand).toHaveAttribute("aria-expanded", "false")
+      await page.getByRole("main").hover()
+      await expect(expand.locator("img")).toHaveCSS("opacity", "1")
+      await expand.hover()
+      await expect(expand.locator("img")).toHaveCSS("opacity", "0")
+      await expect(expand.locator("svg")).toHaveCSS("opacity", "1")
+      await expand.press("Enter")
+      await expect(collapse).toBeFocused()
       await expect(aside.getByRole("link", { name: "Clientes", exact: true })).toBeVisible()
     })
   })

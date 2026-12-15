@@ -1,9 +1,10 @@
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { prisma } from "@/lib/prisma"
 import { NextResponse } from "next/server"
 import type { Role } from "@prisma/client"
 import { randomUUID } from "node:crypto"
 import type { ApiErrorBody } from "@/lib/fidelity-contracts"
+import { idDePeticion } from "@/lib/id-de-peticion"
 
 export class UnauthorizedError extends Error {
   constructor() {
@@ -76,7 +77,7 @@ export class OnboardingActivationRequiredError extends Error {
 }
 
 export function requestIdFrom(request?: Request) {
-  return request?.headers?.get?.("x-request-id") ?? randomUUID()
+  return idDePeticion(request?.headers?.get?.("x-request-id"))
 }
 
 export function withRequestId(response: Response, requestId: string = randomUUID()) {
@@ -126,8 +127,7 @@ export type SessionBusiness = {
 }
 
 export async function getBusinessFromSession(): Promise<SessionBusiness> {
-  const supabase = await createClient()
-  const { data: { user: authUser }, error } = await supabase.auth.getUser()
+  const { data: { user: authUser }, error } = await getCurrentAuthUser()
 
   if (error || !authUser) {
     throw new UnauthorizedError()
@@ -156,8 +156,7 @@ export async function getBusinessFromSession(): Promise<SessionBusiness> {
 }
 
 export const getAccountPrincipal = async () => {
-  const supabase = await createClient()
-  const { data: { user }, error } = await supabase.auth.getUser()
+  const { data: { user }, error } = await getCurrentAuthUser()
   if (error || !user) throw new UnauthorizedError()
   return user
 }

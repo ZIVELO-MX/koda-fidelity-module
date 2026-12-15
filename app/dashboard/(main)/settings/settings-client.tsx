@@ -140,7 +140,7 @@ export function SettingsClient({ role }: { role: Role }) {
 
           <div className="space-y-2">
             <Label htmlFor="businessType">Tipo de Negocio</Label>
-            <Input id="businessType" value={businessType} onChange={(e) => setBusinessType(e.target.value)} />
+            <Input id="businessType" placeholder="Escribe el giro del negocio" value={businessType} onChange={(e) => setBusinessType(e.target.value)} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="nickname">Apodo (visible en el panel)</Label>
@@ -148,7 +148,7 @@ export function SettingsClient({ role }: { role: Role }) {
               id="nickname"
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
-              placeholder="Ej. Juan, El Jefe, Administrador..."
+              placeholder="Escribe tu apodo"
               maxLength={40}
             />
             <p className="text-xs text-muted-foreground">
@@ -157,11 +157,11 @@ export function SettingsClient({ role }: { role: Role }) {
           </div>
           <div className="space-y-2">
             <Label htmlFor="address">Dirección</Label>
-            <Input id="address" value={address} onChange={(e) => setAddress(e.target.value)} />
+            <Input id="address" placeholder="Escribe la dirección" value={address} onChange={(e) => setAddress(e.target.value)} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="phone">Teléfono</Label>
-            <Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <Input id="phone" placeholder="Escribe el teléfono" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </div>
 
           {/* El correo no se edita, así que era una tarjeta entera para mostrar
@@ -193,11 +193,11 @@ export function SettingsClient({ role }: { role: Role }) {
         <div className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="website">Sitio web</Label>
-            <Input id="website" value={website} onChange={(e) => setWebsite(e.target.value)} />
+            <Input id="website" placeholder="Escribe la dirección web" value={website} onChange={(e) => setWebsite(e.target.value)} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="instagram">Instagram</Label>
-            <Input id="instagram" value={instagram} onChange={(e) => setInstagram(e.target.value)} />
+            <Input id="instagram" placeholder="Escribe el usuario de Instagram" value={instagram} onChange={(e) => setInstagram(e.target.value)} />
           </div>
         </div>
       </div>

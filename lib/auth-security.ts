@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto"
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto"
 import { prisma } from "@/lib/prisma"
 import { RateLimitError } from "@/lib/api-utils"
 
@@ -6,6 +6,16 @@ function secret() {
   const value = process.env.AUTH_SECURITY_SECRET
   if (!value || Buffer.byteLength(value) < 32) throw new Error("AUTH_SECURITY_SECRET must be at least 32 bytes")
   return value
+}
+
+/**
+ * Compara la credencial de un servicio interno sin revelar por el tiempo de
+ * respuesta cuántos caracteres acertó: `!==` se detiene en el primero distinto.
+ */
+export function secretoValido(recibido: string | null | undefined, esperado: string | undefined) {
+  if (!recibido || !esperado) return false
+  const huella = (valor: string) => createHash("sha256").update(valor).digest()
+  return timingSafeEqual(huella(recibido), huella(esperado))
 }
 
 export const normalizeEmail = (email: string) => email.trim().toLowerCase()

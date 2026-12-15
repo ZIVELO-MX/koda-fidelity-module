@@ -1,8 +1,8 @@
 "use client"
 
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { useState, useCallback, useMemo, useEffect } from "react"
 import Link from "next/link"
-import type { Session } from "@supabase/supabase-js"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -14,7 +14,7 @@ import {
   EyeOff, Search, RefreshCw, AlertTriangle, Clock,
 } from "lucide-react"
 import { CustomerCardListIcon } from "@/components/dashboard/customer-card-list-icon"
-import { createBrowserSupabase } from "@/lib/supabase-browser"
+import { getBrowserSession, type BrowserSession } from "@/lib/browser-session"
 import { logout } from "@/lib/actions/auth"
 import { isExpired, daysUntilExpiry, formatExpiryDate } from "@/lib/card-utils"
 import { toast } from "sonner"
@@ -56,6 +56,7 @@ interface MyCard {
     iconName: string | null
     stampIconName: string | null
     effectiveTheme?: { code: string } | null
+    effectiveFinishCode?: string | null
     isActive: boolean
     expiresAt: string | null
     business: {
@@ -180,6 +181,7 @@ function ArchivedSection({
                         brandColor={c.card.brandColor}
                         textColor={c.card.textColor}
                         themeCode={c.card.effectiveTheme?.code}
+                        finishCode={c.card.effectiveFinishCode}
                         showQR={true}
                         qrValue={c.id}
                       />
@@ -225,7 +227,7 @@ export default function DashboardMyCardsPage() {
     })
   }, [])
 
-  const loadCards = useCallback(async (session: Session | null) => {
+  const loadCards = useCallback(async (session: BrowserSession | null) => {
     if (session?.user?.email) {
       setSessionEmail(session.user.email)
       try {
@@ -250,15 +252,13 @@ export default function DashboardMyCardsPage() {
   }, [])
 
   useEffect(() => {
-    const supabase = createBrowserSupabase()
-    void supabase.auth.getSession().then(({ data }) => loadCards(data.session))
+    void getBrowserSession().then(loadCards)
   }, [loadCards])
 
   const handleRefresh = useCallback(() => {
     setRefreshing(true)
-    const supabase = createBrowserSupabase()
-    void supabase.auth.getSession()
-      .then(({ data }) => loadCards(data.session))
+    void getBrowserSession()
+      .then(loadCards)
       .finally(() => setRefreshing(false))
   }, [loadCards])
 
@@ -337,7 +337,7 @@ export default function DashboardMyCardsPage() {
           {cards.length >= 5 && (
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-              <Input type="search" placeholder="Buscar negocio o tarjeta..." value={search}
+              <Input type="search" aria-label="Buscar negocio o tarjeta" placeholder="Buscar negocio o tarjeta…" value={search}
                 onChange={(e) => setSearch(e.target.value)} className="pl-9" />
             </div>
           )}
@@ -443,6 +443,7 @@ export default function DashboardMyCardsPage() {
                               brandColor={c.card.brandColor}
                               textColor={c.card.textColor}
                               themeCode={c.card.effectiveTheme?.code}
+                              finishCode={c.card.effectiveFinishCode}
                               showQR={true}
                               qrValue={c.id}
                               milestoneClaims={c.milestoneClaims.map(cl => ({ stampNumber: cl.stampNumberSnapshot, iconName: cl.iconName }))}
@@ -563,18 +564,19 @@ export default function DashboardMyCardsPage() {
           )}
 
           {cards.length === 0 && (
-            <div className="text-center py-20">
-              <p className="text-muted-foreground mb-4">No tienes tarjetas de lealtad</p>
-              <p className="text-sm text-muted-foreground">
-                Escanea un código QR en un negocio para obtener tu primera tarjeta
-              </p>
-            </div>
+            <Empty className="border border-border bg-card">
+              <EmptyHeader>
+                <EmptyTitle>No tienes tarjetas de lealtad</EmptyTitle>
+                <EmptyDescription>Escanea un código QR en un negocio para obtener tu primera tarjeta.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           )}
 
           {cards.length > 0 && filteredActive.length === 0 && search.trim() && (
-            <div className="text-center py-12">
-              <p className="text-muted-foreground">Sin resultados para &ldquo;{search}&rdquo;</p>
-            </div>
+            <Empty className="border border-border bg-card">
+              <EmptyTitle>Sin resultados para &ldquo;{search}&rdquo;</EmptyTitle>
+              <Button type="button" variant="outline" onClick={() => setSearch("")}>Limpiar búsqueda</Button>
+            </Empty>
           )}
 
           <div className="pt-6 border-t border-border lg:hidden">

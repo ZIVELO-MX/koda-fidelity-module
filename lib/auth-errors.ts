@@ -24,6 +24,7 @@ export function classifyLoginError(error: unknown): LoginErrorKind {
   if (
     code === "invalid_credentials" ||
     code === "invalid_login_credentials" ||
+    code === "invalid_email_or_password" ||
     message === "invalid login credentials" ||
     message === "invalid credentials" ||
     message === "email not confirmed"
@@ -36,7 +37,7 @@ export function classifyLoginError(error: unknown): LoginErrorKind {
 export function classifySignupError(error: unknown): SignupErrorKind {
   const code = String((error as { code?: unknown })?.code ?? "").toLowerCase()
 
-  if (code === "user_already_exists" || code === "email_exists") return "account_may_exist"
+  if (code === "user_already_exists" || code === "email_exists" || code === "user_already_exists_use_another_email") return "account_may_exist"
   if (code === "email_address_invalid") return "invalid_email"
   if (code === "weak_password") return "weak_password"
   if (code === "over_email_send_rate_limit" || code === "over_request_rate_limit") return "rate_limited"

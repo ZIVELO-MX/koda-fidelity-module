@@ -21,16 +21,21 @@ const PASOS: { id: OnboardingStep; etiqueta: string; obligatorio: boolean }[] = 
   { id: "PAYWALL", etiqueta: "Plan", obligatorio: true },
 ]
 
-const ORDEN = PASOS.map((p) => p.id)
-
 export function BarraDePasos({ actual }: { actual: OnboardingStep }) {
-  const iActual = ORDEN.indexOf(actual)
+  return <ProgressSteps steps={PASOS} current={actual} />
+}
+
+export function ProgressSteps({ steps, current }: {
+  steps: readonly { id: string; etiqueta: string; obligatorio: boolean }[]
+  current: string
+}) {
+  const currentIndex = steps.findIndex(paso => paso.id === current)
 
   return (
     <ol className="flex flex-wrap items-center justify-center gap-x-2 gap-y-3">
-      {PASOS.map((paso, i) => {
-        const hecho = ORDEN.indexOf(paso.id) < iActual
-        const aqui = paso.id === actual
+      {steps.map((paso, i) => {
+        const hecho = i < currentIndex
+        const aqui = paso.id === current
 
         return (
           <li key={paso.id} className="flex items-center gap-2">
@@ -48,7 +53,7 @@ export function BarraDePasos({ actual }: { actual: OnboardingStep }) {
               {hecho && <Check className="h-3 w-3" aria-hidden="true" />}
               {paso.etiqueta}
             </span>
-            {i < PASOS.length - 1 && <span aria-hidden="true" className="h-px w-3 bg-border sm:w-5" />}
+            {i < steps.length - 1 && <span aria-hidden="true" className="h-px w-3 bg-border sm:w-5" />}
           </li>
         )
       })}

@@ -1,8 +1,9 @@
 import { Prisma, PrismaClient, ThemePlan } from "@prisma/client"
-import { NotFoundError, ProThemeRequiresProError } from "@/lib/api-utils"
+import { CARD_ICON_PATTERN_CODE, esAcabadoPro } from "@/lib/temas-de-tarjeta"
+import { NotFoundError, ProThemeRequiresProError, ValidationError } from "@/lib/api-utils"
 
 export const fidelityThemeCodes = [
-  "panaderia", "taqueria", "cafeteria", "hamburguesas", "pizzeria", "barberia",
+  CARD_ICON_PATTERN_CODE, "panaderia", "taqueria", "cafeteria", "hamburguesas", "pizzeria", "barberia",
   "salon-belleza", "gimnasio", "futbol", "sushi", "veterinaria", "farmacia", "heladeria",
 ] as const
 
@@ -24,6 +25,16 @@ export async function resolveTheme(
   if (!themeId) return { selectedThemeId: null, effectiveThemeId: null, themeLocked: false }
   const theme = await db.loyaltyTheme.findFirst({ where: { isActive: true, OR: [{ id: themeId }, { code: themeId }] } })
   if (!theme) throw new NotFoundError("Tema de tarjeta no encontrado")
+  if (esAcabadoPro(theme.code)) throw new ValidationError("El acabado debe enviarse por separado del patrón")
   if (theme.plan === ThemePlan.PRO && plan !== "PRO") throw new ProThemeRequiresProError()
   return { selectedThemeId: theme.id, effectiveThemeId: theme.id, themeLocked: false }
+}
+
+export function resolveFinish(finish: unknown, plan: "LITE" | "PRO") {
+  if (finish == null) return { selectedFinishCode: null, effectiveFinishCode: null }
+  if (typeof finish !== "string" || !esAcabadoPro(finish)) {
+    throw new ValidationError("Acabado de tarjeta inválido")
+  }
+  if (plan !== "PRO") throw new ProThemeRequiresProError()
+  return { selectedFinishCode: finish, effectiveFinishCode: finish }
 }

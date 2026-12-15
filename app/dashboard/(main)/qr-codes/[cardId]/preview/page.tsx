@@ -1,17 +1,19 @@
+import { qrOrigin, qrEditorHref } from "@/lib/qr-navigation"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { JoinCardLayout, type JoinCardData } from "@/components/join/join-card-layout"
 
 export default async function QRJoinPreviewPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ cardId: string }>
+  searchParams: Promise<{ from?: string | string[] }>
 }) {
-  const { cardId } = await params
+  const [{ cardId }, { from }] = await Promise.all([params, searchParams])
 
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getCurrentAuthUser()
   if (!user?.email) redirect("/login")
 
   const business = await prisma.business.findFirst({
@@ -43,6 +45,7 @@ export default async function QRJoinPreviewPage({
     iconName: card.iconName,
     stampIconName: card.stampIconName,
     themeCode: card.effectiveTheme?.code,
+    finishCode: card.effectiveFinishCode,
     expiresAt: card.expiresAt?.toISOString() ?? null,
     businessName: card.business.name,
     businessBrandColor: card.business.brandColor,
@@ -54,7 +57,7 @@ export default async function QRJoinPreviewPage({
     <JoinCardLayout
       cardInfo={cardInfo}
       preview
-      previewBackHref={`/dashboard/qr-codes/${cardId}`}
+      previewBackHref={qrEditorHref(cardId, qrOrigin(from))}
     />
   )
 }

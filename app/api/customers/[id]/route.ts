@@ -74,7 +74,10 @@ export async function DELETE(
   }
 }
 
-const correctionSchema = z.object({ email: z.string().trim().max(254).email() })
+const customerUpdateSchema = z.object({
+  name: z.string().trim().min(1).max(120).optional(),
+  email: z.string().trim().max(254).email().optional(),
+}).refine(({ name, email }) => name !== undefined || email !== undefined)
 
 export async function PATCH(
   request: NextRequest,
@@ -85,37 +88,46 @@ export async function PATCH(
     const { business, user } = await requireWritableBusinessPrincipal()
     requireRole(user, "admin")
     const { id } = await params
-    const parsed = correctionSchema.safeParse(await cuerpoJson(request))
-    if (!parsed.success) throw new ValidationError("Ingresa un correo electrónico válido")
-    const email = normalizeEmail(parsed.data.email)
+    const parsed = customerUpdateSchema.safeParse(await cuerpoJson(request))
+    if (!parsed.success) throw new ValidationError("Ingresa un nombre o correo electrónico válido")
+    const { name } = parsed.data
+    const email = parsed.data.email === undefined ? undefined : normalizeEmail(parsed.data.email)
 
     await prisma.$transaction(async (tx) => {
       const membership = await tx.customer.findFirst({
         where: { id, card: { businessId: business.id } },
-        select: { cardId: true, email: true },
+        select: { cardId: true, email: true, name: true },
       })
       if (!membership) throw new NotFoundError("Cliente no encontrado")
-      if (membership.email === email) return
+      const emailChanged = email !== undefined && membership.email !== email
+      const nameChanged = name !== undefined && membership.name !== name
+      if (!emailChanged && !nameChanged) return
 
-      // Comparte el candado de inscripción para evitar crear dos membresías
-      // cuando se corrige el correo a la vez que alguien se inscribe.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`join:${membership.cardId}:${email}`}))`
-      const candidates = await tx.customer.findMany({
-        where: { id: { not: id }, cardId: membership.cardId, email: { equals: email, mode: "insensitive" } },
-        select: { email: true },
-      })
-      if (candidates.some(candidate => normalizeEmail(candidate.email ?? "") === email)) {
-        throw new ConflictError("Ese correo ya tiene una membresía en esta tarjeta")
+      if (emailChanged) {
+        // Comparte el candado de inscripción para evitar membresías duplicadas.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`join:${membership.cardId}:${email}`}))`
+        const candidates = await tx.customer.findMany({
+          where: { id: { not: id }, cardId: membership.cardId, email: { equals: email, mode: "insensitive" } },
+          select: { email: true },
+        })
+        if (candidates.some(candidate => normalizeEmail(candidate.email ?? "") === email)) {
+          throw new ConflictError("Ese correo ya tiene una membresía en esta tarjeta")
+        }
       }
 
       const result = await tx.customer.updateMany({
-        where: { id, email: membership.email, card: { businessId: business.id } },
+        where: {
+          id, card: { businessId: business.id },
+          ...(emailChanged && { email: membership.email }),
+          ...(nameChanged && { name: membership.name }),
+        },
         data: {
-          email,
-          ...(normalizeEmail(membership.email ?? "") !== email && { profileId: null, portalHiddenAt: null }),
+          ...(nameChanged && { name }),
+          ...(emailChanged && { email }),
+          ...(emailChanged && normalizeEmail(membership.email ?? "") !== email && { profileId: null, portalHiddenAt: null }),
         },
       })
-      if (result.count !== 1) throw new ConflictError("El correo cambió. Recarga e inténtalo de nuevo.")
+      if (result.count !== 1) throw new ConflictError("Los datos del cliente cambiaron. Recarga e inténtalo de nuevo.")
     })
 
     return withRequestId(NextResponse.json({ success: true }), requestId)

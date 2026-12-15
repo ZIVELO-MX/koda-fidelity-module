@@ -54,7 +54,6 @@ function Avatar({
         boxShadow: `0 0 0 2px ${color}`,
       }}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       {foto ? <img src={foto} alt="" className="h-full w-full object-cover" /> : inicial}
     </span>
   )
@@ -190,7 +189,7 @@ export function PerfilPersonal() {
           id="perfil-nombre"
           value={nombre}
           onChange={(e) => setNombre(e.target.value)}
-          placeholder="Ej. Raúl Méndez"
+          placeholder="Escribe tu apodo"
           maxLength={80}
         />
       </div>

@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto"
 import { prisma } from "@/lib/prisma"
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/api-utils"
 import { activateManualSubscription, cancelClosure, configurePrimaryCard, createCustomerProfile, deactivateManualSubscription, executeDueClosure, getEntitlements, scheduleClosure, syncExpiredEntitlements, syncExpiredEntitlementsBatch } from "../account-lifecycle"
-import { ensureCategories, getOnboarding, saveDraft } from "../onboarding-service"
+import { latestPlanChangeNotice } from "@/lib/plan-change-notice"
+import { advanceOnboarding, ensureCategories, getOnboarding, saveDraft } from "../onboarding-service"
 
 const integration = describe.skipIf(process.env.CI !== "true")
 
@@ -53,11 +54,64 @@ integration("account lifecycle PostgreSQL integration", () => {
     expect(linked).toMatchObject({ id: profile.id, authUserId, emailNormalized: email, name: "Verified customer" })
   })
 
+  it.each([
+    ["LITE", "activate_onboarding_lite", true],
+    ["PRO", "activate_onboarding_pro", false],
+  ])("publishes the first card with Pro access when the owner selects %s", async (plan, action, trial) => {
+    const owner = await prisma.user.findUniqueOrThrow({ where: { id: userId } })
+    const firstCard = await prisma.loyaltyCard.create({
+      data: { businessId, name: "Café", reward: "R1", status: "DRAFT", isActive: false, selectedFinishCode: "foil" },
+    })
+    await prisma.onboardingProgress.update({
+      where: { userId },
+      data: { firstCardId: firstCard.id, step: "PAYWALL", status: "IN_PROGRESS", selectedBillingInterval: "MONTHLY" },
+    })
+    const { onboardingProgress } = await getOnboarding(prisma, owner.authUserId!)
+    const version = onboardingProgress!.draftVersion
+    vi.stubEnv("FID_REQUIRE_MANUAL_ACTIVATION", "true")
+    await expect(advanceOnboarding(prisma, owner.authUserId!, action, version)).rejects.toThrow(/activación manual/)
+    vi.stubEnv("FID_REQUIRE_MANUAL_ACTIVATION", "")
+    await expect(advanceOnboarding(prisma, owner.authUserId!, action, version)).resolves.toMatchObject({
+      onboardingProgress: { status: "ACTIVE", firstCard: { status: "ACTIVE", effectiveFinishCode: "foil" } },
+    })
+    await expect(advanceOnboarding(prisma, owner.authUserId!, action, version)).rejects.toThrow(/ya está activo/)
+    expect(await prisma.subscription.count({ where: { businessId } })).toBe(1)
+    expect(await getEntitlements(prisma, businessId)).toMatchObject({
+      plan: "PRO", trial, subscription: { plan, billingInterval: "MONTHLY", amountMinor: 0, liteCardId: firstCard.id },
+    })
+  })
+
+  it("publishes a Pro-styled onboarding draft as Lite and records the design adjustment on first activation", async () => {
+    const card = await prisma.loyaltyCard.create({
+      data: { businessId, name: "Café", reward: "R1", status: "DRAFT", isActive: false, selectedFinishCode: "foil" },
+    })
+    await prisma.onboardingProgress.update({ where: { userId }, data: { firstCardId: card.id, status: "AWAITING_PAYMENT" } })
+
+    const idempotencyKey = `first-lite:${businessId}`
+    const input = { businessId, plan: "LITE", proAccessGranted: false, idempotencyKey } as const
+    await activateManualSubscription(prisma, input)
+    await activateManualSubscription(prisma, input)
+
+    await expect(prisma.loyaltyCard.findUniqueOrThrow({ where: { id: card.id } })).resolves.toMatchObject({
+      status: "ACTIVE", isLite: true, selectedFinishCode: "foil", effectiveFinishCode: null,
+    })
+    const events = await prisma.billingAuditEvent.findMany({ where: { businessId, idempotencyKey } })
+    expect(events).toHaveLength(1)
+    expect(latestPlanChangeNotice(events, "LITE")).toMatchObject({ from: null, to: "LITE", liteFallbackCardName: "Café" })
+
+    await activateManualSubscription(prisma, { businessId, plan: "PRO", idempotencyKey: `upgrade:${businessId}` })
+    await expect(prisma.loyaltyCard.findUniqueOrThrow({ where: { id: card.id } })).resolves.toMatchObject({
+      status: "ACTIVE", isLite: false, effectiveFinishCode: "foil",
+    })
+  })
+
   it("stores, expires and audits the included Pro month exactly once", async () => {
     const card = await prisma.loyaltyCard.createManyAndReturn({ data: [
-      { businessId, name: "One", reward: "R1", isActive: false, isLite: true },
+      { businessId, name: "One", reward: "R1", isActive: false, isLite: true, selectedFinishCode: "foil" },
       { businessId, name: "Two", reward: "R2", isActive: false, isLite: false },
     ] })
+    const primary = card.find(({ name }) => name === "One")!
+    await prisma.onboardingProgress.update({ where: { userId }, data: { firstCardId: primary.id } })
     const periodStart = new Date("2026-01-31T12:00:00.000Z")
     const trialEndsAt = new Date("2026-02-28T12:00:00.000Z")
     const trial = await activateManualSubscription(prisma, { businessId, plan: "LITE", billingInterval: "MONTHLY", periodStart })
@@ -78,7 +132,7 @@ integration("account lifecycle PostgreSQL integration", () => {
     expect(expired.proAccessGranted).toBe(false)
     expect(await prisma.billingAuditEvent.count({ where: { idempotencyKey: `trial-expired:${trial.id}` } })).toBe(1)
     await expect(prisma.billingAuditEvent.findUniqueOrThrow({ where: { idempotencyKey: `trial-expired:${trial.id}` } })).resolves.toMatchObject({
-      metadata: expect.objectContaining({ previousPlan: "PRO", effectivePlan: "LITE" }),
+      metadata: expect.objectContaining({ previousPlan: "PRO", effectivePlan: "LITE", liteFallbackCardName: "One" }),
     })
     expect(await prisma.loyaltyCard.count({ where: { businessId, status: "ACTIVE" } })).toBe(1)
     expect(await prisma.loyaltyCard.count({ where: { businessId, status: "LOCKED_BY_PLAN" } })).toBe(1)
@@ -89,7 +143,7 @@ integration("account lifecycle PostgreSQL integration", () => {
     await expect(createCustomerProfile(prisma, { email: email.toUpperCase(), name: "Other", authUserId: randomUUID() })).rejects.toBeInstanceOf(ConflictError)
     const closure = await scheduleClosure(prisma, businessId, new Date("2026-01-31T00:00:00.000Z"))
     expect(closure.scheduledFor.toISOString()).toBe("2026-03-02T00:00:00.000Z")
-    expect(card).toHaveLength(2)
+    await expect(prisma.loyaltyCard.findUniqueOrThrow({ where: { id: primary.id } })).resolves.toMatchObject({ status: "ACTIVE", selectedFinishCode: "foil", effectiveFinishCode: null })
   }, 15_000)
 
   it("conserva la fecha inicial al repetir la activación y no concede otra tras cambiar a Lite", async () => {
@@ -240,12 +294,11 @@ integration("account lifecycle PostgreSQL integration", () => {
   })
 
   it("keeps a Pro theme selected while clearing the effective theme on Lite", async () => {
-    const liteTheme = await prisma.loyaltyTheme.findFirstOrThrow({ where: { plan: "LITE", isActive: true }, orderBy: { code: "asc" } })
     const proTheme = await prisma.loyaltyTheme.findFirstOrThrow({ where: { plan: "PRO", isActive: true }, orderBy: { code: "asc" } })
     const cards = await prisma.loyaltyCard.createManyAndReturn({ data: [
-      { businessId, name: "Existing Lite card", reward: "R0", selectedThemeId: liteTheme.id, effectiveThemeId: liteTheme.id, isLite: true },
-      { businessId, name: "Themed one", reward: "R1", selectedThemeId: proTheme.id, effectiveThemeId: proTheme.id },
-      { businessId, name: "Themed two", reward: "R2", selectedThemeId: liteTheme.id, effectiveThemeId: liteTheme.id },
+      { businessId, name: "Existing Lite card", reward: "R0", isLite: true },
+      { businessId, name: "Themed one", reward: "R1", selectedThemeId: proTheme.id, effectiveThemeId: proTheme.id, selectedFinishCode: "gradiente", effectiveFinishCode: "gradiente" },
+      { businessId, name: "Themed two", reward: "R2" },
     ] })
 
     const firstProKey = randomUUID()
@@ -262,8 +315,8 @@ integration("account lifecycle PostgreSQL integration", () => {
     expect(lite.liteCardId).toBeTruthy()
     expect(refreshed.filter((card) => card.status === "ACTIVE")).toHaveLength(1)
     const downgraded = refreshed.find((card) => card.selectedThemeId === proTheme.id)
-    expect(refreshed.find((card) => card.id === cards[2].id)).toMatchObject({ status: "ACTIVE", isActive: true, isLite: true, effectiveThemeId: liteTheme.id })
-    expect(downgraded).toMatchObject({ status: "LOCKED_BY_PLAN", isActive: false, selectedThemeId: proTheme.id, effectiveThemeId: null, brandColor: "#ff6b35" })
+    expect(refreshed.find((card) => card.id === cards[2].id)).toMatchObject({ status: "ACTIVE", isActive: true, isLite: true, effectiveThemeId: null })
+    expect(downgraded).toMatchObject({ status: "LOCKED_BY_PLAN", isActive: false, selectedThemeId: proTheme.id, effectiveThemeId: null, selectedFinishCode: "gradiente", effectiveFinishCode: null, brandColor: "#ff6b35" })
     expect(refreshed.filter((card) => card.status === "LOCKED_BY_PLAN")).toHaveLength(2)
 
     const restoredProKey = randomUUID()
@@ -273,7 +326,7 @@ integration("account lifecycle PostgreSQL integration", () => {
     })
     const upgraded = await prisma.loyaltyCard.findMany({ where: { businessId }, orderBy: { createdAt: "asc" } })
     const restored = upgraded.find((card) => card.id === cards[1].id)
-    expect(restored).toMatchObject({ selectedThemeId: proTheme.id, effectiveThemeId: proTheme.id, status: "ACTIVE", isActive: true, isLite: false })
+    expect(restored).toMatchObject({ selectedThemeId: proTheme.id, effectiveThemeId: proTheme.id, effectiveFinishCode: "gradiente", status: "ACTIVE", isActive: true, isLite: false })
     expect(upgraded.every((card) => card.status === "ACTIVE" && card.isActive)).toBe(true)
     expect((await prisma.subscription.findFirstOrThrow({ where: { businessId, status: "ACTIVE" } })).liteCardId).toBe(cards[2].id)
 
@@ -325,9 +378,9 @@ integration("account lifecycle PostgreSQL integration", () => {
     await expect(prisma.onboardingProgress.findFirstOrThrow({ where: { businessId } })).resolves.toMatchObject({ status: "ACTIVE", step: "PAYWALL" })
   })
 
-  it("seeds the real Lite and Pro theme catalog", async () => {
-    expect(await prisma.loyaltyTheme.count({ where: { plan: "LITE", isActive: true } })).toBe(13)
-    expect(await prisma.loyaltyTheme.count({ where: { plan: "PRO", isActive: true } })).toBe(4)
+  it("offers the card icon pattern on Lite and reserves catalog patterns and finishes for Pro", async () => {
+    expect(await prisma.loyaltyTheme.findMany({ where: { plan: "LITE", isActive: true }, select: { code: true } })).toEqual([{ code: "icono-tarjeta" }])
+    expect(await prisma.loyaltyTheme.count({ where: { plan: "PRO", isActive: true } })).toBe(17)
   })
 
   it("creates resumable onboarding state with the exact persisted version", async () => {

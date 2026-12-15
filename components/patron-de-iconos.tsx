@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react"
+import { useId } from "react"
 
 /**
  * El patrón de íconos que convierte un degradado en un tema.
@@ -31,55 +32,36 @@ export function PatronDeIconos({
   iconos,
   opacidad = 0.14,
   color = "#ffffff",
-  columnas = 4,
-  filas = 5,
+  escala = 1,
 }: {
   iconos: LucideIcon[]
   opacidad?: number
   color?: string
-  /** Mosaicos a lo ancho y a lo alto. Deben sobrar: lo que asome se recorta. */
-  columnas?: number
-  filas?: number
+  escala?: number
 }) {
+  const patternId = useId()
   if (iconos.length === 0) return null
   return (
-    <div
+    <svg
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden"
+      className="pointer-events-none absolute inset-0 size-full"
       style={{ opacity: opacidad, color }}
     >
-      {/* Rejilla explícita y `max-content`: con `auto-fill` una tarjeta de 232px
-          solo cabía una columna de 150 y el patrón dejaba desnudo el tercio
-          derecho. Aquí sobran mosaicos a propósito y el recorte hace el resto. */}
-      <div
-        className="grid w-max"
-        style={{
-          gridTemplateColumns: `repeat(${columnas}, ${LADO}px)`,
-          gridAutoRows: `${LADO}px`,
-        }}
-      >
-        {Array.from({ length: columnas * filas }).map((_, mosaico) => (
-          <div key={mosaico} className="relative">
-            {POSICIONES.map((posicion, i) => {
-              const Icono = iconos[i % iconos.length]
-              return (
-                <Icono
-                  key={i}
-                  strokeWidth={grosor(posicion.tamano)}
-                  style={{
-                    position: "absolute",
-                    left: posicion.x,
-                    top: posicion.y,
-                    width: posicion.tamano,
-                    height: posicion.tamano,
-                    transform: `translate(-50%, -50%) rotate(${posicion.giro}deg)`,
-                  }}
-                />
-              )
-            })}
-          </div>
-        ))}
-      </div>
-    </div>
+      <defs>
+        <pattern id={patternId} patternUnits="userSpaceOnUse" width={LADO * escala} height={LADO * escala}
+          viewBox={`0 0 ${LADO} ${LADO}`}>
+          {POSICIONES.map(({ x, y, tamano, giro }, i) => {
+            const Icono = iconos[i % iconos.length]
+            return (
+              <g key={i} transform={`translate(${x} ${y}) rotate(${giro})`}>
+                <Icono x={-tamano / 2} y={-tamano / 2} size={tamano}
+                  strokeWidth={grosor(tamano * escala)} />
+              </g>
+            )
+          })}
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill={`url(#${patternId})`} />
+    </svg>
   )
 }

@@ -22,7 +22,10 @@ export type AcabadoPro = "gradiente" | "foil" | "cinetico" | "vidrio"
 /** Los cuatro acabados Pro. Ni uno más. */
 export const ACABADOS_PRO: AcabadoPro[] = ["gradiente", "foil", "cinetico", "vidrio"]
 
+export const CARD_ICON_PATTERN_CODE = "icono-tarjeta"
+
 export const NOMBRES_DE_TEMA: Record<string, string> = {
+  [CARD_ICON_PATTERN_CODE]: "Ícono de la tarjeta",
   panaderia: "Panadería",
   taqueria: "Taquería",
   cafeteria: "Cafetería",
@@ -68,8 +71,12 @@ export function nombreDeTema(codigo: string) {
 }
 
 /** Los íconos del patrón de un giro, ya resueltos a componentes. */
-export function iconosDelTema(codigo: string | null | undefined): LucideIcon[] | null {
+export function iconosDelTema(codigo: string | null | undefined, iconName?: string | null): LucideIcon[] | null {
   if (!codigo) return null
+  if (codigo === CARD_ICON_PATTERN_CODE) {
+    const icon = getCardIcon(iconName)?.Icon
+    return icon ? [icon] : null
+  }
   const nombres = ICONOS_POR_GIRO[codigo]
   if (!nombres) return null
   const iconos = nombres.map((nombre) => getCardIcon(nombre)?.Icon).filter(Boolean) as LucideIcon[]

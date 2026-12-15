@@ -134,7 +134,7 @@ export function SignupForm({ isInviteOnly }: { isInviteOnly: boolean }) {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               type="email"
-              placeholder="tu@correo.com"
+              placeholder="Escribe tu correo"
               required
               autoComplete="email"
               className="[&:user-invalid]:border-destructive [&:user-valid]:border-primary transition-colors"
@@ -147,7 +147,7 @@ export function SignupForm({ isInviteOnly }: { isInviteOnly: boolean }) {
               id="password"
               name="password"
               type="password"
-              placeholder="Tu contraseña"
+              placeholder="Crea una contraseña"
               required
               autoComplete="new-password"
               value={password}
@@ -191,7 +191,7 @@ export function SignupForm({ isInviteOnly }: { isInviteOnly: boolean }) {
             <input type="hidden" name="password" value={password} />
             <input type="hidden" name="confirm" value={confirm} />
             <input type="hidden" name="next" value={searchParams.get("next") ?? ""} />
-            {accountType === "CUSTOMER" && <div className="space-y-2"><Label htmlFor="name">Tu nombre</Label><Input id="name" name="name" autoComplete="name" defaultValue={searchParams.get("name") ?? ""} required maxLength={120} /></div>}
+            {accountType === "CUSTOMER" && <div className="space-y-2"><Label htmlFor="name">Tu nombre</Label><Input id="name" name="name" placeholder="Escribe tu nombre" autoComplete="name" defaultValue={searchParams.get("name") ?? ""} required maxLength={120} /></div>}
             <fieldset className="space-y-3">
               <legend className="text-sm font-medium">Elige una opción</legend>
               {[{type:"BUSINESS" as const,title:"Soy un negocio",description:"Crea una tarjeta de sellos para tus clientes."},{type:"CUSTOMER" as const,title:"Soy un cliente",description:"Guarda y consulta tus tarjetas de lealtad."}].map((option) => (

@@ -1,6 +1,8 @@
 import { Prisma, PrismaClient } from "@prisma/client"
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/api-utils"
-import { resolveTheme } from "@/lib/card-themes"
+import { resolveFinish, resolveTheme } from "@/lib/card-themes"
+import { activateManualSubscription } from "@/lib/account-lifecycle"
+import { isOnboardingDemoEnabled, isOnboardingSelfActivationEnabled } from "@/lib/config"
 
 type Db = PrismaClient
 const categories = ["Café", "Restaurante", "Retail", "Belleza", "Salud y bienestar", "Servicios profesionales", "Entretenimiento", "Otro"]
@@ -79,7 +81,7 @@ export async function advanceOnboarding(db: Db, authUserId: string, action: stri
   exigirAdmin(user)
   const progress = user.onboardingProgress!
   if (progress.status === "ACTIVE") throw new ConflictError("Tu plan ya está activo; continúa desde el panel")
-  if (progress.status === "AWAITING_PAYMENT" && action !== "open_paywall") {
+  if (progress.status === "AWAITING_PAYMENT" && action !== "open_paywall" && action !== "activate_demo_pro") {
     throw new ConflictError("Tu plan todavía no está activo. Espera a que soporte active tu cuenta")
   }
   if (progress.draftVersion !== draftVersion) throw new ConflictError("El borrador cambió; recarga el onboarding")
@@ -89,6 +91,33 @@ export async function advanceOnboarding(db: Db, authUserId: string, action: stri
   if (action === "complete_card" && (!cardDraft.reward || !cardDraft.stampsRequired)) throw new ValidationError("Completa recompensa y sellos de la tarjeta")
   if (action === "complete_card_ready" && (progress.step !== "CARD_READY" || !progress.firstCardId)) {
     throw new ValidationError("Primero revisa la tarjeta del negocio")
+  }
+  const legacyDemo = action === "activate_demo_pro"
+  if (legacyDemo || action === "activate_onboarding_lite" || action === "activate_onboarding_pro") {
+    if (!isOnboardingSelfActivationEnabled() || (legacyDemo && !isOnboardingDemoEnabled())) {
+      throw new ForbiddenError("Tu plan requiere activación manual")
+    }
+    const activationStatus = legacyDemo ? "AWAITING_PAYMENT" : "IN_PROGRESS"
+    if (progress.status !== activationStatus || progress.step !== "PAYWALL" || !progress.firstCardId || !user.businessId) {
+      throw new ValidationError("Primero confirma tu plan para llegar al último paso")
+    }
+    const businessId = user.businessId
+    const plan = action === "activate_onboarding_pro" ? "PRO" : "LITE"
+    await db.$transaction(async (tx) => {
+      const claimed = await tx.onboardingProgress.updateMany({
+        where: { id: progress.id, draftVersion, step: "PAYWALL", status: activationStatus },
+        data: { draftVersion: { increment: 1 } },
+      })
+      if (claimed.count !== 1) throw new ConflictError("El borrador cambió; recarga el onboarding")
+      if (await tx.subscription.findFirst({ where: { businessId }, select: { id: true } })) {
+        throw new ConflictError("La prueba Pro solo está disponible al activar el negocio por primera vez")
+      }
+      await activateManualSubscription(tx, {
+        businessId, plan, billingInterval: progress.selectedBillingInterval ?? "ANNUAL", proAccessGranted: true, operator: "onboarding",
+        idempotencyKey: `onboarding-activation:${businessId}`,
+      })
+    })
+    return getOnboarding(db, authUserId)
   }
   if (action === "select_billing_interval" && !billingInterval) throw new ValidationError("Selecciona una modalidad de cobro")
   if (action === "open_paywall" && progress.step !== "PAYWALL") throw new ValidationError("Primero llega al paso de selección del plan")
@@ -136,8 +165,9 @@ export async function advanceOnboarding(db: Db, authUserId: string, action: stri
       if (!user.businessId) await tx.user.update({ where: { id: user.id }, data: { businessId: business.id } })
       // Onboarding grants temporary Pro access for configuration. The card
       // remains a draft until support activates the account.
+      const finish = resolveFinish(cardDraft.finishCode, "PRO")
       const theme = await resolveTheme(tx, typeof cardDraft.themeId === "string" ? cardDraft.themeId : undefined, "PRO")
-      const card = await tx.loyaltyCard.create({ data: { businessId: business.id, name: typeof cardDraft.name === "string" && cardDraft.name.trim() ? cardDraft.name.trim() : `Club ${name}`, reward: String(cardDraft.reward), stampsRequired, brandColor: typeof cardDraft.brandColor === "string" ? cardDraft.brandColor : business.brandColor, textColor: cardDraft.textColor === "DARK" || cardDraft.textColor === "LIGHT" || cardDraft.textColor === "AUTO" ? cardDraft.textColor : "LIGHT", iconName: cardDraft.iconName === null ? null : typeof cardDraft.iconName === "string" ? cardDraft.iconName : business.iconName, stampIconName: cardDraft.stampIconName === null ? null : typeof cardDraft.stampIconName === "string" ? cardDraft.stampIconName : business.stampIconName, isActive: false, isLite: true, status: "DRAFT", selectedThemeId: theme.selectedThemeId, effectiveThemeId: theme.effectiveThemeId } })
+      const card = await tx.loyaltyCard.create({ data: { businessId: business.id, name: typeof cardDraft.name === "string" && cardDraft.name.trim() ? cardDraft.name.trim() : `Club ${name}`, reward: String(cardDraft.reward), stampsRequired, brandColor: typeof cardDraft.brandColor === "string" ? cardDraft.brandColor : business.brandColor, textColor: cardDraft.textColor === "DARK" || cardDraft.textColor === "LIGHT" || cardDraft.textColor === "AUTO" ? cardDraft.textColor : "LIGHT", iconName: cardDraft.iconName === null ? null : typeof cardDraft.iconName === "string" ? cardDraft.iconName : business.iconName, stampIconName: cardDraft.stampIconName === null ? null : typeof cardDraft.stampIconName === "string" ? cardDraft.stampIconName : business.stampIconName, isActive: false, isLite: true, status: "DRAFT", selectedThemeId: theme.selectedThemeId, effectiveThemeId: theme.effectiveThemeId, ...finish } })
       await tx.onboardingProgress.update({ where: { id: progress.id }, data: { ...next, businessId: business.id, firstCardId: card.id } })
     })
     return getOnboarding(db, authUserId)

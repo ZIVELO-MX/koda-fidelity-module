@@ -25,7 +25,7 @@ vi.mock("@/lib/account-lifecycle", async () => ({
   syncExpiredEntitlements,
   persistPrimaryCardPreference,
 }))
-vi.mock("@/lib/card-themes", () => ({ resolveTheme }))
+vi.mock("@/lib/card-themes", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/card-themes")>(), resolveTheme }))
 
 import { GET, POST } from "./route"
 

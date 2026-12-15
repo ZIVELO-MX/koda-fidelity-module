@@ -25,11 +25,12 @@ export async function generateMetadata({
   if (motivo) return { title: mensajeDeAlta(motivo).titulo }
 
   const ogImageUrl = `/join/${cardId}/opengraph-image`
-  const title = `Únete a ${card.business.name} - ${siteConfig.name}`
+  const pageTitle = `Únete a ${card.business.name}`
+  const title = `${pageTitle} - ${siteConfig.name}`
   const description = `Obtén tu tarjeta de lealtad de ${card.business.name}. ${card.stampsRequired} sellos → ${card.reward}.`
 
   return {
-    title,
+    title: pageTitle,
     description,
     openGraph: {
       title,

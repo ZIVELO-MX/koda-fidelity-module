@@ -31,7 +31,7 @@ describe("onboarding mock", () => {
     const drafted = await saveMockDraft(database, principal, {
       draftVersion: 0,
       business: { ownerName: "Alex García", name: "Café Aurora", categoryId: "category-1" },
-      card: { reward: "Café gratis", stampsRequired: 8, themeId: "foil" },
+      card: { reward: "Café gratis", stampsRequired: 8, finishCode: "foil" },
     })
     const businessStep = await advanceMockOnboarding(database, principal, { action: "complete_business", draftVersion: drafted.onboarding.onboardingProgress.draftVersion })
     const cardStep = await advanceMockOnboarding(database, principal, { action: "complete_card", draftVersion: businessStep.onboarding.onboardingProgress.draftVersion })
