@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
+import { qrEditorHref } from "@/lib/qr-navigation"
 import { Archive, Loader2, MoreHorizontal, Pencil, QrCode, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -63,7 +64,7 @@ export function CardActions({ cardId, cardName }: CardActionsProps) {
     <>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <Button asChild variant="outline" className="min-h-11">
-          <Link href={`/dashboard/qr-codes/${cardId}`}>
+          <Link href={qrEditorHref(cardId, "card")}>
             <QrCode className="mr-2 h-4 w-4" aria-hidden="true" />
             Código QR
           </Link>

@@ -4,6 +4,7 @@ import { NextResponse } from "next/server"
 import type { Role } from "@prisma/client"
 import { randomUUID } from "node:crypto"
 import type { ApiErrorBody } from "@/lib/fidelity-contracts"
+import { idDePeticion } from "@/lib/id-de-peticion"
 
 export class UnauthorizedError extends Error {
   constructor() {
@@ -76,7 +77,7 @@ export class OnboardingActivationRequiredError extends Error {
 }
 
 export function requestIdFrom(request?: Request) {
-  return request?.headers?.get?.("x-request-id") ?? randomUUID()
+  return idDePeticion(request?.headers?.get?.("x-request-id"))
 }
 
 export function withRequestId(response: Response, requestId: string = randomUUID()) {

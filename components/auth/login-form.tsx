@@ -194,7 +194,7 @@ export function LoginForm() {
                 </div>
                 <Button
                   type="submit"
-                  className="min-h-11 w-full active:scale-[0.97] transition-transform"
+                  className="min-h-11 w-full bg-primary text-white transition-transform hover:bg-primary/90 active:scale-[0.97]"
                   disabled={pending}
                 >
                   {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Continuar"}

@@ -10,6 +10,10 @@ export function isOnboardingDemoEnabled() {
   return isAmplifyDemo() || localDemoEnabled()
 }
 
+export function isOnboardingSelfActivationEnabled() {
+  return process.env.FID_REQUIRE_MANUAL_ACTIVATION !== "true"
+}
+
 export function isDebugAuthEnabled() {
   if (isAmplifyDeployment || process.env.FID_DEBUG_AUTH !== "true") return false
   if (process.env.VERCEL_ENV === "production") return false

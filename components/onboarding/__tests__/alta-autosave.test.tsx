@@ -107,20 +107,20 @@ describe("Alta: guardado y avance en una sola cola", () => {
     expect(screen.queryByRole("heading", { name: "Ahora sí, los planes." })).not.toBeInTheDocument()
   })
 
-  it("activa el mes Pro solo desde el último paso de la demo", async () => {
+  it.each([
+    ["Lite", "activate_onboarding_lite"],
+    ["Pro", "activate_onboarding_pro"],
+  ])("activa el acceso Pro al elegir %s sin mostrar el muro", async (plan, accion) => {
     const paywall = { ...INICIAL, step: "PAYWALL" as const, primeraTarjetaId: "card-1" }
     vi.mocked(leerAlta).mockResolvedValue(paywall)
-    vi.mocked(avanzar)
-      .mockResolvedValueOnce({ ...paywall, status: "AWAITING_PAYMENT", draftVersion: 11 })
-      .mockResolvedValueOnce({ ...paywall, status: "ACTIVE", draftVersion: 12 })
+    vi.mocked(avanzar).mockResolvedValueOnce({ ...paywall, status: "ACTIVE", draftVersion: 11 })
 
-    await act(async () => { render(<Alta demo />) })
+    await act(async () => { render(<Alta autoActivate />) })
     fireEvent.click(screen.getByRole("button", { name: "Continuar" }))
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Continuar con Pro" })) })
-    expect(avanzar).toHaveBeenNthCalledWith(1, "open_paywall", 10, undefined)
+    expect(screen.getByText("Incluye un mes con todo lo de Pro")).toBeInTheDocument()
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: `Elegir ${plan}` })) })
 
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Activar Pro sin cobro" })) })
-    expect(avanzar).toHaveBeenNthCalledWith(2, "activate_demo_pro", 11, undefined)
+    expect(avanzar).toHaveBeenCalledExactlyOnceWith(accion, 10, undefined)
     expect(screen.getByRole("link", { name: "Ir a tu panel" })).toHaveAttribute("href", "/dashboard")
   })
 
