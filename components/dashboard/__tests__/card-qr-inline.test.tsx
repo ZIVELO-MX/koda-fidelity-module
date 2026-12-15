@@ -7,6 +7,6 @@ import { CardQRInline } from "../card-qr-inline"
 // Leerlo durante el render tiraba el SSR y la página caía al render del cliente.
 describe("CardQRInline", () => {
   it("se renderiza en el servidor sin tocar window", () => {
-    expect(() => renderToString(<CardQRInline cardId="card-1" brandColor="#f97316" />)).not.toThrow()
+    expect(() => renderToString(<CardQRInline cardId="card-1" name="Café Luna" brandColor="#f97316" />)).not.toThrow()
   })
 })
