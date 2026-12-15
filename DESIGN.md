@@ -76,7 +76,7 @@ components:
     height: "44px"
   button-outline:
     backgroundColor: "{colors.crema}"
-    textColor: "{colors.tinta}"
+    textColor: "{colors.tinta-suave}"
     rounded: "{rounded.md}"
     padding: "8px 16px"
     height: "44px"
@@ -94,7 +94,7 @@ components:
     typography: "{typography.body}"
     rounded: "{rounded.md}"
     padding: "4px 12px"
-    height: "36px"
+    height: "44px"
   card:
     backgroundColor: "{colors.blanco}"
     textColor: "{colors.tinta}"
@@ -177,7 +177,7 @@ Una paleta cálida de dos naranjas: el de Koda para actuar y el del negocio para
 
 Rejilla de Tailwind 4 con sus cortes por defecto (640, 768, 1024 y 1280px) y un ritmo de espaciado en múltiplos de 4px. La barra lateral mide 256px abierta y 64px colapsada; en móvil la navegación pasa a una barra inferior con destinos en columna (ícono sobre texto). El encabezado de página apila título y acciones en móvil y los separa en fila desde 768px. Las tarjetas llevan 24px de relleno y 24px entre sus bloques. El contenido del panel entra con un desplazamiento de 4px en 220ms.
 
-**La regla del pulgar.** Ningún destino de navegación ni acción del mostrador mide menos de 44px de alto (`min-h-11`, botón `touch`). El escáner se opera de pie y a veces con una sola mano.
+**La regla del pulgar.** Ningún destino de navegación, acción del mostrador ni campo mide menos de 44px de alto (`min-h-11`, botón por defecto, `touch`), y ningún control baja de 40px. El escáner se opera de pie y a veces con una sola mano.
 
 ## Elevation & Depth
 
@@ -199,10 +199,10 @@ La escala de radios es 4, 6, 8, 10, 14, 18, 24 y 999, y todo lo que se dibuja ca
 ## Components
 
 ### Buttons
-Directos y táctiles. Naranja Koda con texto blanco, 10px de radio y 44px de alto (`lg` y `touch` también miden 44px; `sm`, 32px). Hover a Naranja Koda hover; foco con el contorno global; deshabilitado al 45% de opacidad sin cambiar de tono. Variantes: contorno (Crema, borde Línea, hover Durazno), secundario (Arena), fantasma (hover Durazno), destructivo (Rojo error, texto blanco, nunca solo en un diálogo: siempre con cancelar) y enlace (color del negocio, subrayado al pasar).
+Directos y táctiles. Naranja Koda con texto blanco, 10px de radio y 44px de alto (`lg`, `touch` e `icon-lg` también miden 44px; `sm`, `icon` e `icon-sm`, 40px). Hover a Naranja Koda hover; al presionar baja a `scale(.97)` en 120ms `ease-out`, solo sin movimiento reducido; foco con el contorno global; deshabilitado al 45% de opacidad sin cambiar de tono. Variantes: contorno, el secundario del documento de diseño (Crema, borde Línea fuerte, texto Tinta suave, hover Durazno), secundario (Arena), fantasma (hover Durazno), destructivo (Rojo error, texto blanco, nunca solo en un diálogo: siempre con cancelar) y enlace (color del negocio, subrayado al pasar).
 
 ### Inputs
-Etiqueta visible encima, siempre; el marcador de posición no hace de etiqueta. 36px de alto, 10px de radio, borde Línea fuerte, fondo transparente. Foco con borde en `--ring` y halo de 3px al 50%. Error con `aria-invalid`, borde Rojo error y mensaje debajo del campo; el borde nunca comunica solo.
+Etiqueta visible encima, siempre; el marcador de posición no hace de etiqueta. 44px de alto, como los botones, 10px de radio, borde Línea fuerte, fondo transparente. Foco con borde en `--ring` y halo de 3px al 50%. Error con `aria-invalid`, borde Rojo error y mensaje debajo del campo; el borde nunca comunica solo.
 
 ### Cards
 Superficie Blanco, borde Línea, radio de 14px, `shadow-sm`, 24px de relleno y 24px entre bloques. Una tarjeta de listado con un solo destino funciona entera como enlace, con un solo foco y su llamada a la acción visible.
