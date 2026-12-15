@@ -1,7 +1,8 @@
 "use client"
 
 import { startTransition, useActionState } from "react"
-import { ArrowDownCircle, ArrowUpCircle, BellRing, CalendarCheck, CalendarClock, ChevronDown, Code2, RotateCcw } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { ArrowDownCircle, ArrowUpCircle, BellRing, CalendarCheck, CalendarClock, ChartNoAxesCombined, ChevronDown, Code2, RotateCcw } from "lucide-react"
 import { toast } from "sonner"
 import { simulateLocalDemoEvent } from "@/lib/actions/local-demo-events"
 import { localDemoEvents, type LocalDemoEvent } from "@/lib/local-demo-events"
@@ -17,15 +18,20 @@ const eventIcons = {
   "pro-ending": CalendarClock,
   "pro-ended": CalendarCheck,
   "historical-notice": BellRing,
+  "test-stats": ChartNoAxesCombined,
   reset: RotateCcw,
 } satisfies Record<LocalDemoEvent, typeof Code2>
 
 export function LocalDemoEventsMenu() {
+  const router = useRouter()
   const [, simulate, pending] = useActionState(async (_previous: null, input: { event: LocalDemoEvent; requestId: string }) => {
     try {
       const result = await simulateLocalDemoEvent({}, input)
       if (result.error) toast.error(result.error)
-      if (result.message) toast.success(result.message, { duration: 3000 })
+      const href = result.href
+      if (result.message) toast.success(result.message, href
+        ? { duration: 10_000, action: { label: "Ver Estadísticas", onClick: () => router.push(href) } }
+        : { duration: 3000 })
     } catch {
       toast.error("No se pudo simular el evento. Inténtalo de nuevo.")
     }
