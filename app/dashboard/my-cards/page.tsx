@@ -309,7 +309,7 @@ export default function DashboardMyCardsPage() {
         <div className="max-w-lg mx-auto space-y-6">
           {hasDashboard && (
             <div className="flex items-center justify-between mb-2">
-              <Link href="/dashboard" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
+              <Link href="/" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
                 <ArrowLeft className="h-4 w-4" />
                 Volver al dashboard
               </Link>

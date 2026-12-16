@@ -31,29 +31,34 @@ export async function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers)
   requestHeaders.set("x-request-id", requestId)
   const requestWithId = new NextRequest(request, { headers: requestHeaders })
-  const isDashboard = requestWithId.nextUrl.pathname.startsWith("/dashboard")
+  const path = requestWithId.nextUrl.pathname
+  const isHome = path === "/"
+  const isDashboard = path === "/dashboard" || path.startsWith("/dashboard/")
   const isMyCards = requestWithId.nextUrl.pathname.startsWith("/dashboard/my-cards")
   const isLogin = requestWithId.nextUrl.pathname === "/login"
   const isAuthPage = isLogin || requestWithId.nextUrl.pathname === "/signup"
-  const path = requestWithId.nextUrl.pathname
   const isRecovery = path === "/dashboard/update-password"
     && requestWithId.nextUrl.searchParams.get("reason") === "recovery"
   const response = NextResponse.next({ request: { headers: requestHeaders } })
-  const user = (isDashboard && !isRecovery || isAuthPage) ? (await getAmplifyUser(requestWithId)).data.user : null
+  const user = (isHome || isDashboard && !isRecovery || isAuthPage) ? (await getAmplifyUser(requestWithId)).data.user : null
 
-  if (isDashboard && !isMyCards && !isRecovery && !user) {
+  if ((isHome || isDashboard && !isMyCards && !isRecovery) && !user) {
     const url = requestWithId.nextUrl.clone()
     url.pathname = "/login"
-    return NextResponse.redirect(url)
+    const redirect = NextResponse.redirect(url)
+    if (isHome) redirect.headers.set("Cache-Control", "private, no-store")
+    return redirect
   }
 
   if (isAuthPage && user) {
     const url = requestWithId.nextUrl.clone()
-    url.pathname = "/dashboard"
+    url.pathname = "/"
     return NextResponse.redirect(url)
   }
 
-  if (requestWithId.nextUrl.pathname.startsWith("/api/")) {
+  if (isHome) response.headers.set("Cache-Control", "private, no-store")
+
+  if (path.startsWith("/api/")) {
     response.headers.set("x-request-id", requestId)
   }
 
@@ -61,5 +66,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/api/:path*", "/dashboard/:path*", "/login", "/signup"],
+  matcher: ["/", "/api/:path*", "/dashboard/:path*", "/login", "/signup"],
 }

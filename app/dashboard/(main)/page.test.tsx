@@ -21,7 +21,7 @@ vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
 vi.mock("@/components/dashboard/metricas-historicas", () => ({ MetricasHistoricas: () => null }))
 vi.mock("@/components/dashboard/actividad-paginada", () => ({ ActividadPaginada: () => null }))
 
-import DashboardPage from "./page"
+import DashboardPage from "@/components/dashboard/dashboard-home"
 
 beforeEach(() => {
   vi.clearAllMocks()

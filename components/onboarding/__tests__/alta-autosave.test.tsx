@@ -121,7 +121,7 @@ describe("Alta: guardado y avance en una sola cola", () => {
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: `Elegir ${plan}` })) })
 
     expect(avanzar).toHaveBeenCalledExactlyOnceWith(accion, 10, undefined)
-    expect(screen.getByRole("link", { name: "Ir a tu panel" })).toHaveAttribute("href", "/dashboard")
+    expect(screen.getByRole("link", { name: "Ir a tu panel" })).toHaveAttribute("href", "/")
   })
 
   it("Saltar sin publicar abre el muro persistente hasta que soporte active el plan", async () => {
@@ -156,7 +156,7 @@ describe("Alta: guardado y avance en una sola cola", () => {
 
     await transcurrir(5000)
 
-    expect(router.replace).toHaveBeenCalledWith("/dashboard")
+    expect(router.replace).toHaveBeenCalledWith("/")
   })
 
   it.each([0, 700])("conserva la segunda edición en vuelo (su debounce ha transcurrido %i ms)", async (espera) => {

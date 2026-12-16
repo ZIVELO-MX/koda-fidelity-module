@@ -52,6 +52,23 @@ describe("login destination for a QR customer", () => {
 
     expect(redirect).toHaveBeenCalledWith("/join/card-123")
   })
+  it.each([
+    ["negocio", { businessId: "business-1" }, null, "/"],
+    ["cliente", null, { id: "customer-1" }, "/dashboard/my-cards"],
+    ["alta pendiente", { businessId: null }, null, "/onboarding"],
+    ["contraseña pendiente", { passwordSetupRequired: true }, null, "/dashboard/update-password"],
+  ])("abre el destino para %s", async (_tipo, member, customer, destination) => {
+    memberFind.mockResolvedValue(member)
+    customerFind.mockResolvedValue(customer)
+    const formData = new FormData()
+    formData.set("email", "usuario@example.com")
+    formData.set("password", "fixture-password")
+
+    await login({}, formData)
+
+    expect(redirect).toHaveBeenCalledWith(destination)
+  })
+
   it("registra una referencia del fallo sin el mensaje del proveedor ni el correo", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {})
     const data = new FormData()

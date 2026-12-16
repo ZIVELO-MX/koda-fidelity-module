@@ -14,7 +14,7 @@ export async function entrar(
   page: Page,
   correo: string,
   clave: string,
-  destinos: string | readonly string[] = "/dashboard",
+  destinos: string | readonly string[] = "/",
 ) {
   await page.goto("/login")
   await page.getByLabel("Correo electrónico").fill(correo)

@@ -232,7 +232,7 @@ function ScanPageInner() {
       <header className="border-b border-border bg-card sticky top-0 z-10">
         <div className="max-w-lg mx-auto px-4 py-4 flex items-center justify-between">
           <Link
-            href="/dashboard"
+            href="/"
             className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="h-5 w-5" />

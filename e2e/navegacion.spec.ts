@@ -23,7 +23,7 @@ const DESTINOS = [
   { grupo: "Negocio", nombre: "Marca", url: "/dashboard/branding", titulo: "Marca" },
   { grupo: "Negocio", nombre: "Equipo", url: "/dashboard/team", titulo: "Equipo" },
   { grupo: "Negocio", nombre: "Configuración", url: "/dashboard/settings", titulo: "Configuración" },
-  { grupo: "Operación", nombre: "Panel", url: "/dashboard", titulo: "Panel" },
+  { grupo: "Operación", nombre: "Panel", url: "/", titulo: "Panel" },
 ]
 
 
@@ -124,7 +124,7 @@ test.describe("fluidez de la navegación", () => {
 
       // Sin salida no vale: desde el escáner se vuelve al panel.
       await page.getByRole("link", { name: "Panel" }).first().click()
-      await page.waitForURL("**/dashboard", { timeout: MARGEN_MS })
+      await page.waitForURL((url) => url.pathname === "/", { timeout: MARGEN_MS })
       await expect(page.getByRole("heading", { name: "Panel", exact: true })).toBeVisible()
     })
 

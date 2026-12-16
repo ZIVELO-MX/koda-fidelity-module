@@ -72,7 +72,7 @@ const navGroups: { label: string; roles: Role[]; items: { name: string; href: st
     label: "Operación",
     roles: ["admin", "sellador"] as Role[],
     items: [
-      { name: "Panel", href: "/dashboard", icon: LayoutDashboard },
+      { name: "Panel", href: "/", icon: LayoutDashboard },
       { name: "Clientes", href: "/dashboard/customers", icon: Users },
       { name: "Tarjetas", href: "/dashboard/cards", icon: CreditCard, adminOnly: true },
       { name: "Códigos QR", href: "/dashboard/qr-codes", icon: QrCode, adminOnly: true },
@@ -91,7 +91,7 @@ const navGroups: { label: string; roles: Role[]; items: { name: string; href: st
 ]
 
 const BOTTOM_NAV_HREFS = new Set([
-  "/dashboard",
+  "/",
   "/dashboard/cards",
   "/dashboard/scan",
   "/dashboard/customers",
@@ -137,7 +137,7 @@ function MobileNavLink({ href, name, icon: Icon, pathname }: {
   icon: React.ComponentType<{ className?: string }>
   pathname: string
 }) {
-  const active = pathname === href || (href !== "/dashboard" && pathname.startsWith(href + "/"))
+  const active = pathname === href || (href !== "/" && pathname.startsWith(href + "/"))
   return (
     <Link
       href={href}
@@ -166,7 +166,7 @@ function NavLink({
   pathname: string
   collapsed: boolean
 }) {
-  const isActive = href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(href + "/") || pathname === href
+  const isActive = pathname === href || (href !== "/" && pathname.startsWith(href + "/"))
   return (
     <Link
       href={href}
@@ -197,7 +197,7 @@ function CollapsedNavLink({
   label: string
   pathname: string
 }) {
-  const isActive = href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(href + "/") || pathname === href
+  const isActive = pathname === href || (href !== "/" && pathname.startsWith(href + "/"))
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -278,7 +278,7 @@ export function DashboardSidebar({
   // La barra móvil sigue al rol igual que el aside: el sellador no administra
   // tarjetas, así que tampoco tiene el destino aquí.
   const mobileIzquierda = [
-    { name: "Panel", href: "/dashboard", icon: LayoutDashboard },
+    { name: "Panel", href: "/", icon: LayoutDashboard },
     ...(role === "admin"
       ? [{ name: "Tarjetas", href: "/dashboard/cards", icon: CreditCard }]
       : []),

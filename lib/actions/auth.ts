@@ -6,6 +6,7 @@ import { siteConfig } from "@/lib/site-config"
 import { prisma } from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
+import { resolveEntryDestination } from "@/lib/entry-destination"
 import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { enforceRateLimit, normalizeEmail } from "@/lib/auth-security"
 import { provisionSignup } from "@/lib/signup-provisioning"
@@ -57,25 +58,10 @@ export async function login(_prev: AuthResult, formData: FormData): Promise<Auth
     }
   }
 
-  const member = user
-    ? await prisma.user.findUnique({
-        where: { authUserId: user.id },
-        select: { passwordSetupRequired: true, businessId: true, onboardingProgress: { select: { status: true } } },
-      })
-    : null
-
-  if (member?.passwordSetupRequired) {
-    redirect("/dashboard/update-password")
-  }
-
-  if (member && !member.businessId) redirect("/onboarding")
-  if (member?.onboardingProgress?.status === "IN_PROGRESS") redirect("/onboarding")
-  const hasCustomerProfile = user
-    ? Boolean(await prisma.customerProfile.findUnique({ where: { authUserId: user.id }, select: { id: true } }))
-    : false
-  const fallback = hasCustomerProfile ? "/dashboard/my-cards" : "/dashboard"
-  revalidatePath("/dashboard")
-  redirect(safeNextPath(String(formData.get("next") ?? ""), fallback))
+  const destination = user ? await resolveEntryDestination(user.id) : { path: "/", required: false }
+  if (destination.required) redirect(destination.path)
+  revalidatePath("/")
+  redirect(safeNextPath(String(formData.get("next") ?? ""), destination.path))
 }
 
 export async function updatePassword(_prev: AuthResult, formData: FormData): Promise<AuthResult> {
@@ -154,7 +140,7 @@ export async function signup(_prev: AuthResult, formData: FormData): Promise<Aut
   }
   await prisma.signupIntent.update({ where: { email: normalizedEmail }, data: { authUserId: user.id } })
   await provisionSignup(user.id)
-  revalidatePath("/dashboard")
+  revalidatePath("/")
   redirect(destination)
 }
 

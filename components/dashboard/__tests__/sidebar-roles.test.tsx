@@ -3,7 +3,7 @@ import { render, screen, cleanup, fireEvent, within } from "@testing-library/rea
 import { DashboardSidebar } from "../sidebar"
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/dashboard",
+  usePathname: () => "/",
   useRouter: () => ({ refresh: vi.fn() }),
 }))
 vi.mock("next/image", () => ({
@@ -105,7 +105,7 @@ describe("DashboardSidebar — role-based navigation", () => {
           g.items.map((i: any) => i.href)
         )
         for (const href of [
-          "/dashboard", "/dashboard/cards", "/dashboard/customers", "/dashboard/qr-codes",
+          "/", "/dashboard/cards", "/dashboard/customers", "/dashboard/qr-codes",
         ]) {
           expect(allHrefs).toContain(href)
         }
@@ -114,7 +114,7 @@ describe("DashboardSidebar — role-based navigation", () => {
       it("groups the four destinations under Operación and leaves the scanner to its button", () => {
         const operacion = capturedProps.current.navGroups.find((g: any) => g.label === "Operación")
         expect(operacion.items.map((i: any) => i.href)).toEqual([
-          "/dashboard", "/dashboard/customers", "/dashboard/cards", "/dashboard/qr-codes",
+          "/", "/dashboard/customers", "/dashboard/cards", "/dashboard/qr-codes",
         ])
         const allHrefs = capturedProps.current.navGroups.flatMap((g: any) =>
           g.items.map((i: any) => i.href)
@@ -168,7 +168,7 @@ describe("DashboardSidebar — role-based navigation", () => {
         const allHrefs = capturedProps.current.navGroups.flatMap((g: any) =>
           g.items.map((i: any) => i.href)
         )
-        expect(allHrefs).toEqual(["/dashboard", "/dashboard/customers"])
+        expect(allHrefs).toEqual(["/", "/dashboard/customers"])
       })
 
       it("does NOT include admin-only items (Marca, Equipo, Docs, Tarjetas, QR)", () => {

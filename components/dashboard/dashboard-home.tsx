@@ -138,7 +138,7 @@ export default async function DashboardPage() {
           <p className="text-muted-foreground">Ocurrió un error inesperado. Intenta de nuevo.</p>
         </div>
         <Button asChild>
-          <Link href="/dashboard">Reintentar</Link>
+          <Link href="/">Reintentar</Link>
         </Button>
       </div>
     )

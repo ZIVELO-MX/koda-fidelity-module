@@ -66,7 +66,7 @@ test.describe("Acceso", () => {
       await expect(page.getByRole("heading", { name: "Panel" })).toBeVisible()
 
       await page.reload()
-      await page.waitForURL("**/dashboard")
+      await page.waitForURL((url) => url.pathname === "/")
       await expect(page.getByRole("heading", { name: "Panel" })).toBeVisible()
     })
 
