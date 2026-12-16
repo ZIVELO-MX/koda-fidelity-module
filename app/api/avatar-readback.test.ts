@@ -18,8 +18,17 @@ import { GET as getBusiness } from "./business/route"
 describe("avatar readback", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    getBusinessFromSession.mockResolvedValue({ business: { id: "business-1", name: "Koda" } })
+    getBusinessFromSession.mockResolvedValue({ business: { id: "business-1", name: "Koda" }, user: { role: "admin" } })
     signAmplifyObject.mockResolvedValue("https://signed/avatar")
+  })
+
+  it("denies seller access before fetching the business avatar", async () => {
+    getBusinessFromSession.mockResolvedValueOnce({ business: { id: "business-1" }, user: { role: "sellador" } })
+
+    const response = await getBusiness(new Request("http://localhost/api/business") as never)
+
+    expect(response.status).toBe(403)
+    expect(prisma.businessAvatarAsset.findFirst).not.toHaveBeenCalled()
   })
 
   it("returns a fresh business avatarUrl from the latest pending asset", async () => {

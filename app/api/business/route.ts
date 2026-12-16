@@ -84,7 +84,8 @@ const COLOR = /^#[0-9a-f]{6}$/i
 export async function GET(request: NextRequest) {
   const requestId = requestIdFrom(request)
   try {
-    const { business } = await getBusinessFromSession()
+    const { business, user } = await getBusinessFromSession()
+    requireRole(user, "admin")
     return withRequestId(NextResponse.json({ business: await withBusinessAvatarUrl(prisma, business) }, noStore), requestId)
   } catch (error) {
     return withRequestId(handleApiError(error, requestId), requestId)

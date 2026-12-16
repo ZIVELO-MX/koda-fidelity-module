@@ -41,12 +41,11 @@ describe("GET /api/dashboard/stats en la zona del negocio", () => {
     expect(sql.filter((texto) => texto.includes(`AT TIME ZONE 'UTC') AT TIME ZONE`))).toHaveLength(6)
   })
 
-  it("al sellador no le entrega agregados de clientes ni visitas, y ni los consulta", async () => {
-    getBusinessFromSession.mockResolvedValue({ business: { id: "biz1", timezone: "America/Mexico_City" }, user: { role: "sellador" } })
-    const cuerpo = await (await pedir(7)).json()
-    expect(queryRaw).toHaveBeenCalledTimes(5)
-    for (const campo of ["customers", "visits", "retention", "rewardEffect", "toRecover"]) expect(cuerpo).not.toHaveProperty(campo)
-    expect(cuerpo.frequentCustomers).toEqual([])
+  it("rechaza al sellador antes de consultar métricas", async () => {
+    getBusinessFromSession.mockResolvedValue({ business: { id: "biz1" }, user: { role: "sellador" } })
+
+    expect((await pedir(7)).status).toBe(403)
+    expect(queryRaw).not.toHaveBeenCalled()
   })
 
   it("muestra clientes frecuentes solo si el primero visitó al menos 2 días", async () => {
