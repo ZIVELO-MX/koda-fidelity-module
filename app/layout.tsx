@@ -32,16 +32,6 @@ const jetbrains = localFont({
   preload: false,
 })
 
-// Playfair en cursiva es el acento del diseño aprobado de la landing. No se
-// usa en el panel: ahí manda Switzer sola.
-const playfair = localFont({
-  src: '../public/fonts/playfair-display-latin-700-italic.woff2',
-  style: 'italic',
-  weight: '700',
-  variable: '--font-playfair',
-  display: 'swap',
-})
-
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   title: {
@@ -117,7 +107,7 @@ export default function RootLayout({
   // suave hasta el inicio se ve como un salto raro.
   return (
     <html lang="es-MX" className="bg-background" data-scroll-behavior="smooth" suppressHydrationWarning>
-      <body className={`${switzer.variable} ${jetbrains.variable} ${playfair.variable} font-sans antialiased`}>
+      <body className={`${switzer.variable} ${jetbrains.variable} font-sans antialiased`}>
         <ThemeProvider attribute="class" defaultTheme="light" disableTransitionOnChange>
           {children}
           <Toaster richColors closeButton position="bottom-right" />

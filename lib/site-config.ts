@@ -32,6 +32,7 @@ export const siteConfig = {
   // de `name` porque la banda que Google alcanza a mostrar son 50-60 caracteres.
   metaTitle: "Koda Fidelity | Tarjetas de lealtad digitales en México",
   url: resolverUrlBase(),
+  landingUrl: (process.env.NEXT_PUBLIC_LANDING_URL ?? "https://fidelity.holakoda.com").replace(/\/$/, ""),
   ogImage: "/opengraph-image",
   keywords: [
     "tarjetas de lealtad digitales",

@@ -54,3 +54,9 @@ test.describe("Auth UI", () => {
     await page.waitForURL("**/login")
   })
 })
+
+test("la raíz de la app abre el inicio de sesión", async ({ page }) => {
+  await page.goto("/")
+  await expect(page).toHaveURL(/\/login$/)
+  await expect(page.getByRole("heading", { name: "Iniciar sesión" })).toBeVisible()
+})
