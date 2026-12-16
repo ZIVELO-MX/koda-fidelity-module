@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { getBusinessFromSession, handleApiError, requestIdFrom, withRequestId } from "@/lib/api-utils"
+import { getBusinessFromSession, handleApiError, requestIdFrom, requireRole, withRequestId } from "@/lib/api-utils"
 import { activityQuerySchema } from "@/lib/dashboard-contracts"
 
 /**
@@ -20,7 +20,8 @@ import { activityQuerySchema } from "@/lib/dashboard-contracts"
 export async function GET(request: NextRequest) {
   const requestId = requestIdFrom(request)
   try {
-    const { business } = await getBusinessFromSession()
+    const { business, user } = await getBusinessFromSession()
+    requireRole(user, "admin")
     const parsed = activityQuerySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams))
     if (!parsed.success) return withRequestId(NextResponse.json({ error: "Parámetros inválidos", code: "KF-REQUEST-001", action: "Corrige cursor o limit.", requestId, retryable: false }, { status: 400 }), requestId)
     const { cursor, limit } = parsed.data

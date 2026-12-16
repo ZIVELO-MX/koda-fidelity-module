@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { cuerpoJson, getBusinessFromSession, handleApiError, UnauthorizedError, ValidationError, requestIdFrom, withRequestId } from "@/lib/api-utils"
+import { cuerpoJson, getBusinessFromSession, handleApiError, UnauthorizedError, ValidationError, requestIdFrom, requireRole, withRequestId } from "@/lib/api-utils"
 import { secretoValido } from "@/lib/auth-security"
 import { cancelClosure, executeDueClosure, previewClosure, scheduleClosure } from "@/lib/account-lifecycle"
 
@@ -40,7 +40,8 @@ import { cancelClosure, executeDueClosure, previewClosure, scheduleClosure } fro
 export async function GET(request: NextRequest) {
   const requestId = requestIdFrom(request)
   try {
-    const { business } = await getBusinessFromSession()
+    const { business, user } = await getBusinessFromSession()
+    requireRole(user, "admin")
     return withRequestId(NextResponse.json(await previewClosure(prisma, business.id)), requestId)
   } catch (error) { return withRequestId(handleApiError(error, requestId), requestId) }
 }
