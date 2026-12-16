@@ -18,20 +18,31 @@ vi.mock("@/lib/prisma", () => ({
 }))
 vi.mock("@/lib/current-auth-user", () => ({ getCurrentAuthUser: async () => ({ data: { user: { id: "auth-1" } } }) }))
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
-vi.mock("@/components/dashboard/metricas-historicas", () => ({ MetricasHistoricas: () => null }))
-vi.mock("@/components/dashboard/actividad-paginada", () => ({ ActividadPaginada: () => null }))
-
 import DashboardPage from "@/components/dashboard/dashboard-home"
 
 beforeEach(() => {
   vi.clearAllMocks()
-  findUser.mockResolvedValue({ businessId: "biz-1", role: "stamper" })
+  findUser.mockResolvedValue({ businessId: "biz-1", role: "admin" })
   stampLogs.mockResolvedValue([])
   cards.mockResolvedValue([])
   nearReward.mockResolvedValue([])
 })
 
 describe("inicio del panel", () => {
+  it("para el sellador muestra la operación y no consulta métricas del negocio", async () => {
+    findUser.mockResolvedValue({ businessId: "biz-1", role: "sellador" })
+
+    const html = renderToStaticMarkup(await DashboardPage())
+
+    expect(html).toContain('href="/dashboard/customers"')
+    expect(html).toContain('href="/dashboard/scan"')
+    expect(html).not.toContain("Sellos de hoy")
+    expect(html).not.toContain("/dashboard/stats")
+    expect(stampLogs).not.toHaveBeenCalled()
+    expect(cards).not.toHaveBeenCalled()
+    expect(nearReward).not.toHaveBeenCalled()
+  })
+
   it("lista como actividad solo sellos y canjes y muestra el resultado a un sello", async () => {
     cards.mockResolvedValue([{
       id: "card-1", name: "Club", stampsRequired: 8, expiresAt: null,
@@ -46,6 +57,7 @@ describe("inicio del panel", () => {
     expect(stampLogs.mock.calls[0][0]).toMatchObject({ where: { type: { in: ["stamp", "redeem"] } }, take: 10 })
     expect(html).toContain("Un cliente está a un sello de completar")
     expect(html).toContain("Ana")
+    expect(html).toContain("Sellos de hoy")
     expect(html).toContain('aria-label="Vista previa de Club, 8 sellos"')
   })
 })
@@ -89,7 +101,7 @@ describe("aviso de fin del mes Pro", () => {
   })
 
   it.each([
-    ["a un sellador", "stamper", trial, "staging"],
+    ["a un sellador", "sellador", trial, "staging"],
     ["con Pro pagado", "admin", { ...trial, plan: "PRO" }, "staging"],
     ["tras aplicar el cambio a Lite sin acceso Pro", "admin", { ...trial, proAccessGranted: false }, "staging"],
     ["sin fecha de fin", "admin", { ...trial, proTrialEndsAt: null }, "staging"],

@@ -3,9 +3,7 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { StatCard } from "@/components/dashboard/stat-card"
-import { MetricasHistoricas } from "@/components/dashboard/metricas-historicas"
 import { ActivityRow } from "@/components/dashboard/activity-row"
-import { ActividadPaginada } from "@/components/dashboard/actividad-paginada"
 import type { LoyaltyCard, StampLog } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { isAutomaticProExpiryEnabled } from "@/lib/config"
@@ -58,6 +56,25 @@ export default async function DashboardPage() {
     redirect("/login")
   }
 
+  if (userRecord.role !== "admin") {
+    return (
+      <DashboardPageHeader title="Panel" description={business.nickname ?? business.name}>
+        <Button size="touch" variant="outline" asChild>
+          <Link href="/dashboard/customers">
+            <Users className="size-4" aria-hidden="true" />
+            Clientes
+          </Link>
+        </Button>
+        <Button size="touch" asChild>
+          <Link href="/dashboard/scan">
+            <Stamp className="size-4" aria-hidden="true" />
+            Escáner
+          </Link>
+        </Button>
+      </DashboardPageHeader>
+    )
+  }
+
   const ahora = new Date()
   const inicioDeHoy = inicioDelDia(ahora, business.timezone)
   const inicioDeAyer = inicioDelDiaAnterior(ahora, business.timezone)
@@ -104,7 +121,7 @@ export default async function DashboardPage() {
       }),
       summarizeActiveCardCustomers(business.id),
       findNearRewardPreview(business.id),
-      userRecord.role === "admin" && !isAutomaticProExpiryEnabled()
+      !isAutomaticProExpiryEnabled()
         ? prisma.subscription.findFirst({
             where: { businessId: business.id, status: "ACTIVE" },
             orderBy: { createdAt: "desc" },
@@ -181,12 +198,12 @@ export default async function DashboardPage() {
               Escáner
             </Link>
           </Button>
-          {userRecord.role === "admin" && <Button size="touch" asChild>
+          <Button size="touch" asChild>
             <Link href="/dashboard/cards/new">
               <Plus className="size-4" aria-hidden="true" />
               Crear Tarjeta
             </Link>
-          </Button>}
+          </Button>
       </DashboardPageHeader>
 
       {proMonthNotice && (
@@ -254,12 +271,10 @@ export default async function DashboardPage() {
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold text-foreground">Hoy</h2>
-          {userRecord.role === "admin" && (
-            <Link href="/dashboard/stats" className="inline-flex min-h-11 items-center gap-1 text-sm text-primary hover:underline">
+          <Link href="/dashboard/stats" className="inline-flex min-h-11 items-center gap-1 text-sm text-primary hover:underline">
               Ver estadísticas
               <ArrowRight aria-hidden="true" className="size-4" />
-            </Link>
-          )}
+          </Link>
         </div>
         <div className="grid sm:grid-cols-3 gap-4">
           <StatCard
@@ -319,7 +334,7 @@ export default async function DashboardPage() {
                 </Link>
               )
             })}
-            {userRecord.role === "admin" && <Link
+            <Link
               href="/dashboard/cards/new"
               className="bg-muted/50 rounded-2xl border-2 border-dashed border-border hover:border-primary/50 hover:bg-muted transition-colors flex flex-col items-center justify-center text-center p-5 min-h-32"
             >
@@ -328,7 +343,7 @@ export default async function DashboardPage() {
               </div>
               <p className="font-medium text-foreground">Crear Nueva Tarjeta</p>
               <p className="text-sm text-muted-foreground">Inicia una nueva campaña de lealtad</p>
-            </Link>}
+            </Link>
           </div>
         </div>
 
@@ -336,7 +351,7 @@ export default async function DashboardPage() {
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold text-foreground">Actividad Reciente</h2>
             <Link
-              href={userRecord.role === "admin" ? "/dashboard/stats#actividad-titulo" : "#actividad-titulo"}
+              href="/dashboard/stats#actividad-titulo"
               className="inline-flex min-h-11 items-center gap-1 text-sm text-primary hover:underline"
             >
               Ver toda
@@ -377,13 +392,6 @@ export default async function DashboardPage() {
           </div>
         </div>
       </div>
-
-      {userRecord.role !== "admin" && (
-        <>
-          <MetricasHistoricas businessLogo={business.logoUrl} />
-          <ActividadPaginada businessLogo={business.logoUrl} />
-        </>
-      )}
 
       {/* Mobile: link to docs */}
       <div className="lg:hidden">

@@ -40,10 +40,10 @@ export default async function DashboardLayout({
   if (businessAwaitingActivation) redirect("/onboarding")
 
   await syncExpiredEntitlements(prisma, userRecord.business.id)
-  const [closure, activeSubscription] = await Promise.all([
+  const [closure, activeSubscription] = userRecord.role === "admin" ? await Promise.all([
     prisma.accountClosure.findFirst({ where: { businessId: userRecord.business.id, status: { in: ["SCHEDULED", "PROCESSING", "FAILED"] } }, orderBy: { scheduledFor: "asc" }, select: { scheduledFor: true } }),
     prisma.subscription.findFirst({ where: { businessId: userRecord.business.id, status: "ACTIVE" }, orderBy: { createdAt: "desc" } }),
-  ])
+  ]) : [null, null]
   const accountPlan = activeSubscription ? resolveEffectiveEntitlements(activeSubscription).plan : null
   const planChangeEvents = accountPlan ? await prisma.billingAuditEvent.findMany({
     where: { businessId: userRecord.business.id, createdAt: { gt: userRecord.planChangeNoticeSeenAt } },

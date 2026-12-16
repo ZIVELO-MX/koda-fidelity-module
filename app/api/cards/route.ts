@@ -115,7 +115,8 @@ import type { CardSummary } from "@/lib/fidelity-contracts"
 export async function GET(request: NextRequest) {
   const requestId = requestIdFrom(request)
   try {
-    const { business } = await getBusinessFromSession()
+    const { business, user } = await getBusinessFromSession()
+    requireRole(user, "admin")
     await syncExpiredEntitlements(prisma, business.id)
 
     const cards = await prisma.loyaltyCard.findMany({
