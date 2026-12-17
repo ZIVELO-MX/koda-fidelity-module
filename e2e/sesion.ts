@@ -6,7 +6,7 @@ import { expect, type Page } from "@playwright/test"
  * Vivía copiado en cuatro specs. Además, cuando el primer paso no llevaba ni al
  * campo de contraseña ni al aviso de correo enviado, la espera agotaba sus 60s
  * y el fallo salía como "element(s) not found", sin decir por qué. Pasa de
- * verdad: si Supabase devuelve `over_email_send_rate_limit`, la pantalla enseña
+ * verdad: si el servicio de auth rechaza el envío por límite, la pantalla enseña
  * el error y ninguno de los dos destinos aparece. Con 26 pruebas por delante eso
  * son ocho minutos de espera para un diagnóstico equivocado.
  */
@@ -14,7 +14,7 @@ export async function entrar(
   page: Page,
   correo: string,
   clave: string,
-  destinos: string | readonly string[] = "/dashboard",
+  destinos: string | readonly string[] = "/",
 ) {
   await page.goto("/login")
   await page.getByLabel("Correo electrónico").fill(correo)

@@ -9,16 +9,15 @@ const { signIn, getUser, memberFind, customerFind, rateLimit, redirect } = vi.ho
   redirect: vi.fn(),
 }))
 
-vi.mock("@/lib/auth-service", () => ({ authService: { signIn } }))
-vi.mock("@/lib/config", () => ({ isAmplifyDeployment: false, config: { isDebugEmail: () => false } }))
+vi.mock("@/lib/amplify-auth", () => ({ postAmplifyAuth: signIn }))
+vi.mock("@/lib/config", () => ({ isAmplifyDemo: () => false, config: { isInviteOnly: false } }))
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { findUnique: memberFind },
     customerProfile: { findUnique: customerFind },
   },
 }))
-vi.mock("@/lib/supabase-server", () => ({ createClient: async () => ({ auth: { getUser } }) }))
-vi.mock("@/lib/supabase-admin", () => ({ createAdminClient: vi.fn() }))
+vi.mock("@/lib/current-auth-user", () => ({ getCurrentAuthUser: () => getUser() }))
 vi.mock("@/lib/auth-security", () => ({
   enforceRateLimit: rateLimit,
   normalizeEmail: (email: string) => email.toLowerCase(),
@@ -36,7 +35,7 @@ import { login, signup } from "./auth"
 describe("login destination for a QR customer", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    signIn.mockResolvedValue(undefined)
+    signIn.mockResolvedValue({ session: true })
     getUser.mockResolvedValue({ data: { user: { id: "auth-user-1" } } })
     memberFind.mockResolvedValue(null)
     customerFind.mockResolvedValue(null)
@@ -53,6 +52,23 @@ describe("login destination for a QR customer", () => {
 
     expect(redirect).toHaveBeenCalledWith("/join/card-123")
   })
+  it.each([
+    ["negocio", { businessId: "business-1" }, null, "/"],
+    ["cliente", null, { id: "customer-1" }, "/dashboard/my-cards"],
+    ["alta pendiente", { businessId: null }, null, "/onboarding"],
+    ["contraseña pendiente", { passwordSetupRequired: true }, null, "/dashboard/update-password"],
+  ])("abre el destino para %s", async (_tipo, member, customer, destination) => {
+    memberFind.mockResolvedValue(member)
+    customerFind.mockResolvedValue(customer)
+    const formData = new FormData()
+    formData.set("email", "usuario@example.com")
+    formData.set("password", "fixture-password")
+
+    await login({}, formData)
+
+    expect(redirect).toHaveBeenCalledWith(destination)
+  })
+
   it("registra una referencia del fallo sin el mensaje del proveedor ni el correo", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {})
     const data = new FormData()
@@ -76,7 +92,7 @@ describe("login destination for a QR customer", () => {
 })
 
 describe("signup password rules on the server", () => {
-  it("rejects a weak password sent straight to the action, before contacting Supabase", async () => {
+  it("rejects a weak password sent straight to the action, before contacting Amplify Auth", async () => {
     vi.clearAllMocks()
     const form = new FormData()
     for (const [key, value] of Object.entries({ email: "nuevo@example.com", password: "aaaaaaaa", confirm: "aaaaaaaa", accountType: "BUSINESS" })) form.set(key, value)

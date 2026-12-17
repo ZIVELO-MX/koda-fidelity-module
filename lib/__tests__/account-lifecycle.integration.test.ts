@@ -117,13 +117,13 @@ integration("account lifecycle PostgreSQL integration", () => {
     const trial = await activateManualSubscription(prisma, { businessId, plan: "LITE", billingInterval: "MONTHLY", periodStart })
     expect(trial.proTrialEndsAt).toEqual(trialEndsAt)
     expect(await getEntitlements(prisma, businessId, new Date("2026-02-28T11:59:59.999Z"))).toMatchObject({ plan: "PRO", trial: true })
-    vi.stubEnv("FID_AUTOMATIC_PRO_EXPIRY", undefined)
+    vi.stubEnv("AMPLIFY_ENVIRONMENT_NAME", "staging")
     expect(await syncExpiredEntitlements(prisma, businessId, trialEndsAt)).toMatchObject({ plan: "PRO", trial: true })
     expect(await syncExpiredEntitlementsBatch(prisma, trialEndsAt)).toBe(0)
     expect(await prisma.billingAuditEvent.count({ where: { idempotencyKey: `trial-expired:${trial.id}` } })).toBe(0)
     expect(await prisma.loyaltyCard.count({ where: { businessId, status: "ACTIVE" } })).toBe(2)
 
-    vi.stubEnv("FID_AUTOMATIC_PRO_EXPIRY", "true")
+    vi.stubEnv("AMPLIFY_ENVIRONMENT_NAME", "production")
     expect(await getEntitlements(prisma, businessId, trialEndsAt)).toMatchObject({ plan: "LITE", trial: false })
 
     await syncExpiredEntitlements(prisma, businessId, trialEndsAt)

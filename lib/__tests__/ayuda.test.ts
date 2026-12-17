@@ -4,7 +4,7 @@ import { TEMAS, temaDe } from "../ayuda"
 describe("temaDe", () => {
   it("da el tema exacto de la pantalla", () => {
     expect(temaDe("/dashboard/team")?.titulo).toBe("Equipo")
-    expect(temaDe("/dashboard")?.titulo).toBe("Panel")
+    expect(temaDe("/")?.titulo).toBe("Panel")
   })
 
   it("gana el prefijo más largo, no el primero que case", () => {

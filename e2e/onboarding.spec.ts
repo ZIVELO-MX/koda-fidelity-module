@@ -11,7 +11,7 @@ import { entrar } from "./sesion"
  *
  * No se llega a crear la primera tarjeta: `complete_card` crea una tarjeta de
  * verdad, y estas pruebas corren contra la base compartida. El recorrido
- * completo, con `onboarding:debug reset` como fixture, corre en CI.
+ * completo se valida en el preview de Amplify.
  */
 const CORREO = process.env.E2E_EMAIL
 const CLAVE = process.env.E2E_PASSWORD

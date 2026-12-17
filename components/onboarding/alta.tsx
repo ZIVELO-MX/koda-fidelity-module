@@ -418,7 +418,7 @@ export function Alta({ allowPlanSelectionWhileAwaitingActivation = false, autoAc
             configurado.
           </p>
           <Button asChild className="min-h-11">
-            <Link href="/dashboard">Ir a tu panel</Link>
+            <Link href="/">Ir a tu panel</Link>
           </Button>
         </div>
       </div>
@@ -1190,7 +1190,7 @@ function Paywall({
         const actual = await leerAlta()
         if (!vivo) return
         if (actual.status === "ACTIVE") {
-          router.replace("/dashboard")
+          router.replace("/")
           return
         }
       } catch {

@@ -1,77 +1,33 @@
-import { describe, it, expect, beforeEach, vi } from "vitest"
-import { config } from "../config"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { config, isAmplifyDemo, isAutomaticProExpiryEnabled, isEmailConfirmationRequired, isOnboardingSelfActivationEnabled } from "../config"
 
-function isInviteOnly() {
-  return process.env.INVITE_ONLY === "true"
-}
+afterEach(() => vi.unstubAllEnvs())
 
-describe("invite-only logic", () => {
-  beforeEach(() => {
-    delete process.env.INVITE_ONLY
+describe("INVITE_ONLY", () => {
+  it.each([[undefined, false], ["false", false], ["0", false], ["yes", false], ["", false], ["true", true]])(
+    "con %j el registro cerrado es %s",
+    (value, expected) => {
+      vi.stubEnv("INVITE_ONLY", value)
+      expect(config.isInviteOnly).toBe(expected)
+    },
+  )
+})
+
+describe("AMPLIFY_ENVIRONMENT_NAME", () => {
+  it("production es la demo: alta sin confirmar correo y Pro que vence solo", () => {
+    vi.stubEnv("AMPLIFY_ENVIRONMENT_NAME", "production")
+    expect([isAmplifyDemo(), isEmailConfirmationRequired(), isAutomaticProExpiryEnabled()]).toEqual([true, false, true])
   })
 
-  it("defaults to open registration when env is not set", () => {
-    expect(isInviteOnly()).toBe(false)
-  })
-
-  it("returns false when env is set to false", () => {
-    process.env.INVITE_ONLY = "false"
-    expect(isInviteOnly()).toBe(false)
-  })
-
-  it("returns true when env is set to true", () => {
-    process.env.INVITE_ONLY = "true"
-    expect(isInviteOnly()).toBe(true)
-  })
-
-  it("only enables invite-only mode for explicit true", () => {
-    process.env.INVITE_ONLY = "0"
-    expect(isInviteOnly()).toBe(false)
-    process.env.INVITE_ONLY = "yes"
-    expect(isInviteOnly()).toBe(false)
-    process.env.INVITE_ONLY = ""
-    expect(isInviteOnly()).toBe(false)
+  it.each([undefined, "staging", "dev"])("%j pide confirmar el correo y no vence el Pro", (value) => {
+    vi.stubEnv("AMPLIFY_ENVIRONMENT_NAME", value)
+    expect([isAmplifyDemo(), isEmailConfirmationRequired(), isAutomaticProExpiryEnabled()]).toEqual([false, true, false])
   })
 })
 
-describe("debug auth config", () => {
-  beforeEach(() => {
-    delete process.env.FID_DEBUG_AUTH
-    delete process.env.VERCEL_ENV
-    vi.stubEnv("NODE_ENV", "development")
-  })
-
-  it("allows only invalid.dev when explicitly enabled", () => {
-    process.env.FID_DEBUG_AUTH = "true"
-    expect(config.isDebugEmail("tester@invalid.dev")).toBe(true)
-    expect(config.isDebugEmail("tester@example.com")).toBe(false)
-  })
-
-  it("allows preview but never production", () => {
-    process.env.FID_DEBUG_AUTH = "true"
-    vi.stubEnv("NODE_ENV", "production")
-    process.env.VERCEL_ENV = "preview"
-    expect(config.isDebugEmail("tester@invalid.dev")).toBe(true)
-    process.env.VERCEL_ENV = "production"
-    expect(config.isDebugEmail("tester@invalid.dev")).toBe(false)
-  })
-
-  it("rejects production even when Vercel environment is absent", () => {
-    process.env.FID_DEBUG_AUTH = "true"
-    vi.stubEnv("NODE_ENV", "production")
-    delete process.env.VERCEL_ENV
-    expect(config.isDebugEmail("tester@invalid.dev")).toBe(false)
-  })
-})
-
-describe("wallet feature flag", () => {
-  beforeEach(() => delete process.env.FID_WALLET_ENABLED)
-
-  it("is disabled unless explicitly enabled", () => {
-    expect(config.isWalletEnabled).toBe(false)
-    process.env.FID_WALLET_ENABLED = "true"
-    expect(config.isWalletEnabled).toBe(true)
-    process.env.FID_WALLET_ENABLED = "1"
-    expect(config.isWalletEnabled).toBe(false)
+describe("FID_REQUIRE_MANUAL_ACTIVATION", () => {
+  it.each([[undefined, true], ["false", true], ["true", false]])("con %j el alta se activa sola: %s", (value, expected) => {
+    vi.stubEnv("FID_REQUIRE_MANUAL_ACTIVATION", value)
+    expect(isOnboardingSelfActivationEnabled()).toBe(expected)
   })
 })

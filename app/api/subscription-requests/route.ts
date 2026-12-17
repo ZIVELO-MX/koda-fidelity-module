@@ -65,7 +65,8 @@ function privateResponse(body: unknown, status = 200) {
 export async function GET(request: NextRequest) {
   const requestId = requestIdFrom(request)
   try {
-    const { business } = await getBusinessFromSession()
+    const { business, user } = await getBusinessFromSession()
+    requireRole(user, "admin")
     const saved = await getLatestSubscriptionRequest(prisma, business.id)
     return withRequestId(privateResponse({ request: publicRequest(saved, business.name) }), requestId)
   } catch (error) { return withRequestId(handleApiError(error, requestId), requestId) }

@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { LoyaltyCardPreview } from "@/components/loyalty-card-preview"
 import { RedesNegocio } from "@/components/join/redes-negocio"
-import { GoogleButton } from "@/components/auth/google-button"
 import {
   ArrowLeft, Mail, Loader2, Smartphone, ChevronDown, LogOut,
   EyeOff, Search, RefreshCw, AlertTriangle, Clock,
@@ -310,7 +309,7 @@ export default function DashboardMyCardsPage() {
         <div className="max-w-lg mx-auto space-y-6">
           {hasDashboard && (
             <div className="flex items-center justify-between mb-2">
-              <Link href="/dashboard" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
+              <Link href="/" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
                 <ArrowLeft className="h-4 w-4" />
                 Volver al dashboard
               </Link>

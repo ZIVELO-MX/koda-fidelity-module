@@ -2,11 +2,9 @@ import { withSerializableRetry } from "@/lib/serializable-retry"
 import { Prisma, PrismaClient, Subscription, SubscriptionPlan } from "@prisma/client"
 import { AccountReadOnlyError, ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/api-utils"
 import { primaryReplacement, requireCardChangeConfirmation } from "@/lib/card-change-confirmation"
-import { isAutomaticProExpiryEnabled } from "@/lib/config"
-import { createAdminClient } from "@/lib/supabase-admin"
+import { isAmplifyDemo, isAutomaticProExpiryEnabled } from "@/lib/config"
 import { avatarBucket, removeAvatar } from "@/lib/avatar-storage"
 import { amplifyAuthAdmin } from "@/lib/amplify-auth"
-import { isAmplifyDemo, isAmplifyDeployment } from "@/lib/config"
 
 type QueryDb = PrismaClient | Prisma.TransactionClient
 
@@ -449,51 +447,6 @@ export async function registerBusinessAvatar(db: PrismaClient, businessId: strin
   return db.businessAvatarAsset.create({ data: { businessId, storagePath: storagePath.trim() } })
 }
 
-export async function replaceCustomerAvatar(db: PrismaClient, profileId: string, bucket: string, storagePath: string) {
-  const profile = await db.customerProfile.findUnique({ where: { id: profileId } })
-  if (!profile) throw new NotFoundError("Perfil de cliente no encontrado")
-  return db.$transaction(async (tx) => {
-    if (profile.avatarPath) {
-      await tx.avatarCleanupJob.create({ data: { profileId, bucket, storagePath: profile.avatarPath } })
-    }
-    return tx.customerProfile.update({ where: { id: profileId }, data: { avatarPath: storagePath } })
-  })
-}
-
-export async function cleanupAvatarJob(db: PrismaClient, jobId: string) {
-  const job = await db.avatarCleanupJob.findUnique({ where: { id: jobId } })
-  if (!job) throw new NotFoundError("Trabajo de limpieza no encontrado")
-  try {
-    await removeAvatar(job.bucket, job.storagePath)
-    return db.avatarCleanupJob.update({ where: { id: job.id }, data: { status: "COMPLETED", attempts: { increment: 1 }, deletedAt: new Date(), lastError: null } })
-  } catch (error) {
-    return db.avatarCleanupJob.update({ where: { id: job.id }, data: { status: "FAILED", attempts: { increment: 1 }, lastError: error instanceof Error ? error.message : "Error de limpieza" } })
-  }
-}
-
-/**
- * Borra ya las fotos que el cliente reemplazó o quitó. `cleanupAvatarJob` no
- * tenía llamadores: los trabajos se quedaban PENDING y el archivo seguía en el
- * bucket. Si el borrado falla, el trabajo queda FAILED con su error y se
- * reintenta en el siguiente cambio de foto.
- */
-export async function cleanupPendingCustomerAvatars(db: PrismaClient, profileId: string) {
-  const jobs = await db.avatarCleanupJob.findMany({ where: { profileId, status: { not: "COMPLETED" } }, select: { id: true } })
-  await Promise.all(jobs.map((job) => cleanupAvatarJob(db, job.id)))
-}
-
-export async function cleanupBusinessAvatar(db: PrismaClient, assetId: string) {
-  const asset = await db.businessAvatarAsset.findUnique({ where: { id: assetId } })
-  if (!asset) throw new NotFoundError("Avatar no encontrado")
-  try {
-    const bucket = avatarBucket()
-    await removeAvatar(bucket, asset.storagePath)
-    return db.businessAvatarAsset.update({ where: { id: asset.id }, data: { status: "COMPLETED", attempts: { increment: 1 }, deletedAt: new Date(), lastError: null } })
-  } catch (error) {
-    return db.businessAvatarAsset.update({ where: { id: asset.id }, data: { status: "FAILED", attempts: { increment: 1 }, lastError: error instanceof Error ? error.message : "Error de limpieza" } })
-  }
-}
-
 async function prepareExecution(db: PrismaClient, closureId: string, businessId: string, now: Date) {
   const execution = await db.accountClosureExecution.upsert({
     where: { closureId },
@@ -527,15 +480,9 @@ async function runCleanupTask(db: PrismaClient, task: { id: string; kind: "BUSIN
   try {
     if (task.kind === "BUSINESS_AVATAR") {
       await removeAvatar(task.bucket!, task.storagePath!)
-    } else if (isAmplifyDeployment) {
+    } else {
       const { error } = await amplifyAuthAdmin().deleteUser({ userId: task.subjectId })
       if (error && error.status !== 404) throw error
-    } else {
-      const admin = createAdminClient()
-      const { error: signOutError } = await admin.auth.admin.signOut(task.subjectId, "global")
-      if (signOutError && !/not found/i.test(signOutError.message)) throw signOutError
-      const { error } = await admin.auth.admin.deleteUser(task.subjectId)
-      if (error && !/not found/i.test(error.message)) throw error
     }
     await db.accountClosureCleanupTask.update({ where: { id: task.id }, data: { status: "COMPLETED", attempts: { increment: 1 }, completedAt: new Date(), lastError: null } })
     return true

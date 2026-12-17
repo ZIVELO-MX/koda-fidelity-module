@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { createClient, userFindUnique, userUpdate, auditFindFirst, auditFindMany, getUser } = vi.hoisted(() => ({
-  createClient: vi.fn(),
+const { userFindUnique, userUpdate, auditFindFirst, auditFindMany, getUser } = vi.hoisted(() => ({
   userFindUnique: vi.fn(),
   userUpdate: vi.fn(),
   auditFindFirst: vi.fn(),
@@ -9,7 +8,7 @@ const { createClient, userFindUnique, userUpdate, auditFindFirst, auditFindMany,
   getUser: vi.fn(),
 }))
 
-vi.mock("@/lib/supabase-server", () => ({ createClient }))
+vi.mock("@/lib/current-auth-user", () => ({ getCurrentAuthUser: getUser }))
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { findUnique: userFindUnique, update: userUpdate },
@@ -22,7 +21,6 @@ import { acknowledgePlanChangeNotice } from "./plan-change-notice"
 describe("acknowledgePlanChangeNotice", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    createClient.mockResolvedValue({ auth: { getUser } })
     getUser.mockResolvedValue({ data: { user: { id: "auth-user" } } })
     userFindUnique.mockResolvedValue({ id: "member", businessId: "business", planChangeNoticeSeenAt: new Date("2026-01-01T00:00:00Z") })
     auditFindFirst.mockResolvedValue({ createdAt: new Date("2026-02-01T00:00:00Z"), metadata: { previousPlan: "PRO", effectivePlan: "LITE" } })

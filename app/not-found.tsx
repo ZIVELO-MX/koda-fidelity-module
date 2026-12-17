@@ -48,7 +48,7 @@ export default function NotFound() {
             </Link>
           </Button>
           <Button variant="outline" className="w-full sm:w-auto" asChild>
-            <Link href="/dashboard">
+            <Link href="/">
               <Coffee className="mr-2 h-4 w-4" />
               Ir al dashboard
             </Link>

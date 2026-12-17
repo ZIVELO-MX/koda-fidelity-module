@@ -10,9 +10,7 @@ const mocks = vi.hoisted(() => ({
   redirect: vi.fn((path: string) => { throw new Error(`redirect:${path}`) }),
 }))
 
-vi.mock("@/lib/supabase-server", () => ({
-  createClient: async () => ({ auth: { getUser: mocks.getUser } }),
-}))
+vi.mock("@/lib/current-auth-user", () => ({ getCurrentAuthUser: () => mocks.getUser() }))
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { findUnique: mocks.findUser },

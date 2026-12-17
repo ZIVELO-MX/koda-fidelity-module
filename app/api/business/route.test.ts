@@ -5,15 +5,15 @@ import { Prisma } from "@prisma/client"
 const { requireWritableBusinessPrincipal, update, upload, remove } = vi.hoisted(() => ({
   requireWritableBusinessPrincipal: vi.fn(), update: vi.fn(), upload: vi.fn(), remove: vi.fn(),
 }))
-const publicLogo = (path: string) => `https://storage.example.com/storage/v1/object/public/business-logos/${path}`
-vi.mock("@/lib/supabase-admin", () => ({ createAdminClient: () => ({ storage: {
-  from: () => ({ upload, remove, getPublicUrl: (path: string) => ({ data: { publicUrl: publicLogo(path) } }) }),
-} }) }))
+vi.mock("@/lib/amplify-storage", () => ({ uploadAmplifyObject: upload, removeAmplifyObject: remove }))
 vi.mock("@/lib/api-utils", async () => ({ ...(await vi.importActual<typeof import("@/lib/api-utils")>("@/lib/api-utils")), requireWritableBusinessPrincipal }))
 vi.mock("@/lib/prisma", () => ({ prisma: { business: { update } } }))
 vi.mock("@/lib/private-avatar", () => ({ withBusinessAvatarUrl: async (_db: unknown, business: unknown) => business }))
 
 import { PUT } from "./route"
+import { siteConfig } from "@/lib/site-config"
+
+const publicLogo = (path: string) => new URL(`/logos/${path}`, siteConfig.url).href
 
 const guardar = (body: unknown) => PUT({ json: async () => body, headers: new Headers() } as never)
 
@@ -23,8 +23,8 @@ describe("PUT /api/business", () => {
     vi.clearAllMocks()
     requireWritableBusinessPrincipal.mockResolvedValue({ business: { id: "biz1", logoUrl: null }, user: { id: "u1", role: "admin" } })
     update.mockReset().mockResolvedValue({ id: "biz1" })
-    upload.mockReset().mockResolvedValue({ error: null })
-    remove.mockReset().mockResolvedValue({ error: null })
+    upload.mockReset().mockResolvedValue(undefined)
+    remove.mockReset().mockResolvedValue(undefined)
   })
 
   it.each([
@@ -47,14 +47,14 @@ describe("PUT /api/business", () => {
     const logoUrl = `data:image/webp;base64,${image.toString("base64")}`
 
     expect((await guardar({ brandColor: "#F97316", logoUrl })).status).toBe(200)
-    const [path, buffer, options] = upload.mock.calls[0]
-    expect(options).toMatchObject({ contentType: "image/png", upsert: false })
+    const [bucket, path, buffer, contentType] = upload.mock.calls[0]
+    expect([bucket, contentType]).toEqual(["business-logos", "image/png"])
     expect(await sharp(buffer).metadata()).toMatchObject({ format: "png", width: 512, height: 256 })
     expect(update).toHaveBeenCalledWith({
       where: { id: "biz1", logoUrl: oldLogo },
       data: { brandColor: "#F97316", logoUrl: publicLogo(path) },
     })
-    expect(remove).toHaveBeenCalledWith([oldPath])
+    expect(remove).toHaveBeenCalledWith("business-logos", oldPath)
   })
 
   it("cleans up just the new upload when another session changed the logo", async () => {
@@ -69,7 +69,7 @@ describe("PUT /api/business", () => {
 
     const response = await guardar({ logoUrl: `data:image/png;base64,${image.toString("base64")}` })
     expect(response.status).toBe(409)
-    expect(remove).toHaveBeenCalledExactlyOnceWith([upload.mock.calls[0][0]])
+    expect(remove).toHaveBeenCalledExactlyOnceWith("business-logos", upload.mock.calls[0][1])
   })
 
   it("conserves a legacy AVIF logo when saving unrelated changes", async () => {
@@ -91,6 +91,6 @@ describe("PUT /api/business", () => {
     requireWritableBusinessPrincipal.mockResolvedValue({ business: { id: "biz1", logoUrl }, user: { role: "admin" } })
     expect((await guardar({ logoUrl: null })).status).toBe(200)
     expect(update).toHaveBeenCalledWith({ where: { id: "biz1", logoUrl }, data: { logoUrl: null } })
-    expect(remove).toHaveBeenCalledWith([oldPath])
+    expect(remove).toHaveBeenCalledWith("business-logos", oldPath)
   })
 })

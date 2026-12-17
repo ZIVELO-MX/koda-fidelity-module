@@ -21,7 +21,7 @@ export type Tema = {
 
 export const TEMAS: Tema[] = [
   {
-    ruta: "/dashboard",
+    ruta: "/",
     titulo: "Panel",
     preguntas: [
       {
@@ -165,7 +165,11 @@ export const TEMAS: Tema[] = [
  * `/dashboard/cards/nueva` caiga en Tarjetas y no en Panel.
  */
 export function temaDe(pathname: string): Tema | undefined {
-  return TEMAS.filter(
+  const tema = TEMAS.filter(
     (tema) => pathname === tema.ruta || pathname.startsWith(`${tema.ruta}/`),
   ).sort((a, b) => b.ruta.length - a.ruta.length)[0]
+
+  return tema ?? (pathname === "/dashboard" || pathname.startsWith("/dashboard/")
+    ? TEMAS.find((tema) => tema.ruta === "/")
+    : undefined)
 }

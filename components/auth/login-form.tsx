@@ -56,7 +56,7 @@ export function LoginForm() {
         </CardHeader>
         {/* Antes esta pantalla abría WhatsApp con un número escrito a mano en el
             código y pedía que alguien restableciera la contraseña a mano. El
-            enlace de recuperación lo manda Supabase, sirve una sola vez y
+            enlace de recuperación lo manda Amplify Auth, sirve una sola vez y
             termina en /dashboard/update-password. */}
         <form action={resetAction} onSubmit={() => setResetRequested(true)}>
           <CardContent className="space-y-4">
@@ -168,7 +168,7 @@ export function LoginForm() {
 
           {step === "email" ? (
             <div className="space-y-4">
-              <GoogleButton redirectTo={searchParams.get("next") ?? "/dashboard/my-cards"} />
+              <GoogleButton />
               <div className="relative">
                 <div className="absolute inset-0 flex items-center">
                   <span className="w-full border-t" />

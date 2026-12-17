@@ -27,7 +27,7 @@ describe("account lifecycle", () => {
   afterEach(() => vi.unstubAllEnvs())
 
   it("expires Lite Pro access at the stored boundary only when automatic expiry is enabled", () => {
-    vi.stubEnv("FID_AUTOMATIC_PRO_EXPIRY", "true")
+    vi.stubEnv("AMPLIFY_ENVIRONMENT_NAME", "production")
     const trialEndsAt = new Date("2026-02-28T12:00:00.000Z")
     const subscription = {
       plan: "LITE",
@@ -40,7 +40,7 @@ describe("account lifecycle", () => {
     expect(resolveEffectiveEntitlements({ ...subscription, proTrialEndsAt: null }, new Date("2026-01-31T12:00:00.000Z"))).toEqual({ plan: "LITE", trial: false })
     expect(resolveEffectiveEntitlements({ ...subscription, plan: "PRO", proTrialEndsAt: null }, new Date("2027-01-01T00:00:00.000Z"))).toEqual({ plan: "PRO", trial: false })
 
-    vi.stubEnv("FID_AUTOMATIC_PRO_EXPIRY", undefined)
+    vi.stubEnv("AMPLIFY_ENVIRONMENT_NAME", "staging")
     expect(resolveEffectiveEntitlements(subscription, trialEndsAt)).toEqual({ plan: "PRO", trial: true })
     expect(resolveEffectiveEntitlements({ ...subscription, proAccessGranted: false }, trialEndsAt)).toEqual({ plan: "LITE", trial: false })
   })

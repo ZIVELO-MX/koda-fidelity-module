@@ -17,11 +17,11 @@ const { mockPrisma, mockAuthUser, demo } = vi.hoisted(() => {
 vi.mock("@/lib/config", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/config")>(),
   isAmplifyDemo: demo,
+  // Como en lib/config: solo la demo deja entrar sin confirmar el correo.
+  isEmailConfirmationRequired: () => !demo(),
 }))
-vi.mock("@/lib/supabase-server", () => ({
-  createClient: vi.fn(async () => ({
-    auth: { getUser: vi.fn(async () => ({ data: { user: mockAuthUser.current }, error: null })) },
-  })),
+vi.mock("@/lib/current-auth-user", () => ({
+  getCurrentAuthUser: vi.fn(async () => ({ data: { user: mockAuthUser.current }, error: null })),
 }))
 
 vi.mock("@/lib/prisma", () => ({ prisma: mockPrisma }))
@@ -39,7 +39,7 @@ vi.mock("next/server", () => ({
 }))
 
 import { GET, POST } from "@/app/api/join/route"
-import { createClient } from "@/lib/supabase-server"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
 
 function makeRequest(body: unknown) {
   return { json: async () => body } as never
@@ -58,7 +58,6 @@ function authenticate(email = "a@b.com", confirmed = true) {
 beforeEach(() => {
   vi.clearAllMocks()
   demo.mockReturnValue(false)
-  vi.stubEnv("FID_REQUIRE_EMAIL_CONFIRMATION", undefined)
   authenticate()
   mockPrisma.loyaltyCard.findUnique.mockResolvedValue(validCard)
   mockPrisma.customer.findMany.mockResolvedValue([])
@@ -134,13 +133,6 @@ describe("POST /api/join", () => {
     expect(mockPrisma.customer.create).not.toHaveBeenCalled()
   })
 
-  it("joins with a session email awaiting confirmation by default", async () => {
-    authenticate("a@b.com", false)
-    const res = await POST(makeRequest({ name: "Ana", email: "a@b.com", cardId: "card1" }))
-    expect(res.status).toBe(200)
-    expect(mockPrisma.customer.create).toHaveBeenCalled()
-  })
-
   it("asocia el alta de demo a la identidad de la sesión, aunque el correo esté sin confirmar", async () => {
     demo.mockReturnValue(true)
     authenticate("a@b.com", false)
@@ -154,8 +146,7 @@ describe("POST /api/join", () => {
     expect(mockPrisma.customer.create).toHaveBeenCalledWith({ data: { name: "Ana", email: "a@b.com", cardId: "card1", profileId: "profile1" } })
   })
 
-  it("requires a confirmed session email when configured", async () => {
-    vi.stubEnv("FID_REQUIRE_EMAIL_CONFIRMATION", "true")
+  it("outside the demo requires a confirmed session email", async () => {
     authenticate("a@b.com", false)
     const res = await POST(makeRequest({ name: "Ana", email: "a@b.com", cardId: "card1" }))
     expect(res.status).toBe(401)
@@ -182,8 +173,8 @@ describe("POST /api/join", () => {
     )
   })
 
-  // El teclado del celular escribe «Ana@…» y Supabase guarda «ana@…». Al volver
-  // del enlace mágico la página repite el alta: tiene que encontrar la primera.
+  // El teclado del celular escribe «Ana@…» y Auth guarda «ana@…». Al volver a
+  // la página se repite el alta: tiene que encontrar la primera.
   it("guarda el correo en minúsculas y busca sin distinguir mayúsculas", async () => {
     authenticate("ANA@gmail.com")
     await POST(makeRequest({ name: "Ana", email: "  Ana@Gmail.COM ", cardId: "card1" }))
@@ -201,9 +192,7 @@ describe("POST /api/join", () => {
 // lo dejaba sin salida: la página mostraba un QR que el motor ya no sella.
 describe("un cliente dado de baja vuelve a unirse", () => {
   it("reactiva su registro cuando la sesión es de ese correo", async () => {
-    vi.mocked(createClient).mockResolvedValueOnce({
-      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { email: "A@b.com", email_confirmed_at: "2026-10-15T00:00:00.000Z" } } }) },
-    } as never)
+    vi.mocked(getCurrentAuthUser).mockResolvedValueOnce({ data: { user: { email: "A@b.com", email_confirmed_at: "2026-10-15T00:00:00.000Z" } } } as never)
     mockPrisma.customer.findMany.mockResolvedValue([{ id: "cust-baja", email: "a@b.com", isActive: false }])
     const res = await POST(makeRequest({ name: "Ana", email: "a@b.com", cardId: "card1" }))
     expect(await res.json()).toEqual({ customerId: "cust-baja", existing: false })
@@ -224,9 +213,7 @@ describe("un cliente dado de baja vuelve a unirse", () => {
   })
 
   it("en /join no devuelve un registro dado de baja como listo", async () => {
-    vi.mocked(createClient).mockResolvedValueOnce({
-      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { email: "a@b.com", email_confirmed_at: "2026-10-15T00:00:00.000Z" } } }) },
-    } as never)
+    vi.mocked(getCurrentAuthUser).mockResolvedValueOnce({ data: { user: { email: "a@b.com", email_confirmed_at: "2026-10-15T00:00:00.000Z" } } } as never)
     await GET({ url: "http://x/api/join?email=a%40b.com&cardId=card1" } as never)
     expect(mockPrisma.customer.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: { email: { equals: "a@b.com", mode: "insensitive" }, cardId: "card1", isActive: true },
@@ -263,15 +250,7 @@ describe("GET /api/join?email=", () => {
     )
   })
 
-  it("consulta las membresías propias sin confirmación por defecto", async () => {
-    authenticate("a@b.com", false)
-    const res = await GET({ url: "http://x/api/join?email=a%40b.com" } as never)
-    expect(res.status).toBe(200)
-    expect(mockPrisma.customer.findMany).toHaveBeenCalled()
-  })
-
-  it("exige confirmación para consultar membresías cuando está configurada", async () => {
-    vi.stubEnv("FID_REQUIRE_EMAIL_CONFIRMATION", "true")
+  it("fuera de la demo exige confirmación para consultar membresías", async () => {
     authenticate("a@b.com", false)
     const res = await GET({ url: "http://x/api/join?email=a%40b.com" } as never)
     expect(res.status).toBe(401)
@@ -279,9 +258,7 @@ describe("GET /api/join?email=", () => {
   })
 
   it("encuentra las tarjetas aunque el correo se haya guardado con mayúsculas", async () => {
-    vi.mocked(createClient).mockResolvedValueOnce({
-      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { email: "ana@gmail.com", email_confirmed_at: "2026-10-15T00:00:00.000Z" } } }) },
-    } as never)
+    vi.mocked(getCurrentAuthUser).mockResolvedValueOnce({ data: { user: { email: "ana@gmail.com", email_confirmed_at: "2026-10-15T00:00:00.000Z" } } } as never)
     mockPrisma.customer.findMany.mockResolvedValue([])
     const res = await GET({ url: "http://x/api/join?email=Ana%40Gmail.com" } as never)
     expect(res.status).toBe(200)
@@ -293,9 +270,7 @@ describe("GET /api/join?email=", () => {
   // Si la base resuelve `insensitive` con ILIKE, `_` es comodín: no puede
   // colarse la tarjeta de otro correo.
   it("solo devuelve las tarjetas de ese correo exacto", async () => {
-    vi.mocked(createClient).mockResolvedValueOnce({
-      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { email: "ana_l@x.com", email_confirmed_at: "2026-10-15T00:00:00.000Z" } } }) },
-    } as never)
+    vi.mocked(getCurrentAuthUser).mockResolvedValueOnce({ data: { user: { email: "ana_l@x.com", email_confirmed_at: "2026-10-15T00:00:00.000Z" } } } as never)
     mockPrisma.customer.findMany.mockResolvedValue([
       { id: "propia", email: "Ana_L@x.com", milestoneClaims: [], stampsLog: [] },
       { id: "ajena", email: "anaxl@x.com", milestoneClaims: [], stampsLog: [] },
@@ -317,9 +292,7 @@ describe("GET /api/join?email=", () => {
 // o se ofrecía canjear algo que el servidor rechaza.
 describe("GET /api/join con la meta del ciclo en curso", () => {
   it("entrega la meta, el saldo y la recompensa del ciclo", async () => {
-    vi.mocked(createClient).mockResolvedValueOnce({
-      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { email: "a@b.com", email_confirmed_at: "2026-10-15T00:00:00.000Z" } } }) },
-    } as never)
+    vi.mocked(getCurrentAuthUser).mockResolvedValueOnce({ data: { user: { email: "a@b.com", email_confirmed_at: "2026-10-15T00:00:00.000Z" } } } as never)
     mockPrisma.customer.findMany.mockResolvedValue([{
       id: "c1", email: "a@b.com", stamps: 9, milestoneClaims: [], stampsLog: [],
       card: { stampsRequired: 8, reward: "Café" },

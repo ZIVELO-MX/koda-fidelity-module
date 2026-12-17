@@ -1,16 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { NextRequest, NextResponse } from "next/server"
+import { NextRequest } from "next/server"
 
-const { getUser, createClient } = vi.hoisted(() => ({
-  getUser: vi.fn(),
-  createClient: vi.fn((request: Request) => ({
-    supabase: { auth: { getUser } },
-    response: NextResponse.next({ request: { headers: request.headers } }),
-  })),
-}))
-vi.mock("@/lib/supabase-req-res", () => ({
-  createSupabaseReqResClient: createClient,
-}))
+const { getUser } = vi.hoisted(() => ({ getUser: vi.fn() }))
+vi.mock("@/lib/amplify-auth", () => ({ getAmplifyUser: getUser }))
 
 import { proxy } from "./proxy"
 
@@ -20,21 +12,11 @@ describe("request id proxy context", () => {
     getUser.mockResolvedValue({ data: { user: { id: "auth-1" } } })
   })
 
-  it("keeps the landing static by skipping Supabase on root requests", async () => {
-    const response = await proxy(new NextRequest("http://localhost/"))
+  it("does not read the session on API requests", async () => {
+    const response = await proxy(new NextRequest("http://localhost/api/customers"))
 
     expect(response.status).toBe(200)
-    expect(createClient).not.toHaveBeenCalled()
     expect(getUser).not.toHaveBeenCalled()
-  })
-
-  it("forwards root auth callbacks without contacting Supabase", async () => {
-    const response = await proxy(new NextRequest("http://localhost/?code=auth-code&next=%2Fdashboard"))
-
-    expect(response.headers.get("location")).toBe(
-      "http://localhost/auth/callback?code=auth-code&next=%2Fdashboard",
-    )
-    expect(createClient).not.toHaveBeenCalled()
   })
 
   it("preserves an incoming id on API responses", async () => {
@@ -67,7 +49,7 @@ describe("escrituras a la API desde otro origen", () => {
       const response = await sellar({ origin, host: "localhost" })
       expect(response.status).toBe(403)
     }
-    expect(createClient).not.toHaveBeenCalled()
+    expect(getUser).not.toHaveBeenCalled()
   })
 
   it("deja pasar la escritura del propio origen y la que no trae Origin", async () => {
@@ -78,5 +60,27 @@ describe("escrituras a la API desde otro origen", () => {
   it("no toca las lecturas", async () => {
     const response = await proxy(new NextRequest("http://localhost/api/customers", { headers: { origin: "https://evil.example" } }))
     expect(response.status).toBe(200)
+  })
+})
+
+describe("sesión en el panel", () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it("sin sesión manda el panel al acceso", async () => {
+    getUser.mockResolvedValue({ data: { user: null } })
+    const response = await proxy(new NextRequest("http://localhost/dashboard/cards"))
+    expect(response.headers.get("location")).toBe("http://localhost/login")
+  })
+
+  it("el enlace de recuperación entra sin sesión y sin consultarla", async () => {
+    const response = await proxy(new NextRequest("http://localhost/dashboard/update-password?reason=recovery&token=t"))
+    expect(response.status).toBe(200)
+    expect(getUser).not.toHaveBeenCalled()
+  })
+
+  it("con sesión el acceso manda al panel", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "auth-1" } } })
+    const response = await proxy(new NextRequest("http://localhost/login"))
+    expect(response.headers.get("location")).toBe("http://localhost/")
   })
 })

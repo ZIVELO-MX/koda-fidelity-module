@@ -5,7 +5,6 @@ const { findActiveSubscription, findPendingProgress } = vi.hoisted(() => ({
   findPendingProgress: vi.fn(),
 }))
 
-vi.mock("@/lib/supabase-server", () => ({ createClient: vi.fn() }))
 vi.mock("@/lib/prisma", () => ({ prisma: {
   subscription: { findFirst: findActiveSubscription },
   onboardingProgress: { findFirst: findPendingProgress },

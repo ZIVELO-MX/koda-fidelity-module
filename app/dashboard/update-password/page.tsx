@@ -14,21 +14,9 @@ import { cn } from "@/lib/utils"
 
 const initialState: AuthResult = {}
 
-/**
- * A esta pantalla se llega por dos puertas distintas, y hasta ahora solo
- * hablaba de una:
- *
- *   - La invitación, donde alguien estrena su cuenta y de paso puede ponerse un
- *     apodo para el panel.
- *   - La recuperación, donde ya tiene cuenta y solo va a cambiar la contraseña.
- *     Pedirle ahí un apodo es preguntarle algo que no vino a hacer.
- *
- * El enlace de recuperación trae `?reason=recovery`, así que la pantalla
- * sabe por cuál entró.
- */
+/** Se llega solo desde el enlace de recuperación, que trae el token de Amplify Auth. */
 function CambiarContrasena() {
   const searchParams = useSearchParams()
-  const esRecuperacion = searchParams.get("reason") === "recovery"
   const recoveryToken = searchParams.get("token")
   const [state, action, pending] = useActionState(updatePassword, initialState)
   const [password, setPassword] = useState("")
@@ -44,13 +32,11 @@ function CambiarContrasena() {
         <CardHeader className="text-center">
           <CardTitle asChild>
             <h1 className="text-2xl">
-              {esRecuperacion ? "Crea una contraseña nueva" : "Configura tu cuenta"}
+              Crea una contraseña nueva
             </h1>
           </CardTitle>
           <CardDescription>
-            {esRecuperacion
-              ? "La anterior deja de servir en cuanto guardes esta."
-              : "Elige una contraseña personal. El apodo es opcional y lo puedes cambiar después."}
+            La anterior deja de servir en cuanto guardes esta.
           </CardDescription>
         </CardHeader>
 
@@ -105,37 +91,12 @@ function CambiarContrasena() {
               )}
             </div>
 
-            {!esRecuperacion && (
-              <div className="space-y-2">
-                <Label htmlFor="nickname">
-                  Apodo <span className="font-normal text-muted-foreground">(opcional)</span>
-                </Label>
-                <p className="text-xs text-muted-foreground">
-                  Se muestra en el panel en lugar de tu correo. Puedes cambiarlo en Configuración.
-                </p>
-                <Input
-                  id="nickname"
-                  name="nickname"
-                  type="text"
-                  placeholder="Escribe tu apodo"
-                  autoComplete="off"
-                  maxLength={40}
-                />
-              </div>
-            )}
-
             <Button
               type="submit"
               className="min-h-11 w-full active:scale-[0.97] transition-transform"
               disabled={pending || !reglasOk || !coinciden}
             >
-              {pending ? (
-                <Loader2 className="h-5 w-5 animate-spin" />
-              ) : esRecuperacion ? (
-                "Guardar contraseña"
-              ) : (
-                "Guardar y continuar"
-              )}
+              {pending ? <Loader2 className="h-5 w-5 animate-spin" /> : "Guardar contraseña"}
             </Button>
           </form>
         </CardContent>

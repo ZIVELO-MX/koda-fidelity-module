@@ -9,7 +9,7 @@ import { entrar } from "./sesion"
 
 const CORREO = process.env.E2E_EMAIL
 const CLAVE = process.env.E2E_PASSWORD
-const HAY_SUPABASE = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL)
+const HAY_AUTH = Boolean(process.env.AMPLIFY_BACKEND_URL)
 
 // Cada salto debe resolverse dentro de este margen. Es holgado a propósito: en
 // desarrollo la ruta se compila al primer pedido. Lo que caza es un destino que
@@ -23,12 +23,12 @@ const DESTINOS = [
   { grupo: "Negocio", nombre: "Marca", url: "/dashboard/branding", titulo: "Marca" },
   { grupo: "Negocio", nombre: "Equipo", url: "/dashboard/team", titulo: "Equipo" },
   { grupo: "Negocio", nombre: "Configuración", url: "/dashboard/settings", titulo: "Configuración" },
-  { grupo: "Operación", nombre: "Panel", url: "/dashboard", titulo: "Panel" },
+  { grupo: "Operación", nombre: "Panel", url: "/", titulo: "Panel" },
 ]
 
 
 test.describe("fluidez de la navegación", () => {
-  test.skip(!HAY_SUPABASE, "Requiere NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY")
+  test.skip(!HAY_AUTH, "Requiere AMPLIFY_BACKEND_URL y AMPLIFY_BACKEND_PUBLISHABLE_KEY")
   test.skip(!CORREO || !CLAVE, "Requiere E2E_EMAIL y E2E_PASSWORD de una cuenta admin de prueba")
 
   test.describe("escritorio", () => {
@@ -124,7 +124,7 @@ test.describe("fluidez de la navegación", () => {
 
       // Sin salida no vale: desde el escáner se vuelve al panel.
       await page.getByRole("link", { name: "Panel" }).first().click()
-      await page.waitForURL("**/dashboard", { timeout: MARGEN_MS })
+      await page.waitForURL((url) => url.pathname === "/", { timeout: MARGEN_MS })
       await expect(page.getByRole("heading", { name: "Panel", exact: true })).toBeVisible()
     })
 

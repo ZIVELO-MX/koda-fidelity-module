@@ -9,7 +9,7 @@ vi.mock("@/lib/api-utils", async importOriginal => ({
   ...await importOriginal<typeof import("@/lib/api-utils")>(),
   requireWritableBusinessPrincipal: getBusiness,
 }))
-vi.mock("@/lib/supabase-server", () => ({ createClient: async () => ({ auth: { getUser } }) }))
+vi.mock("@/lib/current-auth-user", () => ({ getCurrentAuthUser: () => getUser() }))
 
 import { DELETE as deactivate, PATCH as correct } from "./[id]/route"
 import { DELETE as hide } from "../my-cards/[customerId]/route"

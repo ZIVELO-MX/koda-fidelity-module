@@ -18,6 +18,9 @@ const nextConfig = {
     unoptimized: true,
   },
   allowedDevOrigins: ["192.168.1.188"],
+  async redirects() {
+    return [{ source: "/dashboard", destination: "/", permanent: false }]
+  },
   async headers() {
     // Estas rutas pueden incluir datos de la sesión, del negocio o del titular.
     const privateEndpoints = [

@@ -5,12 +5,9 @@ import type { Role } from "@prisma/client"
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 vi.mock("@/lib/actions/auth", () => ({ logout: vi.fn() }))
+const { toastInfo } = vi.hoisted(() => ({ toastInfo: vi.fn() }))
+vi.mock("sonner", () => ({ toast: { info: toastInfo, success: vi.fn(), error: vi.fn() } }))
 
-// El contrato de invitación es uno solo: el backend no crea la cuenta ni
-// devuelve contraseña, manda un enlace de un uso por correo y responde 202 con
-// la invitación. Lo que se prueba aquí es que la pantalla no anuncie un envío
-// que no puede confirmar, y que no enseñe una credencial aunque alguna
-// respuesta vieja se la mande.
 
 const BASE_PROPS = {
   currentUserId: "admin-1",
@@ -37,49 +34,19 @@ async function invitar() {
   fireEvent.click(screen.getByRole("button", { name: /Crear cuenta/i }))
 }
 
-describe("TeamClient, resultado de la invitación", () => {
+describe("TeamClient, invitar", () => {
   afterEach(() => {
     cleanup()
     vi.unstubAllGlobals()
   })
 
-  it("si llega una contraseña temporal, no se enseña: ese contrato se retiró", async () => {
-    responder({ user: { id: "u2", email: "maria@test.com", name: "María", role: "sellador", createdAt: new Date() }, temporaryPassword: "abc12345" })
+  it("avisa que no está disponible y no llama a la API", async () => {
+    responder({})
     render(<TeamClient {...BASE_PROPS} />)
     await invitar()
 
-    await waitFor(() => expect(screen.getByText("Invitación enviada")).toBeTruthy())
-    expect(screen.queryByText("abc12345")).toBeNull()
-    expect(screen.queryByRole("button", { name: /Compartir invitación/i })).toBeNull()
-  })
-
-  it("un 2xx de forma desconocida no se anuncia como enviado", async () => {
-    responder({ ok: true })
-    render(<TeamClient {...BASE_PROPS} />)
-    await invitar()
-
-    await waitFor(() => expect(screen.getByText(/no reconocemos/i)).toBeTruthy())
-    expect(screen.queryByText("Invitación enviada")).toBeNull()
-  })
-
-  it("con enlace de un uso dice que se envió y no inventa una contraseña", async () => {
-    responder({ invitation: { email: "maria@test.com", expiresAt: "2026-09-16T10:00:00.000Z" } }, 202)
-    render(<TeamClient {...BASE_PROPS} />)
-    await invitar()
-
-    await waitFor(() => expect(screen.getByText("Invitación enviada")).toBeTruthy())
-    expect(screen.queryByText("Contraseña temporal")).toBeNull()
-    expect(screen.queryByRole("button", { name: /Compartir invitación/i })).toBeNull()
-    expect(screen.getByText(/El enlace caduca el 16 de septiembre/)).toBeTruthy()
-  })
-
-  it("con enlace de un uso no añade a la lista a quien todavía no aceptó", async () => {
-    responder({ invitation: { email: "maria@test.com", expiresAt: "2026-09-16T10:00:00.000Z" } }, 202)
-    render(<TeamClient {...BASE_PROPS} />)
-    await invitar()
-
-    await waitFor(() => expect(screen.getByText("Invitación enviada")).toBeTruthy())
-    // Sigue habiendo una sola persona: María entra cuando use el enlace.
+    expect(toastInfo).toHaveBeenCalledWith("Funcionalidad no disponible en Amplify")
+    expect(fetch).not.toHaveBeenCalled()
     expect(screen.getAllByText(/1 \/ 3/).length).toBeGreaterThan(0)
   })
 })

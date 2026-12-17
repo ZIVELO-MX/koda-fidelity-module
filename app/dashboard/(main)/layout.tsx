@@ -1,12 +1,10 @@
 import { DashboardLayoutClient } from "@/components/dashboard/dashboard-layout-client"
-import { LocalDemoEventsMenu } from "@/components/dashboard/local-demo-events-menu"
 import { derivarMarca } from "@/lib/color-marca"
 import { prisma } from "@/lib/prisma"
 import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { resolveEffectiveEntitlements, syncExpiredEntitlements } from "@/lib/account-lifecycle"
 import { latestPlanChangeNotice } from "@/lib/plan-change-notice"
 import { avisoDelResumen } from "@/lib/resumen-mensual-servidor"
-import { isLocalDemoAdmin, localDemoEnabled } from "@/lib/local-demo-accounts"
 import { isAutomaticProExpiryEnabled } from "@/lib/config"
 import { getProMonthNotice } from "@/lib/pro-month-notice"
 import { redirect } from "next/navigation"
@@ -42,10 +40,10 @@ export default async function DashboardLayout({
   if (businessAwaitingActivation) redirect("/onboarding")
 
   await syncExpiredEntitlements(prisma, userRecord.business.id)
-  const [closure, activeSubscription] = await Promise.all([
+  const [closure, activeSubscription] = userRecord.role === "admin" ? await Promise.all([
     prisma.accountClosure.findFirst({ where: { businessId: userRecord.business.id, status: { in: ["SCHEDULED", "PROCESSING", "FAILED"] } }, orderBy: { scheduledFor: "asc" }, select: { scheduledFor: true } }),
     prisma.subscription.findFirst({ where: { businessId: userRecord.business.id, status: "ACTIVE" }, orderBy: { createdAt: "desc" } }),
-  ])
+  ]) : [null, null]
   const accountPlan = activeSubscription ? resolveEffectiveEntitlements(activeSubscription).plan : null
   const planChangeEvents = accountPlan ? await prisma.billingAuditEvent.findMany({
     where: { businessId: userRecord.business.id, createdAt: { gt: userRecord.planChangeNoticeSeenAt } },
@@ -98,7 +96,6 @@ export default async function DashboardLayout({
       >
         {children}
       </DashboardLayoutClient>
-      {localDemoEnabled() && isLocalDemoAdmin(userRecord) && <LocalDemoEventsMenu />}
     </div>
   )
 }

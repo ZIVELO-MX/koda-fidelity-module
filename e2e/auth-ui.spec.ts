@@ -35,26 +35,6 @@ test.describe("Auth UI", () => {
     await expect(page.getByRole("button", { name: "Enviarme un enlace de acceso" })).toHaveCount(0)
   })
 
-  // Con una cuenta real y la contraseña mal: así el error lo da el servidor, y
-  // no hay que dar de alta nada ni pedir un enlace mágico contra la base
-  // compartida, que es lo que pasaba con un correo inventado.
-  test("@auth-local login with invalid credentials shows error", async ({ page }) => {
-    if (process.env.CI) {
-      expect(process.env.E2E_EMAIL, "auth-local requiere la cuenta sembrada").toBeTruthy()
-      expect(process.env.FID_0019_LOCAL_E2E).toBe("true")
-    } else {
-      test.skip(!process.env.E2E_EMAIL, "Requiere E2E_EMAIL de una cuenta de negocio")
-    }
-
-    await page.goto("/login")
-    await page.getByLabel("Correo electrónico").fill(process.env.E2E_EMAIL!)
-    await page.getByRole("button", { name: "Continuar", exact: true }).click()
-    await page.locator("#password").fill("una-contraseña-que-no-es")
-    await page.getByRole("button", { name: "Iniciar sesión" }).click()
-
-    await expect(page.getByText("Correo o contraseña incorrectos.", { exact: true })).toBeVisible()
-  })
-
   test("unauthenticated access to dashboard redirects to login", async ({ page }) => {
     await page.goto("/dashboard")
     await page.waitForURL("**/login")
@@ -73,4 +53,10 @@ test.describe("Auth UI", () => {
     await page.goto("/login")
     await page.waitForURL("**/login")
   })
+})
+
+test("la raíz de la app abre el inicio de sesión", async ({ page }) => {
+  await page.goto("/")
+  await expect(page).toHaveURL(/\/login$/)
+  await expect(page.getByRole("heading", { name: "Iniciar sesión" })).toBeVisible()
 })

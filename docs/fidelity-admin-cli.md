@@ -18,8 +18,7 @@ Para cambiar un plan o emitir un aviso en Desarrollo, el archivo también necesi
 `BILLING_INTERNAL_SECRET`, `NEXT_PUBLIC_BASE_URL=http://localhost:3000` y,
 opcionalmente, `BILLING_OPERATOR`. Arranca la API local con `pnpm dev` desde el
 mismo repositorio y archivo de entorno antes de ejecutar la CLI. La API y la CLI
-deben compartir el mismo secreto. Si la conexión directa de Supabase requiere IPv6,
-usa el pooler IPv4 para `DATABASE_URL`.
+deben compartir el mismo secreto.
 
 El secreto puede ser un valor aleatorio generado para este entorno local, por ejemplo
 con `openssl rand -hex 32`. Guárdalo solo en `.env.development.local`; nunca lo
@@ -27,8 +26,7 @@ añadas al repositorio.
 
 Los archivos locales de entorno están excluidos de Git. La CLI carga el archivo
 de Desarrollo, valida la URL de PostgreSQL y muestra el nombre del entorno y el
-host antes de consultar. No imprime la URL completa, usuarios ni contraseñas. Al usar
-Supabase desde una red sin IPv6, configura `DATABASE_URL` con el transaction pooler IPv4.
+host antes de consultar. No imprime la URL completa, usuarios ni contraseñas.
 
 La CLI limita su cliente Prisma a una conexión y consulta de forma secuencial. El límite
 se aplica en memoria al proceso; no cambia el archivo de entorno.

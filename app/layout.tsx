@@ -1,11 +1,9 @@
 import type { Metadata } from 'next'
 import localFont from 'next/font/local'
-import { Analytics } from '@vercel/analytics/next'
 import { ServiceWorkerRegister } from '@/components/service-worker-register'
 import { ThemeProvider } from '@/components/theme-provider'
 import { Toaster } from '@/components/ui/sonner'
 import { siteConfig } from '@/lib/site-config'
-import { isAmplifyDeployment } from '@/lib/config'
 import './globals.css'
 
 // Switzer es la tipografía del ADN de KODA. Vive en Fontshare, no en Google
@@ -32,16 +30,6 @@ const jetbrains = localFont({
   // también en la landing, que no tiene una sola. Se descarga cuando alguna
   // pantalla la pide.
   preload: false,
-})
-
-// Playfair en cursiva es el acento del diseño aprobado de la landing. No se
-// usa en el panel: ahí manda Switzer sola.
-const playfair = localFont({
-  src: '../public/fonts/playfair-display-latin-700-italic.woff2',
-  style: 'italic',
-  weight: '700',
-  variable: '--font-playfair',
-  display: 'swap',
 })
 
 export const metadata: Metadata = {
@@ -119,13 +107,12 @@ export default function RootLayout({
   // suave hasta el inicio se ve como un salto raro.
   return (
     <html lang="es-MX" className="bg-background" data-scroll-behavior="smooth" suppressHydrationWarning>
-      <body className={`${switzer.variable} ${jetbrains.variable} ${playfair.variable} font-sans antialiased`}>
+      <body className={`${switzer.variable} ${jetbrains.variable} font-sans antialiased`}>
         <ThemeProvider attribute="class" defaultTheme="light" disableTransitionOnChange>
           {children}
           <Toaster richColors closeButton position="bottom-right" />
         </ThemeProvider>
         <ServiceWorkerRegister />
-        {process.env.NODE_ENV === 'production' && !isAmplifyDeployment && process.env.KODA_LOCAL_ENVIRONMENT !== 'true' && <Analytics />}
       </body>
     </html>
   )

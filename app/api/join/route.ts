@@ -199,9 +199,9 @@ function conMetaDelCiclo<T extends {
   return { ...customer, stamps: ciclo.balance, card: { ...customer.card, stampsRequired: ciclo.configuration.stampsRequired, reward: ciclo.configuration.reward } }
 }
 
-// Supabase guarda el correo en minúsculas y el teclado del celular suele
-// escribir «Ana@…». Comparar tal cual no encontraba al cliente al volver del
-// enlace mágico, y la página lo daba de alta otra vez.
+// Auth guarda el correo en minúsculas y el teclado del celular suele escribir
+// «Ana@…». Comparar tal cual no encontraba al cliente al volver a la página, y
+// la página lo daba de alta otra vez.
 // ponytail: `insensitive` no usa el índice de email; si la tabla crece, pasar a
 // minúsculas los correos existentes y volver a igualdad exacta.
 const mismoCorreo = (email: string) => ({ equals: email, mode: "insensitive" as const })

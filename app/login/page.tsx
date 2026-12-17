@@ -3,9 +3,7 @@ import Link from "next/link"
 import { CheckCircle2 } from "lucide-react"
 import { Suspense } from "react"
 import { LoginForm } from "@/components/auth/login-form"
-import { LocalDemoMenu } from "@/components/auth/local-demo-menu"
 import { LoyaltyCardPreview } from "@/components/loyalty-card-preview"
-import { localDemoAccounts, localDemoEnabled } from "@/lib/local-demo-accounts"
 import { siteConfig } from "@/lib/site-config"
 
 const brandingFeatures = [
@@ -30,7 +28,7 @@ export default function LoginPage() {
           </div>
           <div className="ml-auto flex w-full max-w-[44rem] flex-1 flex-col justify-between gap-8 p-8 xl:p-12 2xl:mx-auto 2xl:max-w-4xl">
             <div className="min-h-11">
-              <Link href="/" className="relative z-10 inline-flex min-h-11 w-fit items-center gap-2 2xl:absolute 2xl:top-12 2xl:left-[max(3rem,calc(100%_-_41rem))]">
+              <Link href={siteConfig.landingUrl} className="relative z-10 inline-flex min-h-11 w-fit items-center gap-2 2xl:absolute 2xl:top-12 2xl:left-[max(3rem,calc(100%_-_41rem))]">
                 <Image src="/short-logo.svg" alt="Koda" width={36} height={36} className="size-9 shrink-0" />
                 <span className="text-lg font-semibold text-white">Koda Fidelity</span>
               </Link>
@@ -76,7 +74,7 @@ export default function LoginPage() {
         {/* Right form panel */}
         <div className="mr-auto flex w-full max-w-[44rem] flex-col items-center justify-center p-6 sm:p-8 max-lg:ml-auto 2xl:[&>[data-slot=card]]:max-w-lg">
           <div className="lg:hidden mb-8">
-            <Link href="/" className="inline-flex min-h-11 items-center gap-2">
+            <Link href={siteConfig.landingUrl} className="inline-flex min-h-11 items-center gap-2">
               <Image src="/short-logo.svg" alt="Koda" width={32} height={32} className="size-8 shrink-0" />
               <span className="font-semibold text-foreground">Koda Fidelity</span>
             </Link>
@@ -87,7 +85,6 @@ export default function LoginPage() {
         </div>
 
       </div>
-      {localDemoEnabled() && <LocalDemoMenu accounts={localDemoAccounts.map(({ id, label }) => ({ id, label }))} />}
     </div>
   )
 }

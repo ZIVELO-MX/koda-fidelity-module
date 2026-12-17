@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Koda Fidelity",
     short_name: "Koda",
     description: "Tarjetas de fidelidad digitales para tu negocio",
-    start_url: "/dashboard",
+    start_url: "/",
     display: "standalone",
     background_color: "#ffffff",
     theme_color: "#f97316",

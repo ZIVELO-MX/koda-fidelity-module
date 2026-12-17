@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from "vitest"
 
-vi.mock("@/lib/supabase-server", () => ({ createClient: vi.fn() }))
 vi.mock("@/lib/prisma", () => ({ prisma: {} }))
 vi.mock("next/server", () => ({
   NextResponse: { json: vi.fn() },

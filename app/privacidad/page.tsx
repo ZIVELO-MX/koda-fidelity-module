@@ -95,7 +95,7 @@ export default function PrivacidadPage() {
     <div className="landing min-h-screen bg-background forced-light">
       <main className="mx-auto max-w-2xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
         <Link
-          href="/"
+          href={siteConfig.landingUrl}
           className="inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />

@@ -15,7 +15,7 @@ export const metadata: Metadata = {
  * explicación: ni planes, ni cobro, ni una sola pregunta sobre el negocio.
  *
  * La sesión se comprueba aquí y no en el proxy: añadir la ruta a su matcher
- * haría que cada visita pidiera el usuario a Supabase, y esta pantalla ya es
+ * haría que cada visita pidiera el usuario a Amplify Auth, y esta pantalla ya es
  * de servidor.
  */
 export default async function OnboardingPage() {

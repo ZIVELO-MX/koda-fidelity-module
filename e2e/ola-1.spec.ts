@@ -34,13 +34,6 @@ async function desborda(page: Page): Promise<boolean> {
 }
 
 test.describe("el panel resuelve la sesión antes de cargar datos", () => {
-  // El proxy construye su cliente de Supabase antes de que la página responda,
-  // así que sin credenciales esta ruta ni siquiera llega al servidor de la app.
-  test.skip(
-    !process.env.NEXT_PUBLIC_SUPABASE_URL,
-    "Requiere NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY",
-  )
-
   // Regresión: los redirect() vivían dentro del try, y como funcionan lanzando
   // NEXT_REDIRECT, el catch se los tragaba y pintaba "Error al cargar el panel".
   test("sin sesión, /dashboard manda al login y no muestra el error de carga", async ({ page }) => {

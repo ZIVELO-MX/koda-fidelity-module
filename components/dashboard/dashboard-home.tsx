@@ -1,0 +1,411 @@
+import { DashboardPageHeader } from "@/components/dashboard/page-header"
+import Link from "next/link"
+import { redirect } from "next/navigation"
+import { Button } from "@/components/ui/button"
+import { StatCard } from "@/components/dashboard/stat-card"
+import { ActivityRow } from "@/components/dashboard/activity-row"
+import type { LoyaltyCard, StampLog } from "@prisma/client"
+import { prisma } from "@/lib/prisma"
+import { isAutomaticProExpiryEnabled } from "@/lib/config"
+import { getCurrentAuthUser } from "@/lib/current-auth-user"
+import { ProgramThumbnail } from "@/components/dashboard/program-thumbnail"
+import { ProgramBackdrop, ProgramStatus, programPanel } from "@/components/dashboard/program-identity"
+import { daysUntilExpiry, isExpired } from "@/lib/card-utils"
+import { inicioDelDia, inicioDelDiaAnterior } from "@/lib/dia-local"
+import { getProMonthNotice } from "@/lib/pro-month-notice"
+import { findNearRewardPreview, summarizeActiveCardCustomers } from "@/lib/dashboard-card-metrics"
+import { Users, Stamp, Gift, Plus, ArrowRight, AlertCircle, Eye, AlertTriangle } from "lucide-react"
+
+function contraAyer(hoy: number, ayer: number): {
+  change: string
+  changeType: "positive" | "negative" | "neutral"
+} {
+  const diferencia = hoy - ayer
+  if (diferencia === 0) return { change: "Igual que ayer a esta hora", changeType: "neutral" }
+  return {
+    change: `${Math.abs(diferencia)} ${diferencia > 0 ? "más" : "menos"} que ayer a esta hora`,
+    changeType: diferencia > 0 ? "positive" : "negative",
+  }
+}
+
+export default async function DashboardPage() {
+  // La sesión y el negocio se resuelven fuera del try: redirect() funciona
+  // lanzando NEXT_REDIRECT, y el catch de abajo se lo tragaría, pintando un
+  // error de carga en vez de mandar al login.
+  const { data: { user } } = await getCurrentAuthUser()
+
+  if (!user) {
+    redirect("/login")
+  }
+
+  const userRecord = await prisma.user.findUnique({
+    where: { authUserId: user.id },
+    select: { businessId: true, role: true },
+  })
+
+  if (!userRecord?.businessId) {
+    redirect("/login")
+  }
+
+  const business = await prisma.business.findUnique({
+    where: { id: userRecord.businessId },
+    select: { id: true, name: true, nickname: true, timezone: true, brandColor: true, logoUrl: true, iconName: true },
+  })
+
+  if (!business) {
+    redirect("/login")
+  }
+
+  if (userRecord.role !== "admin") {
+    return (
+      <DashboardPageHeader title="Panel" description={business.nickname ?? business.name}>
+        <Button size="touch" variant="outline" asChild>
+          <Link href="/dashboard/customers">
+            <Users className="size-4" aria-hidden="true" />
+            Clientes
+          </Link>
+        </Button>
+        <Button size="touch" asChild>
+          <Link href="/dashboard/scan">
+            <Stamp className="size-4" aria-hidden="true" />
+            Escáner
+          </Link>
+        </Button>
+      </DashboardPageHeader>
+    )
+  }
+
+  const ahora = new Date()
+  const inicioDeHoy = inicioDelDia(ahora, business.timezone)
+  const inicioDeAyer = inicioDelDiaAnterior(ahora, business.timezone)
+  // Hoy va a medias y ayer está completo, así que ayer se corta a la misma hora
+  // del día. Si no, la comparación diría "menos que ayer" toda la mañana.
+  const corteDeAyer = new Date(inicioDeAyer.getTime() + (ahora.getTime() - inicioDeHoy.getTime()))
+
+  let proTrialEndsAt: Date | null = null
+  let loadingError = false
+  let cards: (LoyaltyCard & { effectiveTheme: { code: string } | null })[] = []
+  let allLogs: (StampLog & { customer: { name: string; card: { name: string } } | null })[] = []
+  let totals: Awaited<ReturnType<typeof summarizeActiveCardCustomers>> = []
+  let aUnSello: Awaited<ReturnType<typeof findNearRewardPreview>> = []
+  let logsDelPeriodo: { type: string; createdAt: Date }[] = []
+  let altasDelPeriodo: { createdAt: Date }[] = []
+
+  try {
+    const [fetchedCards, fetchedLogs, fetchedPeriodo, fetchedAltas, fetchedTotals, fetchedNearReward, activeSubscription] = await Promise.all([
+      prisma.loyaltyCard.findMany({
+        where: { businessId: business.id, isActive: true },
+        include: { effectiveTheme: { select: { code: true } } },
+        orderBy: { createdAt: "desc" },
+      }),
+      // La lista solo distingue sello y canje: un alta, una tarjeta llena o una
+      // sorpresa salían como «Canjeó su recompensa».
+      prisma.stampLog.findMany({
+        where: { customer: { card: { businessId: business.id } }, type: { in: ["stamp", "redeem"] } },
+        orderBy: { createdAt: "desc" },
+        take: 10,
+        include: {
+          customer: { select: { name: true, card: { select: { name: true } } } },
+        },
+      }),
+      prisma.stampLog.findMany({
+        where: {
+          customer: { card: { businessId: business.id } },
+          createdAt: { gte: inicioDeAyer },
+        },
+        select: { type: true, createdAt: true },
+      }),
+      prisma.customer.findMany({
+        where: { card: { businessId: business.id }, createdAt: { gte: inicioDeAyer } },
+        select: { createdAt: true },
+      }),
+      summarizeActiveCardCustomers(business.id),
+      findNearRewardPreview(business.id),
+      !isAutomaticProExpiryEnabled()
+        ? prisma.subscription.findFirst({
+            where: { businessId: business.id, status: "ACTIVE" },
+            orderBy: { createdAt: "desc" },
+            select: { plan: true, proAccessGranted: true, proTrialEndsAt: true },
+          })
+        : null,
+    ])
+
+    if (activeSubscription?.plan === "LITE" && activeSubscription.proAccessGranted) {
+      proTrialEndsAt = activeSubscription.proTrialEndsAt
+    }
+
+    cards = fetchedCards
+    allLogs = fetchedLogs
+    logsDelPeriodo = fetchedPeriodo
+    altasDelPeriodo = fetchedAltas
+    totals = fetchedTotals
+    aUnSello = fetchedNearReward
+  } catch {
+    loadingError = true
+  }
+
+  if (loadingError) {
+    return (
+      <div className="text-center py-20 space-y-4">
+        <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mx-auto">
+          <AlertCircle className="h-8 w-8 text-red-600" />
+        </div>
+        <div>
+          <h2 className="text-xl font-bold text-foreground mb-2">Error al cargar el panel</h2>
+          <p className="text-muted-foreground">Ocurrió un error inesperado. Intenta de nuevo.</p>
+        </div>
+        <Button asChild>
+          <Link href="/">Reintentar</Link>
+        </Button>
+      </div>
+    )
+  }
+
+  const deHoy = (fecha: Date) => fecha >= inicioDeHoy
+  const deAyerALaMismaHora = (fecha: Date) => fecha >= inicioDeAyer && fecha < corteDeAyer
+
+  const contar = (tipo: string, dentro: (fecha: Date) => boolean) =>
+    logsDelPeriodo.filter((l) => l.type === tipo && dentro(l.createdAt)).length
+
+  const sellosHoy = contar("stamp", deHoy)
+  const canjesHoy = contar("redeem", deHoy)
+  const altasHoy = altasDelPeriodo.filter((c) => deHoy(c.createdAt)).length
+  const altasAyer = altasDelPeriodo.filter((c) => deAyerALaMismaHora(c.createdAt)).length
+
+  const soonExpiring = cards
+    .map((c) => ({ ...c, daysLeft: daysUntilExpiry(c.expiresAt, business.timezone) }))
+    .filter((c) => c.daysLeft !== null && c.daysLeft >= 0 && c.daysLeft <= 7)
+
+  const totalsByCard = new Map(totals.map(total => [total.cardId, total]))
+  const totalAUnSello = Number(aUnSello[0]?.total ?? 0)
+  const hora = new Intl.DateTimeFormat("es-MX", {
+    timeZone: business.timezone, hour: "2-digit", minute: "2-digit", hour12: false,
+  })
+  const dia = new Intl.DateTimeFormat("es-MX", {
+    timeZone: business.timezone, day: "numeric", month: "short",
+  })
+
+  const proMonthNotice = getProMonthNotice(proTrialEndsAt, business.timezone, ahora)
+
+  const hayAtencion = aUnSello.length > 0 || soonExpiring.length > 0
+
+  return (
+    <div className="dashboard-content-enter space-y-8">
+      <DashboardPageHeader title="Panel" description={<>¡Bienvenido, {business.nickname ?? business.name}! Esto es lo que está pasando.</>}>
+          <Button size="touch" variant="outline" asChild>
+            <Link href="/dashboard/scan">
+              <Stamp className="size-4" aria-hidden="true" />
+              Escáner
+            </Link>
+          </Button>
+          <Button size="touch" asChild>
+            <Link href="/dashboard/cards/new">
+              <Plus className="size-4" aria-hidden="true" />
+              Crear Tarjeta
+            </Link>
+          </Button>
+      </DashboardPageHeader>
+
+      {proMonthNotice && (
+        <aside aria-labelledby="pro-trial-notice-title" className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-800 dark:bg-amber-950/20">
+          <AlertTriangle aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <div>
+            <h2 id="pro-trial-notice-title" className="text-sm font-semibold text-foreground">
+              {proMonthNotice.title}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {proMonthNotice.description}
+            </p>
+          </div>
+        </aside>
+      )}
+
+      {hayAtencion && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800 px-4 py-3 flex gap-3">
+          <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <div className="space-y-3 min-w-0">
+            {aUnSello.length > 0 && (
+              <div className="space-y-1">
+                <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">
+                  {totalAUnSello === 1
+                    ? "Un cliente está a un sello de completar"
+                    : `${totalAUnSello} clientes están a un sello de completar`}
+                </p>
+                <ul className="space-y-0.5">
+                  {aUnSello.map((cliente) => (
+                    <li key={cliente.id} className="text-sm text-amber-700 dark:text-amber-400">
+                      <span className="font-medium">{cliente.nombre}</span>
+                      {" — "}
+                      {cliente.tarjeta}
+                    </li>
+                  ))}
+                </ul>
+                {totalAUnSello > aUnSello.length && (
+                  <p className="text-sm text-amber-700 dark:text-amber-400">
+                    Se muestran {aUnSello.length} de {totalAUnSello}. <Link href="/dashboard/customers" className="underline">Ver clientes</Link>
+                  </p>
+                )}
+              </div>
+            )}
+
+            {soonExpiring.length > 0 && (
+              <div className="space-y-1">
+                <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">
+                  {soonExpiring.length === 1 ? "Una tarjeta vence pronto" : `${soonExpiring.length} tarjetas vencen pronto`}
+                </p>
+                <ul className="space-y-0.5">
+                  {soonExpiring.map((c) => (
+                    <li key={c.id} className="text-sm text-amber-700 dark:text-amber-400">
+                      <Link href={`/dashboard/cards/${c.id}`} className="hover:underline font-medium">{c.name}</Link>
+                      {" — "}
+                      {c.daysLeft === 0 ? "vence hoy" : `${c.daysLeft} día${c.daysLeft !== 1 ? "s" : ""}`}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold text-foreground">Hoy</h2>
+          <Link href="/dashboard/stats" className="inline-flex min-h-11 items-center gap-1 text-sm text-primary hover:underline">
+              Ver estadísticas
+              <ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
+        </div>
+        <div className="grid sm:grid-cols-3 gap-4">
+          <StatCard
+            title="Sellos de hoy"
+            value={sellosHoy}
+            icon={Stamp}
+            {...contraAyer(sellosHoy, contar("stamp", deAyerALaMismaHora))}
+          />
+          <StatCard
+            title="Canjes de hoy"
+            value={canjesHoy}
+            icon={Gift}
+            {...contraAyer(canjesHoy, contar("redeem", deAyerALaMismaHora))}
+          />
+          <StatCard
+            title="Clientes nuevos hoy"
+            value={altasHoy}
+            icon={Users}
+            {...contraAyer(altasHoy, altasAyer)}
+          />
+        </div>
+      </div>
+
+      <div className="space-y-6">
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-foreground">Tus Tarjetas de Lealtad</h2>
+            <Link
+              href="/dashboard/cards"
+              className="inline-flex min-h-11 items-center text-sm text-primary hover:underline"
+            >
+              Ver todas
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
+            {cards.map((card) => {
+              const customers = totalsByCard.get(card.id)?._count._all ?? 0
+              const stamps = totalsByCard.get(card.id)?._sum.stamps ?? 0
+              return (
+                <Link key={card.id} href={`/dashboard/cards/${card.id}`} aria-label={`Ver tarjeta: ${card.name}`}
+                  className={`${programPanel} relative isolate grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-center gap-3 p-3 focus-visible:ring-2 focus-visible:ring-ring sm:p-4`}
+                  style={{ borderTopColor: card.brandColor }}>
+                  <ProgramBackdrop color={card.brandColor} themeCode={card.effectiveTheme?.code} iconName={card.iconName} />
+                  <ProgramThumbnail name={card.name} color={card.brandColor} iconName={card.iconName} logo={business.logoUrl}
+                    stampGoal={card.stampsRequired} textColor={card.textColor} themeCode={card.effectiveTheme?.code} finishCode={card.effectiveFinishCode} />
+                  <div className="min-w-0 space-y-2">
+                    <h3 className="line-clamp-2 break-words text-sm font-semibold">{card.name}</h3>
+                    <ProgramStatus expired={isExpired(card.expiresAt)} />
+                    <dl className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+                      <div><dt>Clientes</dt><dd className="text-base font-semibold text-foreground">{customers}</dd></div>
+                      <div><dt>Sellos</dt><dd className="text-base font-semibold text-foreground">{stamps}</dd></div>
+                    </dl>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+                      <Eye className="size-3.5" aria-hidden /> Ver tarjeta
+                    </span>
+                  </div>
+                </Link>
+              )
+            })}
+            <Link
+              href="/dashboard/cards/new"
+              className="bg-muted/50 rounded-2xl border-2 border-dashed border-border hover:border-primary/50 hover:bg-muted transition-colors flex flex-col items-center justify-center text-center p-5 min-h-32"
+            >
+              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-3">
+                <Plus className="h-6 w-6 text-primary" />
+              </div>
+              <p className="font-medium text-foreground">Crear Nueva Tarjeta</p>
+              <p className="text-sm text-muted-foreground">Inicia una nueva campaña de lealtad</p>
+            </Link>
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-foreground">Actividad Reciente</h2>
+            <Link
+              href="/dashboard/stats#actividad-titulo"
+              className="inline-flex min-h-11 items-center gap-1 text-sm text-primary hover:underline"
+            >
+              Ver toda
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+          <div className="bg-card rounded-2xl border border-border px-4">
+            {allLogs.length === 0 ? (
+              <div className="text-center text-sm text-muted-foreground py-6">
+                Aún no hay actividad. Crea una tarjeta y comparte el código QR.
+              </div>
+            ) : (
+              <ul className="divide-y divide-border">
+                {allLogs.map((log) => (
+                  <ActivityRow
+                    key={log.id}
+                    icon={
+                      <div className={`flex size-8 items-center justify-center rounded-lg ${
+                        log.type === "stamp" ? "bg-primary/10 text-primary" : "bg-green-100 text-green-700"
+                      }`}>
+                        {log.type === "stamp" ? <Stamp className="size-4" /> : <Gift className="size-4" />}
+                      </div>
+                    }
+                    title={log.customer?.name ?? "Cliente"}
+                    detail={[
+                      log.type === "stamp" ? "Recibió un sello" : "Canjeó su recompensa",
+                      log.customer?.card.name,
+                    ].filter(Boolean).join(" · ")}
+                    trailing={
+                      <time dateTime={log.createdAt.toISOString()}>
+                        {(deHoy(log.createdAt) ? hora : dia).format(log.createdAt)}
+                      </time>
+                    }
+                  />
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile: link to docs */}
+      <div className="lg:hidden">
+        <Link
+          href="/dashboard/docs"
+          className="flex items-center justify-between p-4 bg-card rounded-2xl border border-border hover:shadow-md transition-shadow"
+        >
+          <div>
+            <p className="font-medium text-foreground">Documentación</p>
+            <p className="text-sm text-muted-foreground">Conoce más sobre la plataforma</p>
+          </div>
+          <ArrowRight className="h-5 w-5 text-muted-foreground shrink-0" />
+        </Link>
+      </div>
+    </div>
+  )
+}

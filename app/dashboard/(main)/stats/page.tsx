@@ -19,7 +19,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
     select: { role: true, business: { select: { id: true, name: true, logoUrl: true, timezone: true, createdAt: true, monthlySummaryEnabled: true } } },
   })
 
-  if (!member?.business || member.role !== "admin") redirect("/dashboard")
+  if (!member?.business || member.role !== "admin") redirect("/")
 
   // Un mes fuera de la lista (abierto, futuro o anterior al alta) abre el último cerrado.
   const { business } = member
