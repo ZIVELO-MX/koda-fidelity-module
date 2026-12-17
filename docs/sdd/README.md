@@ -71,4 +71,4 @@ para desarrollo local. Pendientes de especificar; no representan alcance aprobad
 - [Despliegue y alcance de AWS Amplify 1.3.0](./1.3.0-amplify.md).
 - [Editor de códigos QR y verificación de impresión](./1.3.0-editor-qr.md).
 - [Listado administrativo de tarjetas](./1.3.0-listado-tarjetas.md).
-- [Salida a producción](./1.3.0-salida-a-produccion.md): migraciones, configuración, bucket de logos y prueba rápida para desplegar 1.3.0.
+- [Salida a producción en Amplify Gen 3](./1.3.0-salida-a-produccion.md): entornos, flujo de despliegue, migraciones, tareas programadas, prueba rápida y reversión.
