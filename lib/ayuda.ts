@@ -130,11 +130,6 @@ export const TEMAS: Tema[] = [
         respuesta:
           "El sellador atiende el día a día: ve tarjetas y clientes, sella y canjea. El admin además edita tarjetas, marca, configuración y el propio equipo. La comparación completa está en el botón Ver permisos por rol.",
       },
-      {
-        pregunta: "¿Cómo invito a alguien?",
-        respuesta:
-          "Con el botón Invitar colaborador. Se crea su cuenta con una contraseña temporal que tendrá que cambiar al entrar, y la compartes desde el mismo panel.",
-      },
     ],
   },
   {

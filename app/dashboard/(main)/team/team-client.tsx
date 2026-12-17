@@ -1,13 +1,11 @@
 "use client"
 
-import { toast } from "sonner"
-
 import { DashboardPageHeader } from "@/components/dashboard/page-header"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import {
-  UserPlus, UserMinus, UsersRound, Shield, Stamp,
-  Check, X, ChevronRight, Loader2, Lock, Clock,
+  UserMinus, UsersRound, Shield, Stamp,
+  Check, X, Loader2, Lock, Clock,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -34,8 +32,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
 import type { Role } from "@prisma/client"
@@ -127,12 +123,6 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
   const router = useRouter()
   const [users, setUsers] = useState<TeamUser[]>(initialUsers)
 
-  // Invite modal state
-  const [inviteOpen, setInviteOpen] = useState(false)
-  const [inviteName, setInviteName] = useState("")
-  const [inviteEmail, setInviteEmail] = useState("")
-  const [inviteRole, setInviteRole] = useState<Role>("sellador")
-
   // Comparacion de permisos, a peticion
   const [permisosOpen, setPermisosOpen] = useState(false)
 
@@ -146,15 +136,6 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
   const [removeError, setRemoveError] = useState<string | null>(null)
 
   const isAtLimit = users.length >= memberLimit
-
-  const resetInviteModal = () => {
-    setInviteName("")
-    setInviteEmail("")
-    setInviteRole("sellador")
-  }
-
-  // Las invitaciones siguen desactivadas en Amplify.
-  const handleInvite = () => toast.info("Funcionalidad no disponible en Amplify")
 
   /**
    * El servidor rechaza por permisos y protege al último administrador. Antes
@@ -228,17 +209,12 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
       <DashboardPageHeader title="Equipo" description={users.length === 1
               ? `1 / ${memberLimit}, solo tú tienes acceso al negocio`
               : `${users.length} / ${memberLimit} personas con acceso`}>
-        {isAtLimit ? (
+        {/* Invitar colaborador vuelve cuando las invitaciones funcionen en Amplify. */}
+        {isAtLimit && (
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground border border-border rounded-lg px-3 py-2">
             <Lock className="h-3.5 w-3.5" />
             Límite alcanzado
           </div>
-        ) : (
-          <Button size="touch" onClick={() => { resetInviteModal(); setInviteOpen(true) }} >
-            <UserPlus className="h-4 w-4" />
-            <span className="hidden sm:inline">Invitar colaborador</span>
-            <span className="sm:hidden">Invitar</span>
-          </Button>
         )}
       </DashboardPageHeader>
 
@@ -251,14 +227,7 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
             </div>
             <div>
               <p className="font-semibold text-foreground">Tu equipo está vacío</p>
-              <p className="text-sm text-muted-foreground mt-1 max-w-xs">
-                Invita a un colaborador para que pueda sellar tarjetas y atender clientes desde su propio acceso.
-              </p>
             </div>
-            <Button onClick={() => { resetInviteModal(); setInviteOpen(true) }} variant="outline" className="mt-2 min-h-11 gap-2">
-              <UserPlus className="h-4 w-4" />
-              Invitar primer colaborador
-            </Button>
           </div>
         ) : (
           <>
@@ -383,90 +352,6 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
             </DialogDescription>
           </DialogHeader>
           <ComparacionDeRoles />
-        </DialogContent>
-      </Dialog>
-
-      {/* ── Invite modal ── */}
-      <Dialog
-        open={inviteOpen}
-        onOpenChange={(open) => { if (!open) { setInviteOpen(false); resetInviteModal() } else setInviteOpen(true) }}
-      >
-        <DialogContent
-          className="sm:max-w-md max-h-[90svh] flex flex-col overflow-hidden"
-          onPointerDownOutside={(e) => e.preventDefault()}
-          onEscapeKeyDown={(e) => e.preventDefault()}
-        >
-            <>
-              <DialogHeader>
-                <DialogTitle>Invitar colaborador</DialogTitle>
-                <DialogDescription>
-                  Se creará una cuenta con acceso limitado. El colaborador recibirá una contraseña temporal que deberá cambiar en su primer inicio de sesión.
-                </DialogDescription>
-              </DialogHeader>
-
-              <div className="space-y-5 py-2 overflow-y-auto flex-1 min-h-0">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="invite-name">Nombre</Label>
-                    <Input
-                      id="invite-name"
-                      value={inviteName}
-                      onChange={(e) => setInviteName(e.target.value)}
-                      placeholder="Escribe el nombre"
-                      autoComplete="off"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="invite-email">Correo electrónico</Label>
-                    <Input
-                      id="invite-email"
-                      type="email"
-                      value={inviteEmail}
-                      onChange={(e) => setInviteEmail(e.target.value)}
-                      placeholder="Escribe el correo"
-                      autoComplete="off"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="invite-role">Nivel de acceso</Label>
-                  <Select value={inviteRole} onValueChange={(val) => setInviteRole(val as Role)}>
-                    <SelectTrigger id="invite-role" className="h-11 w-full gap-1.5">
-                      <SelectValue placeholder="Selecciona el nivel de acceso" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="sellador">
-                        <span className="flex items-center gap-1.5">
-                          <Stamp className="h-3.5 w-3.5" aria-hidden="true" />
-                          Sellador
-                        </span>
-                      </SelectItem>
-                      <SelectItem value="admin">
-                        <span className="flex items-center gap-1.5">
-                          <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-                          Admin
-                        </span>
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground">{ROLE_CONFIG[inviteRole].description}</p>
-                </div>
-              </div>
-
-              <div className="flex gap-2 justify-end">
-                <Button variant="outline" className="min-h-11" onClick={() => { setInviteOpen(false); resetInviteModal() }}>
-                  Cancelar
-                </Button>
-                <Button
-                  onClick={handleInvite}
-                  disabled={!inviteName.trim() || !inviteEmail.trim()}
-                  className="min-h-11 gap-2"
-                >
-                  <ChevronRight className="h-4 w-4" />Crear cuenta
-                </Button>
-              </div>
-            </>
         </DialogContent>
       </Dialog>
 

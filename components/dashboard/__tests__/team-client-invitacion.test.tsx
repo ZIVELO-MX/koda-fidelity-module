@@ -5,8 +5,6 @@ import type { Role } from "@prisma/client"
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 vi.mock("@/lib/actions/auth", () => ({ logout: vi.fn() }))
-const { toastInfo } = vi.hoisted(() => ({ toastInfo: vi.fn() }))
-vi.mock("sonner", () => ({ toast: { info: toastInfo, success: vi.fn(), error: vi.fn() } }))
 
 
 const BASE_PROPS = {
@@ -27,26 +25,14 @@ function responder(cuerpo: unknown, status = 200) {
   }))
 }
 
-async function invitar() {
-  fireEvent.click(screen.getAllByRole("button", { name: /invitar/i })[0])
-  fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "María" } })
-  fireEvent.change(screen.getByLabelText("Correo electrónico"), { target: { value: "maria@test.com" } })
-  fireEvent.click(screen.getByRole("button", { name: /Crear cuenta/i }))
-}
-
 describe("TeamClient, invitar", () => {
-  afterEach(() => {
-    cleanup()
-    vi.unstubAllGlobals()
-  })
+  afterEach(() => cleanup())
 
-  it("avisa que no está disponible y no llama a la API", async () => {
-    responder({})
+  it("no ofrece invitar mientras las invitaciones no funcionen en Amplify", () => {
     render(<TeamClient {...BASE_PROPS} />)
-    await invitar()
 
-    expect(toastInfo).toHaveBeenCalledWith("Funcionalidad no disponible en Amplify")
-    expect(fetch).not.toHaveBeenCalled()
+    expect(screen.queryAllByRole("button", { name: /invitar/i })).toHaveLength(0)
+    expect(screen.queryByRole("button", { name: /Crear cuenta/i })).toBeNull()
     expect(screen.getAllByText(/1 \/ 3/).length).toBeGreaterThan(0)
   })
 })

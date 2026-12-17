@@ -25,9 +25,9 @@ const lacksText = (text: string | RegExp) => screen.queryAllByText(text).length 
 describe("TeamClient — member limit UI", () => {
   afterEach(() => cleanup())
 
-  it("shows invite button when under limit (1 member)", () => {
+  it("hides invite button under limit while invitations are off in Amplify", () => {
     render(<TeamClient {...BASE_PROPS} initialUsers={[makeUser("admin-1", "admin")]} />)
-    expect(screen.getAllByRole("button", { name: /invitar/i }).length).toBeGreaterThan(0)
+    expect(screen.queryAllByRole("button", { name: /invitar/i }).length).toBe(0)
   })
 
   it("shows '1 / 3' counter when there is 1 member", () => {
@@ -38,11 +38,6 @@ describe("TeamClient — member limit UI", () => {
   it("shows '2 / 3' counter with 2 members", () => {
     render(<TeamClient {...BASE_PROPS} initialUsers={[makeUser("admin-1", "admin"), makeUser("user-2")]} />)
     expect(hasText(/2 \/ 3/)).toBe(true)
-  })
-
-  it("shows invite button when 2 members (under limit of 3)", () => {
-    render(<TeamClient {...BASE_PROPS} initialUsers={[makeUser("admin-1", "admin"), makeUser("user-2")]} />)
-    expect(screen.getAllByRole("button", { name: /invitar/i }).length).toBeGreaterThan(0)
   })
 
   it("hides invite button when at limit (3 members)", () => {
