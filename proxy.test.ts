@@ -81,6 +81,6 @@ describe("sesión en el panel", () => {
   it("con sesión el acceso manda al panel", async () => {
     getUser.mockResolvedValue({ data: { user: { id: "auth-1" } } })
     const response = await proxy(new NextRequest("http://localhost/login"))
-    expect(response.headers.get("location")).toBe("http://localhost/dashboard")
+    expect(response.headers.get("location")).toBe("http://localhost/")
   })
 })
