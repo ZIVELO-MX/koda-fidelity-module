@@ -160,6 +160,24 @@ describe("POST /api/join", () => {
     expect(mockPrisma.loyaltyCard.findUnique).not.toHaveBeenCalled()
   })
 
+  // Con la sesión del negocio abierta, la página daba de alta al dueño como su propio cliente.
+  it("rechaza que el negocio dueño de la tarjeta se dé de alta como cliente", async () => {
+    mockPrisma.user.findUnique.mockResolvedValueOnce({ businessId: "business1" })
+    const res = await POST(makeRequest({ name: "Ana", email: "a@b.com", cardId: "card1" }))
+    expect(res.status).toBe(403)
+    expect(await res.json()).toMatchObject({ code: "KF-JOIN-OWN-CARD", error: "Esta tarjeta es de tu negocio: no puedes darte de alta como cliente." })
+    expect(mockPrisma.user.findUnique).toHaveBeenCalledWith({ where: { authUserId: "auth-user-1" }, select: { businessId: true } })
+    expect(mockPrisma.customer.create).not.toHaveBeenCalled()
+    expect(mockPrisma.stampLog.create).not.toHaveBeenCalled()
+  })
+
+  it("deja unirse a quien trabaja en otro negocio", async () => {
+    mockPrisma.user.findUnique.mockResolvedValueOnce({ businessId: "otro-negocio" })
+    const res = await POST(makeRequest({ name: "Ana", email: "a@b.com", cardId: "card1" }))
+    expect(res.status).toBe(200)
+    expect(mockPrisma.customer.create).toHaveBeenCalled()
+  })
+
   it("creates customer with trimmed name on happy path", async () => {
     const res = await POST(makeRequest({ name: "  Ana  ", email: "a@b.com", cardId: "card1" }))
     expect(res.status).toBe(200)

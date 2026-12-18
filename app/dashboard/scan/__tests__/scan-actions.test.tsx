@@ -71,6 +71,18 @@ describe("Escáner, una sola acción primaria", () => {
     expect(screen.getByText(/faltan 7 sellos para poder canjear/i)).toBeVisible()
   })
 
+  it("con un solo sello de diferencia lo dice en singular", async () => {
+    await seleccionar(9)
+    expect(screen.getByText("Falta 1 sello para poder canjear.")).toBeVisible()
+  })
+
+  it("tras el primer sello dice «1 sello», no «1 sellos»", async () => {
+    await seleccionar(0)
+    fetchMock.mockResolvedValueOnce({ ok: true, status: 200, headers: new Headers(), json: async () => ({ event: "stamp" }) })
+    fireEvent.click(screen.getByRole("button", { name: /agregar sello/i }))
+    expect(await screen.findByText("Ana García ahora tiene 1 sello")).toBeVisible()
+  })
+
   it("con la tarjeta llena se invierte, y sellar dice por qué no se puede", async () => {
     await seleccionar(10)
     expect(screen.getByRole("button", { name: /agregar sello/i })).toBeDisabled()

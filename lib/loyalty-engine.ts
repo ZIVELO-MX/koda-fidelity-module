@@ -142,7 +142,8 @@ export async function executeLoyaltyOperation(db: Db, input: OperationInput): Pr
         result = { customer: updated, event: "stamp", message: `${customer.name} now has ${nextBalance} stamps`, milestoneClaim, operationId, cycleId: cycle.id }
       } else {
         const balance = cycle?.balance ?? customer.stamps
-        if (balance < configuration.stampsRequired) throw new ValidationError(`Faltan ${configuration.stampsRequired - balance} sellos para poder canjear.`)
+        const faltan = configuration.stampsRequired - balance
+        if (faltan > 0) throw new ValidationError(`${faltan === 1 ? "Falta 1 sello" : `Faltan ${faltan} sellos`} para poder canjear.`)
         if (!cycle) {
           cycle = await tx.loyaltyCycle.create({ data: { customerId: customer.id, cardId: customer.card.id, configurationId: configuration.id, balance }, include: { configuration: true } })
         }

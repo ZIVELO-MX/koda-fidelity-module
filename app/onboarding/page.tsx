@@ -27,6 +27,11 @@ export default async function OnboardingPage() {
     select: { role: true, businessId: true, business: { select: { id: true, name: true } } },
   })
 
+  // Un cliente no tiene alta de negocio: veía «Cuenta no encontrada» y un reintento inútil.
+  if (!userRecord && await prisma.customerProfile.findUnique({ where: { authUserId: user.id }, select: { id: true } })) {
+    redirect("/dashboard/my-cards")
+  }
+
   if (userRecord?.businessId && userRecord.business) {
     const [activeSubscription, latestPlanEvent] = await Promise.all([
       prisma.subscription.findFirst({

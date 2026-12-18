@@ -48,7 +48,8 @@ export class AccountReadOnlyError extends Error {
 }
 
 export class ForbiddenError extends Error {
-  constructor(message = "Forbidden") {
+  /** `code` deja a la pantalla distinguir un rechazo concreto de la falta de permisos. */
+  constructor(message = "Forbidden", readonly code = "KF-ACCESS-001") {
     super(message)
     this.name = "ForbiddenError"
   }
@@ -245,7 +246,7 @@ export function handleApiError(error: unknown, requestId: string = randomUUID())
     return NextResponse.json({ error: error.message, code: "KF-AUTH-001", action: "Inicia sesión de nuevo.", requestId, retryable: false }, { status: 401, headers: { "x-request-id": requestId } })
   }
   if (error instanceof ForbiddenError) {
-    return NextResponse.json({ error: error.message, code: "KF-ACCESS-001", action: "Solicita permisos a un administrador.", requestId, retryable: false }, { status: 403, headers: { "x-request-id": requestId } })
+    return NextResponse.json({ error: error.message, code: error.code, action: "Solicita permisos a un administrador.", requestId, retryable: false }, { status: 403, headers: { "x-request-id": requestId } })
   }
   if (error instanceof NotFoundError) {
     return NextResponse.json({ error: error.message, code: "KF-CUSTOMER-001", action: "Verifica el identificador solicitado.", requestId, retryable: false }, { status: 404, headers: { "x-request-id": requestId } })

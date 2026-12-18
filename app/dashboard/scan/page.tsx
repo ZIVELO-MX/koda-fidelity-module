@@ -515,7 +515,7 @@ function ScanPageInner() {
 
                     {!completa && (
                       <p className="text-sm text-muted-foreground text-center">
-                        Faltan {selectedCustomer.maxStamps - selectedCustomer.stamps} sellos para poder canjear.
+                        {selectedCustomer.maxStamps - selectedCustomer.stamps === 1 ? "Falta 1 sello" : `Faltan ${selectedCustomer.maxStamps - selectedCustomer.stamps} sellos`} para poder canjear.
                       </p>
                     )}
                   </div>
@@ -547,7 +547,7 @@ function ScanPageInner() {
                 <p className="text-muted-foreground">
                   {scanState === "redeemed"
                     ? `${selectedCustomer.name} ha canjeado su recompensa`
-                    : `${selectedCustomer.name} ahora tiene ${selectedCustomer.stamps} sellos`}
+                    : `${selectedCustomer.name} ahora tiene ${selectedCustomer.stamps} ${selectedCustomer.stamps === 1 ? "sello" : "sellos"}`}
                 </p>
               </div>
 

@@ -22,7 +22,9 @@ export function SignupForm({ isInviteOnly }: { isInviteOnly: boolean }) {
   const [confirm, setConfirm] = useState("")
   const [email, setEmail] = useState(searchParams.get("email") ?? "")
   const [step, setStep] = useState<1 | 2>(1)
-  const [accountType, setAccountType] = useState<"BUSINESS" | "CUSTOMER" | null>(searchParams.get("accountType") === "CUSTOMER" ? "CUSTOMER" : null)
+  // El alta que viene del QR de una tarjeta es de cliente: ahí no se ofrece abrir un negocio.
+  const soloCliente = searchParams.get("accountType") === "CUSTOMER"
+  const [accountType, setAccountType] = useState<"BUSINESS" | "CUSTOMER" | null>(soloCliente ? "CUSTOMER" : null)
 
   const allRequirementsMet = password.length > 0 && cumpleLasReglas(password)
   const passwordsMatch = confirm.length > 0 && password === confirm
@@ -194,7 +196,7 @@ export function SignupForm({ isInviteOnly }: { isInviteOnly: boolean }) {
             {accountType === "CUSTOMER" && <div className="space-y-2"><Label htmlFor="name">Tu nombre</Label><Input id="name" name="name" placeholder="Escribe tu nombre" autoComplete="name" defaultValue={searchParams.get("name") ?? ""} required maxLength={120} /></div>}
             <fieldset className="space-y-3">
               <legend className="text-sm font-medium">Elige una opción</legend>
-              {[{type:"BUSINESS" as const,title:"Soy un negocio",description:"Crea una tarjeta de sellos para tus clientes."},{type:"CUSTOMER" as const,title:"Soy un cliente",description:"Guarda y consulta tus tarjetas de lealtad."}].map((option) => (
+              {[{type:"BUSINESS" as const,title:"Soy un negocio",description:"Crea una tarjeta de sellos para tus clientes."},{type:"CUSTOMER" as const,title:"Soy un cliente",description:"Guarda y consulta tus tarjetas de lealtad."}].filter((option) => !soloCliente || option.type === "CUSTOMER").map((option) => (
                 <label key={option.type} className={cn("block w-full cursor-pointer rounded-xl border p-4 text-left transition-all focus-within:ring-2 focus-within:ring-ring hover:border-2 hover:border-primary", accountType === option.type ? "border-primary bg-primary/5" : "border-border")}>
                   <input type="radio" name="accountType" value={option.type} required checked={accountType === option.type} onChange={() => setAccountType(option.type)} className="sr-only" />
                   <span className="flex items-start gap-3">
