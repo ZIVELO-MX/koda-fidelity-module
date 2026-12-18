@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server"
 import { render, screen, within } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
-import { LoyaltyCardPreview } from "@/components/loyalty-card-preview"
+import { LoyaltyCardPreview, columnasDeSellos } from "@/components/loyalty-card-preview"
 
 describe("LoyaltyCardPreview", () => {
   it("uses the configured stamp icon instead of the card icon", () => {
@@ -53,5 +53,11 @@ describe("LoyaltyCardPreview", () => {
     expect(html).toContain("radial-gradient(")
     expect(html).toContain("color:#FFFFFF")
     expect(html).toMatch(/radial-gradient\([^,]*,\s*#F59E0B/i)
+  })
+})
+
+describe("columnasDeSellos", () => {
+  it("reparte los sellos en filas parejas de hasta cinco", () => {
+    expect([1, 3, 5, 6, 7, 8, 9, 10, 12, 100].map(columnasDeSellos)).toEqual([1, 3, 5, 3, 4, 4, 5, 5, 4, 5])
   })
 })

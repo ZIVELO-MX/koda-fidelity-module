@@ -119,7 +119,7 @@ export function FidelityQrSection({ business, href, filename }: {
                       ))}
                   </div>
                   <QrField label={`Separación · ${spacing} px`}>
-                    {id => <input id={id} type="range" min={4} max={20} step={2} value={spacing} className="w-full accent-primary"
+                    {id => <input id={id} type="range" min={4} max={20} step={2} value={spacing} className="h-6 w-full accent-primary"
                       onChange={event => setSpacing(event.currentTarget.valueAsNumber)} />}
                   </QrField>
                 </QrSettingsDisclosure>

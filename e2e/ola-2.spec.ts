@@ -96,7 +96,7 @@ test.describe("ola 2, tarjetas y códigos", () => {
         await expect(page.getByRole("heading", { name: nombre, exact: true })).toBeVisible()
         // Acotado a la línea de cifras: "Clientes" también es un destino del menú.
         const cifras = page.locator("dl").first()
-        for (const cifra of ["Clientes", "Sellos", "Listos para canjear", "Vencimiento"]) {
+        for (const cifra of ["Clientes", "Sellos en curso", "Listos para canjear", "Vencimiento"]) {
           await expect(cifras.getByText(cifra, { exact: true })).toBeVisible()
         }
         expect(await desborda(page), `detalle en ${ancho.nombre}`).toBe(false)

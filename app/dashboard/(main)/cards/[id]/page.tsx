@@ -85,7 +85,7 @@ export default async function CardDetailPage({
     <div className="space-y-8">
       <Link
         href="/dashboard/cards"
-        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+        className="inline-flex min-h-6 items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Volver a tarjetas
@@ -145,7 +145,7 @@ export default async function CardDetailPage({
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Sellos</dt>
+              <dt className="text-xs text-muted-foreground">Sellos en curso</dt>
               <dd className="text-lg font-semibold tabular-nums text-foreground">{totalStamps}</dd>
             </div>
             <div>
