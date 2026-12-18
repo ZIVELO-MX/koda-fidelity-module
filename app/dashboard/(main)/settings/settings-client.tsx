@@ -10,7 +10,7 @@ import { Check, Building2, Mail, Loader2, Globe } from "lucide-react"
 import { AccountClosurePanel } from "@/components/dashboard/account-closure-panel"
 import type { Role } from "@prisma/client"
 
-export function SettingsClient({ role }: { role: Role }) {
+export function SettingsClient({ role, menuLink }: { role: Role; menuLink?: string }) {
   const router = useRouter()
   const esAdmin = role === "admin"
   const [businessName, setBusinessName] = useState("")
@@ -97,6 +97,15 @@ export function SettingsClient({ role }: { role: Role }) {
           {esAdmin ? "Gestiona tu cuenta y configuración del negocio" : "Tu cuenta"}
         </p>
       </div>
+
+      {menuLink ? (
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5">
+          <h2 className="font-semibold">Koda Menu</h2>
+          <Button asChild variant="outline" className="min-h-11">
+            <a href={menuLink}>Abrir Koda Menu</a>
+          </Button>
+        </section>
+      ) : null}
 
       {esAdmin && (loading ? (
         <div className="flex items-center justify-center py-20">
