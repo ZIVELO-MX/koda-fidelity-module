@@ -132,7 +132,7 @@ export function JoinCardLayout({
               Obtén tu tarjeta de lealtad
             </h1>
             <p className="text-sm text-muted-foreground text-center mb-6">
-              Un solo clic y tendrás tu tarjeta lista
+              Completa el registro para obtener tu tarjeta
             </p>
 
             <form onSubmit={onSubmit} className="space-y-4">
