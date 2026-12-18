@@ -254,7 +254,7 @@ integration("Cards API CRUD contract", () => {
     await expect(prisma.loyaltyCard.findUniqueOrThrow({ where: { id: card.id } })).resolves.toMatchObject({ stampsRequired: 2, reward: "Café" })
     await expect(prisma.loyaltyCycle.findUniqueOrThrow({ where: { id: openId } })).resolves.toMatchObject({ configurationId: prior.configurationId })
     expect((await update(3, "Té", confirmation)).status).toBe(200)
-    await expect(operate("redeem")).rejects.toThrow("Faltan 1 sellos")
+    await expect(operate("redeem")).rejects.toThrow("Falta 1 sello para poder canjear.")
     await expect(prisma.loyaltyCycle.findUniqueOrThrow({ where: { id: openId } })).resolves.toMatchObject({ balance: 2, completedAt: null })
 
     const lower = await update(1, "Pan")
