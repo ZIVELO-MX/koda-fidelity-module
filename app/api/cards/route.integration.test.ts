@@ -100,6 +100,36 @@ integration("Cards API CRUD contract", () => {
     expect(missingResponse.status).toBe(404)
   }, 30_000)
 
+  // El historial es inmutable y sus llaves son ON DELETE SET NULL: el
+  // disparador rechazaba ese UPDATE y la tarjeta con sellos no se podía borrar.
+  it("deletes a card with history permanently and keeps its stamps without references", async () => {
+    const suffix = crypto.randomUUID()
+    const business = await prisma.business.create({ data: { name: "Delete with history", email: `cards-history-${suffix}@test.invalid` } })
+    businessIds.push(business.id)
+    await activateManualSubscription(prisma, { businessId: business.id, plan: "PRO", idempotencyKey: `cards-history-fixture:${suffix}` })
+    requireWritableBusinessPrincipal.mockResolvedValue({ business, user: { role: "admin" } })
+    const card = await prisma.loyaltyCard.create({ data: { businessId: business.id, name: "Con historial", reward: "Café", stampsRequired: 2 } })
+    const customer = await prisma.customer.create({ data: { cardId: card.id, name: "Cliente" } })
+    for (const type of ["stamp", "stamp", "redeem", "stamp"] as const) {
+      await executeLoyaltyOperation(prisma, { businessId: business.id, customerId: customer.id, type, idempotencyKey: crypto.randomUUID() })
+    }
+    const logs = await prisma.stampLog.findMany({ where: { cardId: card.id }, select: { id: true } })
+    expect(logs.length).toBeGreaterThanOrEqual(4)
+
+    const response = await deleteCard(new Request(`http://localhost/api/cards/${card.id}?permanent=true`, { method: "DELETE" }) as never, {
+      params: Promise.resolve({ id: card.id }),
+    })
+
+    expect(response.status).toBe(200)
+    await expect(prisma.loyaltyCard.findUnique({ where: { id: card.id } })).resolves.toBeNull()
+    await expect(prisma.customer.findUnique({ where: { id: customer.id } })).resolves.toBeNull()
+    const kept = await prisma.stampLog.findMany({ where: { id: { in: logs.map((log) => log.id) } } })
+    expect(kept).toHaveLength(logs.length)
+    expect(kept.every((log) => log.businessId === business.id && !log.cardId && !log.customerId && !log.cycleId)).toBe(true)
+    await expect(prisma.stampLog.update({ where: { id: kept[0].id }, data: { balanceAfter: 99 } })).rejects.toThrow("StampLog is immutable")
+    await expect(prisma.stampLog.update({ where: { id: kept[0].id }, data: { businessId: null, balanceAfter: 99 } })).rejects.toThrow("StampLog is immutable")
+  }, 30_000)
+
   it("keeps an earned surprise claim and its stamp log when PUT removes the surprise", async () => {
     const suffix = crypto.randomUUID()
     const business = await prisma.business.create({
