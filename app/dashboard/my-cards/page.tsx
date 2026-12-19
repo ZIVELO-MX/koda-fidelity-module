@@ -5,15 +5,14 @@ import { useState, useCallback, useMemo, useEffect } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { LoyaltyCardPreview } from "@/components/loyalty-card-preview"
 import { RedesNegocio } from "@/components/join/redes-negocio"
 import {
-  ArrowLeft, Mail, Loader2, Smartphone, ChevronDown, LogOut,
+  ArrowLeft, Loader2, ChevronDown, LogOut,
   EyeOff, Search, RefreshCw, AlertTriangle, Clock,
 } from "lucide-react"
 import { CustomerCardListIcon } from "@/components/dashboard/customer-card-list-icon"
-import { getBrowserSession, type BrowserSession } from "@/lib/browser-session"
+import { getBrowserSession } from "@/lib/browser-session"
 import { logout } from "@/lib/actions/auth"
 import { isExpired, daysUntilExpiry, formatExpiryDate } from "@/lib/card-utils"
 import { toast } from "sonner"
@@ -70,7 +69,7 @@ interface MyCard {
   }
 }
 
-type PageState = "loading" | "email" | "cards"
+type PageState = "loading" | "cards"
 
 function expiredMessage(stamps: number, required: number): string {
   if (stamps === 0) return "Esta tarjeta venció antes de comenzar 🤷"
@@ -202,7 +201,7 @@ function ArchivedSection({
 export default function DashboardMyCardsPage() {
   const [state, setState] = useState<PageState>("loading")
   const [cards, setCards] = useState<MyCard[]>([])
-  const [sessionEmail, setSessionEmail] = useState<string | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [hasDashboard, setHasDashboard] = useState(false)
   const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set())
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set())
@@ -226,39 +225,36 @@ export default function DashboardMyCardsPage() {
     })
   }, [])
 
-  const loadCards = useCallback(async (session: BrowserSession | null) => {
-    if (session?.user?.email) {
-      setSessionEmail(session.user.email)
+  // Un fallo se veía como «No tienes tarjetas» y, al recargar, dejaba la lista
+  // anterior; si fallaba la sesión, la pantalla se quedaba cargando.
+  const loadCards = useCallback(async () => {
+    try {
+      const email = (await getBrowserSession())?.user?.email
+      if (!email) {
+        window.location.replace("/login?next=%2Fdashboard%2Fmy-cards")
+        return
+      }
       try {
         const identity = await fetch("/api/me")
         if (identity.ok) setHasDashboard((await identity.json()).hasDashboard === true)
       } catch { setHasDashboard(false) }
-      try {
-        const res = await fetch(`/api/join?email=${encodeURIComponent(session.user.email)}`)
-        if (res.ok) {
-          const data = await res.json()
-          if (data.customers?.length) {
-            setCards(data.customers)
-            setState("cards")
-            return
-          }
-        }
-      } catch { /* fall through */ }
+      const res = await fetch(`/api/join?email=${encodeURIComponent(email)}`)
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      setCards((await res.json()).customers ?? [])
+      setLoadFailed(false)
+    } catch {
+      setLoadFailed(true)
     }
-
-    if (session?.user?.email) setState("cards")
-    else window.location.replace("/login?next=%2Fdashboard%2Fmy-cards")
+    setState("cards")
   }, [])
 
   useEffect(() => {
-    void getBrowserSession().then(loadCards)
+    queueMicrotask(() => void loadCards())
   }, [loadCards])
 
   const handleRefresh = useCallback(() => {
     setRefreshing(true)
-    void getBrowserSession()
-      .then(loadCards)
-      .finally(() => setRefreshing(false))
+    void loadCards().finally(() => setRefreshing(false))
   }, [loadCards])
 
   const activeCards = useMemo(() => cards.filter((c) => c.isActive && c.card.isActive && !isExpired(c.card.expiresAt)), [cards])
@@ -296,10 +292,6 @@ export default function DashboardMyCardsPage() {
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     )
-  }
-
-  if (state === "email") {
-    return <div className="min-h-screen flex items-center justify-center p-4"><p>Redirigiendo al inicio de sesión…</p></div>
   }
 
 
@@ -539,7 +531,13 @@ export default function DashboardMyCardsPage() {
             />
           )}
 
-          {cards.length === 0 && (
+          {loadFailed && (
+            <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-foreground">
+              No fue posible cargar tus tarjetas. Usa el botón de recargar para intentarlo de nuevo.
+            </p>
+          )}
+
+          {cards.length === 0 && !loadFailed && (
             <Empty className="border border-border bg-card">
               <EmptyHeader>
                 <EmptyTitle>No tienes tarjetas de lealtad</EmptyTitle>
