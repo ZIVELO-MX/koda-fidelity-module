@@ -112,7 +112,11 @@ export function EditCardForm({
 
   useEffect(() => {
     fetch("/api/card-themes")
-      .then((res) => res.json())
+      .then((res) => {
+        // Un cuerpo de error no trae `primaryCardId`: se desmarcaba la principal y guardar mandaba `isPrimary: false`.
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        return res.json()
+      })
       .then((data) => {
         setThemes(Array.isArray(data.themes) ? data.themes : [])
         const plan = data.plan === "PRO" ? "PRO" : "LITE"

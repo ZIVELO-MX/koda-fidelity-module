@@ -3,7 +3,6 @@
 import { QRCodeSVG } from "qrcode.react"
 import { Stamp } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { mezclar } from "@/lib/color-marca"
 import { getCardIcon } from "@/lib/card-icons"
 import { PatronDeIconos } from "@/components/patron-de-iconos"
 import { iconosDelTema, pielDeTarjeta } from "@/lib/temas-de-tarjeta"

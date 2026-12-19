@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { ArrowLeft, ArchiveRestore, Trash2, Archive } from "lucide-react"
+import { ArrowLeft, Archive } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { prisma } from "@/lib/prisma"
 import { getCurrentAuthUser } from "@/lib/current-auth-user"

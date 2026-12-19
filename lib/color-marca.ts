@@ -37,7 +37,7 @@ function canalLineal(v: number): number {
   return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4)
 }
 
-export function luminancia(hex: string): number {
+function luminancia(hex: string): number {
   const [r, g, b] = canales(hex)
   return 0.2126 * canalLineal(r) + 0.7152 * canalLineal(g) + 0.0722 * canalLineal(b)
 }

@@ -25,7 +25,7 @@ describe("ExpirationPicker", () => {
 
   it("calls onChange with empty string when 'Sin caducidad' mode is activated via useEffect", () => {
     const onChange = vi.fn()
-    const { rerender } = render(<ExpirationPicker value="2026-12-15" onChange={onChange} />)
+    render(<ExpirationPicker value="2026-12-15" onChange={onChange} />)
     // Simulate the effect of selecting "Sin fecha" from the quick options
     // This is tested through the mode state — when mode becomes "none", onChange("") is called
     // We test this by verifying the "Sin fecha" quick option button is rendered inside the popover

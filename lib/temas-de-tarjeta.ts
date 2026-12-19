@@ -21,11 +21,11 @@ import { ICONOS_POR_GIRO, NOMBRES_DE_TEMA as NOMBRES_DE_GIRO } from "@/lib/qr-pa
 export type AcabadoPro = "gradiente" | "foil" | "cinetico" | "vidrio"
 
 /** Los cuatro acabados Pro. Ni uno más. */
-export const ACABADOS_PRO: AcabadoPro[] = ["gradiente", "foil", "cinetico", "vidrio"]
+const ACABADOS_PRO: AcabadoPro[] = ["gradiente", "foil", "cinetico", "vidrio"]
 
 export const CARD_ICON_PATTERN_CODE = "icono-tarjeta"
 
-export const NOMBRES_DE_TEMA: Record<string, string> = {
+const NOMBRES_DE_TEMA: Record<string, string> = {
   [CARD_ICON_PATTERN_CODE]: "Ícono de la tarjeta",
   ...NOMBRES_DE_GIRO,
   gradiente: "Gradiente vivo",

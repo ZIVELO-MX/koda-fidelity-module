@@ -32,8 +32,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Separator } from "@/components/ui/separator"
-import { cn } from "@/lib/utils"
 import type { Role } from "@prisma/client"
 
 type TeamUser = {

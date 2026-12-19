@@ -18,12 +18,12 @@ import { fallaDe, SIN_CONEXION, type Fallo } from "@/lib/fallos-de-api"
  * `businessName` y `contactEmail` salen del servidor y no del estado del alta:
  * son los que soporte va a cotejar, y el correo debe llevar exactamente esos.
  */
-export const RUTA = "/api/subscription-requests"
+const RUTA = "/api/subscription-requests"
 
 export type PlanSolicitado = "LITE" | "PRO"
 export type IntervaloSolicitado = "MONTHLY" | "ANNUAL"
 
-export type EstadoSolicitud = "PENDING" | "COMPLETED"
+type EstadoSolicitud = "PENDING" | "COMPLETED"
 
 export type Solicitud = {
   folio: string

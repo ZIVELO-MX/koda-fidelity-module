@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import type { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
-import { cuerpoJson, ConflictError, ForbiddenError, getBusinessFromSession, handleApiError, NotFoundError, requestIdFrom, requireRole, requireWritableBusinessPrincipal, ValidationError, withRequestId } from "@/lib/api-utils"
+import { cuerpoJson, ConflictError, ForbiddenError, handleApiError, NotFoundError, requestIdFrom, requireRole, requireWritableBusinessPrincipal, ValidationError, withRequestId } from "@/lib/api-utils"
 
 async function lockAdminMutation(tx: Prisma.TransactionClient, businessId: string, actorId: string) {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`business-admins:${businessId}`}))`
