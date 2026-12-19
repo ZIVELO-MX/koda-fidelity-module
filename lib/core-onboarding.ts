@@ -5,7 +5,7 @@ import { normalizeEmail } from "@/lib/auth-security"
 type Account = { id: string; email: string; user_metadata?: { name?: unknown } }
 type Profile = { id: string; name: string; brandColor: string | null; logoUrl: string | null }
 
-export async function linkCoreOnboarding(db: PrismaClient, account: Account, profile: Profile) {
+export async function linkCoreOnboarding(db: PrismaClient, account: Account, profile: Profile | null) {
   const email = normalizeEmail(account.email)
   const displayName = account.user_metadata?.name
   const name = typeof displayName === "string" && displayName.trim()
@@ -23,11 +23,21 @@ export async function linkCoreOnboarding(db: PrismaClient, account: Account, pro
     if (existing?.passwordSetupRequired || (existing && existing.role !== "admin")) {
       throw new ForbiddenError("La cuenta no puede configurar un negocio")
     }
-    if (existing?.businessId === profile.id) return
+    if (profile && existing?.businessId === profile.id) return
     if (existing?.businessId || (existing?.onboardingProgress &&
       (existing.onboardingProgress.status !== "IN_PROGRESS" ||
         !["INTRO", "BUSINESS"].includes(existing.onboardingProgress.step)))) {
       throw new ConflictError("Esta cuenta ya tiene un alta en Fidelity")
+    }
+
+    if (!profile) {
+      const user = existing ?? await tx.user.create({ data: { authUserId: account.id, email, name } })
+      await tx.onboardingProgress.upsert({
+        where: { userId: user.id },
+        create: { userId: user.id, step: "BUSINESS" },
+        update: {},
+      })
+      return
     }
 
     const business = await tx.business.upsert({

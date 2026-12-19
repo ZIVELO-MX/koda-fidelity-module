@@ -40,6 +40,16 @@ describe("Fidelity onboarding with an authenticated Core business", () => {
     }))
   })
 
+  it("reuses the identity and collects business details when Core has no profile", async () => {
+    const { db, tx } = fixture()
+    await linkCoreOnboarding(db, account, null)
+    expect(tx.user.create).toHaveBeenCalledWith({ data: expect.objectContaining({ authUserId: account.id }) })
+    expect(tx.business.upsert).not.toHaveBeenCalled()
+    expect(tx.onboardingProgress.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      create: { userId: "fidelity-user", step: "BUSINESS" },
+    }))
+  })
+
   it("leaves a repeated link on its current onboarding step", async () => {
     const { db, tx } = fixture()
     tx.user.findUnique.mockResolvedValue({ role: "admin", businessId: profile.id })
