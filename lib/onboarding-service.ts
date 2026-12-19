@@ -10,7 +10,7 @@ const categories = ["Café", "Restaurante", "Retail", "Belleza", "Salud y bienes
 // Solo crea las que faltan: con `isActive: true` en el update, cada paso del
 // alta volvía a activar las categorías retiradas del catálogo.
 export async function ensureCategories(db: Db) {
-  return Promise.all(categories.map((name) => db.businessCategory.upsert({ where: { name }, create: { name }, update: {} })))
+  return db.businessCategory.createMany({ data: categories.map(name => ({ name })), skipDuplicates: true })
 }
 
 export async function getOnboarding(db: Db, authUserId: string) {

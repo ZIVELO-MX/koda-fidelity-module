@@ -158,9 +158,12 @@ describe("business onboarding identity", () => {
 // Cada POST del alta volvía a activar las categorías que se habían retirado.
 describe("ensureCategories", () => {
   it("crea las que faltan sin reactivar las desactivadas", async () => {
-    const upsert = vi.fn()
-    await ensureCategories({ businessCategory: { upsert } } as never)
-    expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ where: { name: "Otro" }, update: {} }))
+    const createMany = vi.fn()
+    await ensureCategories({ businessCategory: { createMany } } as never)
+    expect(createMany).toHaveBeenCalledWith({
+      data: expect.arrayContaining([{ name: "Otro" }]),
+      skipDuplicates: true,
+    })
   })
 })
 
