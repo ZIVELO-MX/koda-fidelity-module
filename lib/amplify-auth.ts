@@ -1,16 +1,33 @@
-import { cookies } from "next/headers"
+import { cookies, headers } from "next/headers"
 import { createServerAdmin, createServerAuth, getSessionCookie } from "@aws-amplifygen3/auth-js/server"
 
 function authUrl() {
-  const url = process.env.AMPLIFY_BACKEND_URL
+  const sharedUrl = process.env.KODA_IDENTITY_BACKEND_URL
+  if (Boolean(sharedUrl) !== Boolean(process.env.KODA_IDENTITY_PUBLISHABLE_KEY)) {
+    throw new Error("Configura la URL y la llave pública del directorio Koda")
+  }
+  const url = sharedUrl ?? process.env.AMPLIFY_BACKEND_URL
   if (!url) throw new Error("Falta AMPLIFY_BACKEND_URL")
   return new URL("/auth/", url)
 }
 
 function publishableKey() {
-  const key = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
+  const key = process.env.KODA_IDENTITY_PUBLISHABLE_KEY ?? process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
   if (!key) throw new Error("Falta AMPLIFY_BACKEND_PUBLISHABLE_KEY")
   return key
+}
+
+export async function getKodaSessionCookie() {
+  const requestHeaders = await headers()
+  const raw = requestHeaders.get("cookie")
+  const token = getSessionCookie(requestHeaders)
+  if (!raw || !token) return undefined
+
+  const pairs = raw.split(";").map(pair => pair.trim())
+  for (const prefix of ["__Host-", "__Secure-", ""]) {
+    const expected = `${prefix}amplifygen3.session_token=${token}`
+    if (pairs.includes(expected)) return expected
+  }
 }
 
 export async function getAmplifyUser(request?: Request) {
