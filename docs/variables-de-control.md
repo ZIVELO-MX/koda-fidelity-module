@@ -17,7 +17,7 @@ entorno de nuevo (redeploy) para que el cómputo tome el valor.
 | `AMPLIFY_ENVIRONMENT_NAME` | Con `production`, la app es la demo estable: el alta no pide confirmar el correo, el mes Pro de regalo vence solo y las tarjetas de cliente se vinculan a la identidad de la sesión. Con cualquier otro valor se exige correo confirmado y el Pro no vence solo. La define Amplify por entorno. | `production` o el nombre de otro entorno | sin valor: se comporta como fuera de la demo | Redeploy |
 | `FID_REQUIRE_MANUAL_ACTIVATION` | Con `true`, elegir plan en el alta crea una solicitud y soporte la activa. Con otro valor, el negocio activa Lite o Pro solo. | `true` / otro | se activa solo | Reiniciar; en Amplify, redeploy |
 | `INVITE_ONLY` | Con `true`, cierra el registro: `/signup` muestra el aviso de beta privado y la acción de registro lo rechaza. | `true` / otro | registro abierto | Build nuevo: `/signup` se prerenderiza |
-| `TEAM_MEMBER_LIMIT` | Lugares del equipo por negocio. Se muestra en Equipo y bloquea el botón de invitar al llegar al tope. | entero | `3` | Reiniciar; en Amplify, redeploy |
+| `TEAM_MEMBER_LIMIT` | Lugares del equipo por negocio. Equipo muestra «n / límite» y «Límite alcanzado» al llegar al tope. | entero | `3` | Reiniciar; en Amplify, redeploy |
 
 ## Plataforma
 
