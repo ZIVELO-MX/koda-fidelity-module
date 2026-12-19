@@ -34,7 +34,8 @@ export default function LoginPage() {
               </Link>
             </div>
 
-            <div className="relative z-10 grid items-center gap-8 2xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] 2xl:gap-10">
+            {/* Desde xl la tarjeta va al lado del texto: apilados medían 957 px y a 1280 × 800 la tarjeta quedaba bajo el borde. */}
+            <div className="relative z-10 grid items-center gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,15rem)] 2xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] 2xl:gap-10">
               <div className="space-y-6">
                 <div className="max-w-[52ch] space-y-3">
                   <h2 className="text-balance text-2xl font-bold leading-snug text-white 2xl:text-4xl">

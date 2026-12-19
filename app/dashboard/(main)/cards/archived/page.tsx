@@ -38,11 +38,12 @@ export default async function ArchivedCardsPage() {
             <Archive className="h-6 w-6 text-muted-foreground" />
             Tarjetas Archivadas
           </h1>
-          <p className="text-muted-foreground">
-            {cards.length === 0
-              ? "No hay tarjetas archivadas"
-              : `${cards.length} tarjeta${cards.length !== 1 ? "s" : ""} archivada${cards.length !== 1 ? "s" : ""}`}
-          </p>
+          {/* Sin tarjetas lo dice el estado vacío de abajo; repetirlo aquí lo decía dos veces. */}
+          {cards.length > 0 && (
+            <p className="text-muted-foreground">
+              {`${cards.length} tarjeta${cards.length !== 1 ? "s" : ""} archivada${cards.length !== 1 ? "s" : ""}`}
+            </p>
+          )}
         </div>
       </div>
 

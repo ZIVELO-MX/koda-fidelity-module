@@ -311,7 +311,7 @@ export default function DashboardMyCardsPage() {
             <div className="flex items-center justify-between mb-2">
               <Link href="/" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
                 <ArrowLeft className="h-4 w-4" />
-                Volver al dashboard
+                Volver al panel
               </Link>
             </div>
           )}
@@ -340,29 +340,6 @@ export default function DashboardMyCardsPage() {
                 onChange={(e) => setSearch(e.target.value)} className="pl-9" />
             </div>
           )}
-
-          <div className="hidden lg:block">
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="outline" className="w-full text-red-500 hover:text-red-600 border-red-200 hover:border-red-300" size="lg">
-                  <LogOut className="h-4 w-4 mr-2" />
-                  Cerrar Sesión
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Cerrar Sesión</AlertDialogTitle>
-                  <AlertDialogDescription>¿Estás seguro de que deseas cerrar sesión?</AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                  <AlertDialogAction onClick={async () => await logout()} className="bg-red-500 hover:bg-red-600">
-                    Cerrar Sesión
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </div>
 
           {/* Active cards grouped by business */}
           {groupedCards.map(([businessName, businessCards]) => {
@@ -578,7 +555,8 @@ export default function DashboardMyCardsPage() {
             </Empty>
           )}
 
-          <div className="pt-6 border-t border-border lg:hidden">
+          {/* Cerrar sesión va al final en todos los tamaños: en escritorio subía por encima de las tarjetas. */}
+          <div className="pt-6 border-t border-border">
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="outline" className="w-full text-red-500 hover:text-red-600 border-red-200 hover:border-red-300" size="lg">

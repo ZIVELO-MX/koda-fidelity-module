@@ -203,7 +203,7 @@ export function CustomersTable({
                 <td role="cell" className="min-w-0 xl:px-6 xl:py-4">
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Calendar className="size-4 shrink-0" aria-hidden="true" />
-                    <span><span className="xl:sr-only">Registro </span>{timeAgo(customer.createdAt)}</span>
+                    <span className="xl:whitespace-nowrap"><span className="xl:sr-only">Registro </span>{timeAgo(customer.createdAt)}</span>
                   </div>
                 </td>
                 <td role="cell" className="min-w-0 xl:px-6 xl:py-4">
@@ -222,7 +222,8 @@ export function CustomersTable({
                   )}
                 </td>
                 <td role="cell" className="min-w-0 xl:px-6 xl:py-4">
-                  <div className="flex flex-wrap items-center justify-end gap-2">
+                  {/* En la tabla de escritorio el «…» caía debajo de «Sellar». */}
+                  <div className="flex flex-wrap items-center justify-end gap-2 xl:flex-nowrap">
                     {puedeArchivar ? (
                       <CustomerActionsMenu
                         customerId={customer.id}

@@ -69,28 +69,26 @@ export function JoinCardLayout({
       )}
 
       <header className="border-b border-border bg-card">
-        <div className="max-w-lg mx-auto px-4 py-4 flex items-center gap-2">
+        <div className="max-w-lg md:max-w-4xl mx-auto px-4 py-4 flex items-center gap-2">
+          {/* Quien llega por el QR no tiene a dónde volver: «/» lo mandaba al login de negocios. */}
           {preview && previewBackHref ? (
-            <Link href={previewBackHref} className="text-muted-foreground hover:text-foreground">
-              <ArrowLeft className="h-5 w-5" />
+            <Link href={previewBackHref} aria-label="Volver" className="-m-1 p-1 text-muted-foreground hover:text-foreground">
+              <ArrowLeft className="h-5 w-5" aria-hidden="true" />
             </Link>
           ) : preview ? (
             <span className="text-muted-foreground">
-              <ArrowLeft className="h-5 w-5" />
+              <ArrowLeft className="h-5 w-5" aria-hidden="true" />
             </span>
-          ) : (
-            <Link href="/" className="text-muted-foreground hover:text-foreground">
-              <ArrowLeft className="h-5 w-5" />
-            </Link>
-          )}
+          ) : null}
           <span className="font-semibold text-foreground">Obtén tu tarjeta de lealtad</span>
         </div>
       </header>
 
       <main className="flex-1 flex flex-col items-center justify-center px-4 py-8">
-        <div className="w-full max-w-md space-y-8">
+        {/* Desde tablet la tarjeta y el formulario van lado a lado, para que el formulario se vea sin bajar. */}
+        <div className="w-full max-w-md space-y-8 md:grid md:max-w-4xl md:grid-cols-2 md:items-center md:gap-10 md:space-y-0">
           {cardInfo ? (
-            <div className="scale-75 sm:scale-90 origin-top">
+            <div className="scale-75 sm:scale-90 md:scale-100 origin-top">
               <LoyaltyCardPreview
                 businessName={cardInfo.businessName}
                 businessLogo={cardInfo.businessLogoUrl ?? undefined}
@@ -120,7 +118,7 @@ export function JoinCardLayout({
           )}
 
           <div
-            className={`flex flex-col items-center gap-2 text-muted-foreground ${preview ? "" : "animate-bounce"}`}
+            className={`flex flex-col items-center gap-2 text-muted-foreground md:hidden ${preview ? "" : "animate-bounce"}`}
           >
             <ChevronDown className="h-6 w-6" />
             <span className="text-xs font-medium">Completa tus datos abajo</span>

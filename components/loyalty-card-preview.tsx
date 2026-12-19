@@ -8,7 +8,11 @@ import { getCardIcon } from "@/lib/card-icons"
 import { PatronDeIconos } from "@/components/patron-de-iconos"
 import { iconosDelTema, pielDeTarjeta } from "@/lib/temas-de-tarjeta"
 
-
+/** Columnas para repartir los sellos en filas parejas de hasta cinco: 8 → 4 + 4, 7 → 4 + 3. */
+export function columnasDeSellos(total: number) {
+  const filas = Math.max(1, Math.ceil(total / 5))
+  return Math.max(1, Math.ceil(total / filas))
+}
 
 interface LoyaltyCardPreviewProps {
   businessName: string
@@ -58,6 +62,8 @@ export function LoyaltyCardPreview({
   textColor = "LIGHT",
 }: LoyaltyCardPreviewProps) {
   const stamps = Array.from({ length: maxStamps }, (_, i) => i < currentStamps)
+  const columnas = columnasDeSellos(maxStamps)
+  const anchoDeSello = `calc((100% - ${(columnas - 1) * 0.5}rem) / ${columnas})`
   const milestonePositions = new Map(milestoneClaims.map(c => [c.stampNumber, c]))
 
   // La piel sale del tema efectivo. Sin tema, el color del negocio.
@@ -142,7 +148,11 @@ export function LoyaltyCardPreview({
             {currentStamps}/{maxStamps}
           </p>
         </div>
-        <div className="grid grid-cols-5 gap-2">
+        {/* Cada sello mide lo mismo que en una fila de cinco; la última fila corta queda centrada. */}
+        <div
+          className="mx-auto flex flex-wrap justify-center gap-2"
+          style={{ width: `calc((100% - 2rem) / 5 * ${columnas} + ${(columnas - 1) * 0.5}rem)` }}
+        >
           {stamps.map((filled, i) => {
             const stampPosition = i + 1
             const milestoneClaim = milestonePositions.get(stampPosition)
@@ -152,23 +162,24 @@ export function LoyaltyCardPreview({
               <div
                 key={i}
                 className={cn(
-                  "aspect-square rounded-xl flex items-center justify-center",
+                  "aspect-square shrink-0 rounded-xl flex items-center justify-center",
                   isMilestone && filled
                     ? "shadow-md"
                     : filled
                       ? "stamp-filled shadow-sm"
                       : "border-2 border-dashed",
                 )}
-                style={
-                  isMilestone && filled
+                style={{
+                  width: anchoDeSello,
+                  ...(isMilestone && filled
                     ? { backgroundColor: brandColor, boxShadow: "0 0 0 2px rgba(255,255,255,0.4) inset" }
                     : filled
                       ? {
                           backgroundColor: stampBg,
                           transitionDelay: `${i * 55}ms`,
                         }
-                      : { borderColor: stampBorder }
-                }
+                      : { borderColor: stampBorder }),
+                }}
               >
                 {filled && (() => {
                   if (isMilestone) {

@@ -97,7 +97,7 @@ export function CustomerActionsMenu({ customerId, customerName, customerEmail, c
     <>
       <CustomerRowAction customerId={customerId} currentStamps={currentStamps} maxStamps={maxStamps}
         renderControls={button => (
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2 xl:flex-nowrap">
             {button}
             <div className="hidden items-center gap-2 @min-[76rem]:flex">
               <Button type="button" variant="outline" size="sm" className="min-h-10" onClick={openEdit}>
