@@ -25,7 +25,7 @@ export function BarraDePasos({ actual }: { actual: OnboardingStep }) {
   return <ProgressSteps steps={PASOS} current={actual} />
 }
 
-export function ProgressSteps({ steps, current }: {
+function ProgressSteps({ steps, current }: {
   steps: readonly { id: string; etiqueta: string; obligatorio: boolean }[]
   current: string
 }) {

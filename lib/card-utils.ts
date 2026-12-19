@@ -67,16 +67,6 @@ export type MilestoneRewardData = {
   probability: number
 }
 
-export function pickMilestoneReward(
-  newStampCount: number,
-  milestones: MilestoneRewardData[],
-): MilestoneRewardData | null {
-  const milestone = milestones.find(m => m.stampNumber === newStampCount)
-  if (!milestone) return null
-  const roll = Math.random() * 100
-  return roll < milestone.probability ? milestone : null
-}
-
 const RARITY_COLORS = [
   { max: 9,   color: "oklch(0.6 0.22 350)", label: "Campeón" },
   { max: 24,  color: "oklch(0.6 0.18 230)", label: "Legendaria" },

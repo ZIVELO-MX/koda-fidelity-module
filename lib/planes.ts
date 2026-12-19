@@ -47,6 +47,3 @@ export const PLANES: Plan[] = [
     ],
   },
 ]
-
-/** Mes y año desde los que rigen estos importes. Señal de vigencia, no adorno. */
-export const PRECIOS_VIGENTES_DESDE = "septiembre de 2026"

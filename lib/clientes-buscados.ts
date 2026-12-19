@@ -46,10 +46,6 @@ export function parseClientesResponse(response: unknown): ClientesPage {
   }
 }
 
-export function normalizarClientes(response: unknown): ClienteBuscado[] {
-  return parseClientesResponse(response).items
-}
-
 type Escaneado = {
   id: string
   name: string
