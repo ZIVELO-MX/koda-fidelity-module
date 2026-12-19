@@ -1,7 +1,7 @@
-import { timingSafeEqual } from "node:crypto"
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { handleApiError, requestIdFrom, withRequestId } from "@/lib/api-utils"
+import { secretoValido } from "@/lib/auth-security"
 import { mesLocal, ultimoMesCerrado } from "@/lib/resumen-mensual"
 import { obtenerResumen } from "@/lib/resumen-mensual-servidor"
 
@@ -23,9 +23,8 @@ import { obtenerResumen } from "@/lib/resumen-mensual-servidor"
 export async function POST(request: NextRequest) {
   const requestId = requestIdFrom(request)
   try {
-    const expected = process.env.CRON_SECRET
     const supplied = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "")
-    if (!expected || !supplied || !mismoSecreto(supplied, expected)) {
+    if (!secretoValido(supplied, process.env.CRON_SECRET)) {
       return withRequestId(NextResponse.json({ error: "Unauthorized", code: "KF-AUTH-001", action: "Proporciona la credencial del scheduler.", requestId, retryable: false }, { status: 401 }), requestId)
     }
     const ahora = new Date()
@@ -51,10 +50,4 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     return withRequestId(handleApiError(error, requestId), requestId)
   }
-}
-
-/** Comparación en tiempo constante, para no filtrar el secreto por el tiempo de respuesta. */
-function mismoSecreto(recibido: string, esperado: string) {
-  const [a, b] = [Buffer.from(recibido), Buffer.from(esperado)]
-  return a.length === b.length && timingSafeEqual(a, b)
 }

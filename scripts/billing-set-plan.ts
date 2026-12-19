@@ -27,4 +27,7 @@ async function main() {
   console.log(JSON.stringify({ businessId, plan, billingInterval: interval, subscriptionId: subscription.id, status: subscription.status }))
 }
 
-main().finally(() => prisma.$disconnect())
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : "No fue posible cambiar el plan")
+  process.exitCode = 1
+}).finally(() => prisma.$disconnect())
