@@ -71,3 +71,4 @@ para desarrollo local. Pendientes de especificar; no representan alcance aprobad
 - [Despliegue y alcance de AWS Amplify 1.3.0](./1.3.0-amplify.md).
 - [Editor de códigos QR y verificación de impresión](./1.3.0-editor-qr.md).
 - [Listado administrativo de tarjetas](./1.3.0-listado-tarjetas.md).
+- [Métricas para el negocio](./1.3.0-metricas-del-negocio.md): propuesta de indicadores.
