@@ -239,7 +239,8 @@ export async function POST(request: NextRequest) {
     if (!initialCard) {
       throw new NotFoundError("Tarjeta no encontrada")
     }
-    // El dueño que abre su QR con la sesión del negocio quedaba como cliente e inflaba «Clientes nuevos».
+    // AUD-09: una cuenta de negocio puede inscribirse en tarjetas de otros negocios, nunca en las del suyo
+    // (antes el dueño que abría su QR quedaba como cliente e inflaba «Clientes nuevos»).
     const member = await prisma.user.findUnique({ where: { authUserId: user.id }, select: { businessId: true } })
     if (member?.businessId && member.businessId === initialCard.businessId) {
       throw new ForbiddenError("Esta tarjeta es de tu negocio: no puedes darte de alta como cliente.", CODIGO_TARJETA_PROPIA)
