@@ -1,4 +1,4 @@
-import { cookies } from "next/headers"
+import { cookies, headers } from "next/headers"
 import { createServerAdmin, createServerAuth, getSessionCookie } from "@aws-amplifygen3/auth-js/server"
 
 function authUrl() {
@@ -18,9 +18,16 @@ function publishableKey() {
 }
 
 export async function getKodaSessionCookie() {
-  const jar = await cookies()
-  const token = getSessionCookie(jar, { baseUrl: authUrl().href })
-  return token ? `amplifygen3.session_token=${encodeURIComponent(token)}` : undefined
+  const requestHeaders = await headers()
+  const raw = requestHeaders.get("cookie")
+  const token = getSessionCookie(requestHeaders)
+  if (!raw || !token) return undefined
+
+  const pairs = raw.split(";").map(pair => pair.trim())
+  for (const prefix of ["__Host-", "__Secure-", ""]) {
+    const expected = `${prefix}amplifygen3.session_token=${token}`
+    if (pairs.includes(expected)) return expected
+  }
 }
 
 export async function getAmplifyUser(request?: Request) {
