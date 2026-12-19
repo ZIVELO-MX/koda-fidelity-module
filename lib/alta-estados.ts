@@ -1,7 +1,7 @@
 import { isExpired } from "@/lib/card-utils"
 
 export type MotivoNoDisponible = "vencida" | "no-disponible"
-export type MotivoAlta = MotivoNoDisponible | "no-encontrada" | "sin-conexion" | "sesion-vencida"
+export type MotivoAlta = MotivoNoDisponible | "no-encontrada" | "sin-conexion" | "sesion-vencida" | "tarjeta-propia"
 
 export function motivoNoDisponible(card: {
   isActive: boolean
@@ -11,6 +11,9 @@ export function motivoNoDisponible(card: {
   if (isExpired(card.expiresAt)) return "vencida"
   return !card.isActive || (card.status && card.status !== "ACTIVE") ? "no-disponible" : null
 }
+
+/** Código con el que `POST /api/join` rechaza al negocio dueño de la tarjeta. */
+export const CODIGO_TARJETA_PROPIA = "KF-JOIN-OWN-CARD"
 
 const MIS_TARJETAS = { texto: "Ver mis tarjetas", href: "/my-cards" }
 const CONSERVACION = "Si ya tenías sellos, siguen guardados en tus tarjetas."
@@ -35,6 +38,12 @@ const MENSAJES = {
     titulo: "Vuelve a iniciar sesión",
     detalle: "Necesitamos verificar tu sesión para mostrarte esta tarjeta.",
     accion: { texto: "Iniciar sesión", href: "/login" },
+  },
+  // El enlace lleva el id de la tarjeta: la página lo arma.
+  "tarjeta-propia": {
+    titulo: "Esta tarjeta es de tu negocio",
+    detalle: "Con la sesión de tu negocio no puedes darte de alta como cliente. Mira cómo la ven tus clientes en la vista previa.",
+    accion: { texto: "Ver la vista previa", href: "" },
   },
   "sin-conexion": {
     titulo: "No pudimos cargar la tarjeta",

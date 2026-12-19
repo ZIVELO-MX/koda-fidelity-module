@@ -8,7 +8,7 @@ import { JoinCardLayout, type JoinCardData } from "@/components/join/join-card-l
 import { LoyaltyCardPreview } from "@/components/loyalty-card-preview"
 import { RedesNegocio } from "@/components/join/redes-negocio"
 import { Check, Loader2 } from "lucide-react"
-import { mensajeDeAlta, type MotivoAlta } from "@/lib/alta-estados"
+import { CODIGO_TARJETA_PROPIA, mensajeDeAlta, type MotivoAlta } from "@/lib/alta-estados"
 import { getBrowserSession } from "@/lib/browser-session"
 import { formatExpiryDate } from "@/lib/card-utils"
 
@@ -130,6 +130,10 @@ export default function JoinCardPage() {
           signal,
         })
         if (!created.ok) {
+          if (created.status === 403 && (await created.json().catch(() => null))?.code === CODIGO_TARJETA_PROPIA) {
+            fail("tarjeta-propia")
+            return
+          }
           if (created.status === 400 || created.status === 404) {
             const latest = await fetch(`/api/cards/${cardId}`, { signal })
             if (latest.status === 404) {
@@ -239,7 +243,9 @@ export default function JoinCardPage() {
     const joinPath = `/join/${cardId}`
     const actionHref = motivo === "sesion-vencida"
       ? `/login?next=${encodeURIComponent(joinPath)}`
-      : mensaje.accion.href || joinPath
+      : motivo === "tarjeta-propia"
+        ? `/dashboard/qr-codes/${cardId}/preview`
+        : mensaje.accion.href || joinPath
     return (
       <div className="min-h-screen bg-background forced-light flex flex-col items-center justify-center p-4">
         <div className="w-full max-w-sm space-y-4 text-center">          <h1 className="text-2xl font-bold text-foreground">{mensaje.titulo}</h1>

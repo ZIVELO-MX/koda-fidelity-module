@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { render, screen } from "@testing-library/react"
+import { cleanup, render, screen } from "@testing-library/react"
 
 const mocks = vi.hoisted(() => ({
   getUser: vi.fn(),
   findUser: vi.fn(),
   findSubscription: vi.fn(),
   findPlanEvent: vi.fn(),
+  findCustomerProfile: vi.fn(),
 }))
 
 vi.mock("@/lib/current-auth-user", () => ({ getCurrentAuthUser: () => mocks.getUser() }))
@@ -14,6 +15,7 @@ vi.mock("@/lib/prisma", () => ({
     user: { findUnique: mocks.findUser },
     subscription: { findFirst: mocks.findSubscription },
     billingAuditEvent: { findFirst: mocks.findPlanEvent },
+    customerProfile: { findUnique: mocks.findCustomerProfile },
   },
 }))
 vi.mock("@/components/onboarding/alta", () => ({
@@ -59,5 +61,29 @@ describe("Onboarding para un negocio inactivo", () => {
     render(await OnboardingPage())
 
     expect(screen.getByTestId("alta")).toHaveAttribute("data-show-plans", "true")
+  })
+})
+
+describe("Onboarding para una cuenta de cliente", () => {
+  beforeEach(() => {
+    cleanup()
+    vi.clearAllMocks()
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "auth-user", email: "ana@test.invalid" } } })
+    mocks.findUser.mockResolvedValue(null)
+  })
+
+  it("lleva al cliente a sus tarjetas en lugar de un alta que no existe", async () => {
+    mocks.findCustomerProfile.mockResolvedValue({ id: "profile-1" })
+
+    await expect(OnboardingPage()).rejects.toThrow("redirect:/dashboard/my-cards")
+    expect(mocks.findCustomerProfile).toHaveBeenCalledWith(expect.objectContaining({ where: { authUserId: "auth-user" } }))
+  })
+
+  it("sin perfil de cliente sigue mostrando el alta", async () => {
+    mocks.findCustomerProfile.mockResolvedValue(null)
+
+    render(await OnboardingPage())
+
+    expect(screen.getByTestId("alta")).toBeInTheDocument()
   })
 })

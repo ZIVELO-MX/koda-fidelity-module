@@ -1,6 +1,6 @@
 import { withCurrentCycleMilestoneClaims } from "@/lib/milestone-cycle"
 import { motivoOperacion } from "@/lib/operacion-de-tarjeta"
-import { mensajeDeAlta, motivoNoDisponible } from "@/lib/alta-estados"
+import { CODIGO_TARJETA_PROPIA, mensajeDeAlta, motivoNoDisponible } from "@/lib/alta-estados"
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { getCurrentAuthUser } from "@/lib/current-auth-user"
@@ -68,7 +68,7 @@ import { isAmplifyDemo } from "@/lib/config"
  *             schema:
  *               $ref: '#/components/schemas/Error'
  *       403:
- *         description: The body email does not match the session email
+ *         description: The body email does not match the session email, or the session belongs to the card's business (code KF-JOIN-OWN-CARD)
  *         content:
  *           application/json:
  *             schema:
@@ -238,6 +238,12 @@ export async function POST(request: NextRequest) {
     const initialCard = await prisma.loyaltyCard.findUnique({ where: { id: cardId } })
     if (!initialCard) {
       throw new NotFoundError("Tarjeta no encontrada")
+    }
+    // AUD-09: una cuenta de negocio puede inscribirse en tarjetas de otros negocios, nunca en las del suyo
+    // (antes el dueño que abría su QR quedaba como cliente e inflaba «Clientes nuevos»).
+    const member = await prisma.user.findUnique({ where: { authUserId: user.id }, select: { businessId: true } })
+    if (member?.businessId && member.businessId === initialCard.businessId) {
+      throw new ForbiddenError("Esta tarjeta es de tu negocio: no puedes darte de alta como cliente.", CODIGO_TARJETA_PROPIA)
     }
     await syncExpiredEntitlements(prisma, initialCard.businessId)
     const card = await prisma.loyaltyCard.findUnique({ where: { id: cardId } })

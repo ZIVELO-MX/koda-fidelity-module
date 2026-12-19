@@ -51,6 +51,10 @@ describe("mensajes que ve quien sella", () => {
     await expect(executeLoyaltyOperation(dbConCliente(7, 10), { ...entrada, type: "redeem" })).rejects.toThrow("Faltan 3 sellos para poder canjear.")
   })
 
+  it("dice «sello» en singular cuando falta uno", async () => {
+    await expect(executeLoyaltyOperation(dbConCliente(9, 10), { ...entrada, type: "redeem" })).rejects.toThrow("Falta 1 sello para poder canjear.")
+  })
+
   it("avisa que la tarjeta venció", async () => {
     await expect(executeLoyaltyOperation(dbConCliente(1, 10, new Date("2020-01-01T00:00:00Z")), entrada)).rejects.toThrow("Esta tarjeta ya venció.")
   })
