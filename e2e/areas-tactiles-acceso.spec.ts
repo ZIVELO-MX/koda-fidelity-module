@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
-import { medirDestinos, faltantes, informe, MINIMO } from "./areas-tactiles"
+import { medirDestinos, faltantes, informe } from "./areas-tactiles"
 
 /**
  * Áreas táctiles de las pantallas de acceso.

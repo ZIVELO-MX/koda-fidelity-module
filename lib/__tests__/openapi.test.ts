@@ -106,7 +106,7 @@ describe("OpenAPI spec", () => {
   })
 
   it("all paths have tags, summary and responses", () => {
-    for (const [path, methods] of Object.entries(spec.paths)) {
+    for (const methods of Object.values(spec.paths)) {
       for (const [, operation] of Object.entries(methods as Record<string, unknown>)) {
         const op = operation as { tags?: string[]; summary?: string; responses?: Record<string, unknown> }
         expect(op.tags).toBeDefined()
