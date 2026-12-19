@@ -55,6 +55,29 @@ describe("first onboarding card theme entitlements", () => {
   })
 })
 
+describe("first card for a business connected from Koda Core", () => {
+  it("creates the card without requiring a category or overwriting the shared profile", async () => {
+    const { db, tx } = firstCardDb(null)
+    vi.mocked(db.user.findUnique).mockReset().mockResolvedValue({
+      id: "user-1", email: "test@invalid.dev", role: "admin", businessId: "business-1",
+      business: { id: "business-1", name: "Café", brandColor: "#012345" },
+      onboardingProgress: {
+        id: "progress-1", status: "IN_PROGRESS", step: "CARD", draftVersion: 3, firstCardId: null,
+        businessDraft: { name: "Café", coreBusinessId: "business-1" },
+        cardDraft: { reward: "Café gratis", stampsRequired: 10 },
+      },
+    } as unknown as Awaited<ReturnType<typeof db.user.findUnique>>)
+
+    await advanceOnboarding(db, "auth-1", "complete_card", 3)
+
+    expect(db.businessCategory.findUnique).not.toHaveBeenCalled()
+    expect(tx.business.update).not.toHaveBeenCalled()
+    expect(tx.loyaltyCard.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+      name: "Club Café", businessId: "business-1", brandColor: "#012345", status: "DRAFT",
+    }) })
+  })
+})
+
 describe("first card onboarding response", () => {
   it("returns persisted progress with the first card and the next draft version", async () => {
     const { db, persisted } = firstCardDb(null)

@@ -59,9 +59,11 @@ export async function login(_prev: AuthResult, formData: FormData): Promise<Auth
   }
 
   const destination = user ? await resolveEntryDestination(user.id) : { path: "/", required: false }
-  if (destination.required) redirect(destination.path)
+  const next = safeNextPath(String(formData.get("next") ?? ""), destination.path)
+  const connectKoda = next === "/onboarding/koda" && destination.path === "/onboarding"
+  if (destination.required && !connectKoda) redirect(destination.path)
   revalidatePath("/")
-  redirect(safeNextPath(String(formData.get("next") ?? ""), destination.path))
+  redirect(next)
 }
 
 export async function updatePassword(_prev: AuthResult, formData: FormData): Promise<AuthResult> {

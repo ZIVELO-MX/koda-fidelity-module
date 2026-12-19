@@ -1,41 +1,55 @@
-import { cookies } from "next/headers"
+import { getKodaSessionCookie } from "@/lib/amplify-auth"
 import { z } from "zod"
-
-const sessionCookieNames = new Set([
-  "__Host-amplifygen3.session_token",
-  "__Secure-amplifygen3.session_token",
-  "amplifygen3.session_token",
-])
 
 const coreAccount = z.object({
   businesses: z.array(z.object({
-    id: z.string(),
+    id: z.string().regex(/^[A-Za-z0-9_-]{1,120}$/),
+    name: z.string(),
     role: z.string(),
     products: z.array(z.string()),
   })),
 })
 
+export function coreOrigin(value: string | undefined) {
+  if (!value) return undefined
+  const url = new URL(value)
+  return url.protocol === "https:" && !url.username && !url.password && url.href === url.origin + "/" ? url : undefined
+}
+
+async function readCore<T>(path: string, schema: z.ZodType<T>): Promise<T> {
+  const origin = coreOrigin(process.env.KODA_CORE_URL)
+  if (!origin) throw new Error("Koda Core no está configurado")
+  const session = await getKodaSessionCookie()
+  if (!session) throw new Error("No hay sesión Koda")
+  const response = await fetch(new URL(path, origin), {
+    headers: { Cookie: session }, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3000),
+  })
+  if (!response.ok) throw new Error("No se pudo verificar el acceso en Koda Core")
+  return schema.parse(await response.json())
+}
+
+export async function readCoreAccount() {
+  return readCore("/v1/me", coreAccount)
+}
+
+const coreProfile = z.object({
+  id: z.string(),
+  name: z.string().trim().min(1).max(120),
+  brandColor: z.string().regex(/^#[a-f0-9]{6}$/i).nullable(),
+  logoUrl: z.url({ protocol: /^https$/ }).nullish().transform(value => value ?? null).catch(null),
+})
+
+export async function readCoreBusiness(id: string) {
+  const profile = await readCore(`/v1/businesses/${encodeURIComponent(id)}`, coreProfile)
+  if (profile.id !== id) throw new Error("Core devolvió un negocio distinto")
+  return profile
+}
+
 export async function coreMenuLink(businessId: string) {
-  const configuredCore = process.env.KODA_CORE_URL
-  const configuredMenu = process.env.KODA_MENU_PANEL_ORIGIN
-  if (!configuredCore || !configuredMenu) return undefined
-
   try {
-    const core = new URL(configuredCore)
-    const menu = new URL(configuredMenu)
-    if ([core, menu].some(url => url.protocol !== "https:" || url.href !== url.origin + "/")) return undefined
-
-    const jar = await cookies()
-    const session = jar.getAll().filter(cookie => sessionCookieNames.has(cookie.name))
-      .map(cookie => `${cookie.name}=${encodeURIComponent(cookie.value)}`).join("; ")
-    if (!session) return undefined
-
-    const response = await fetch(new URL("/v1/me", core), {
-      headers: { Cookie: session }, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3000),
-    })
-    if (!response.ok) return undefined
-
-    const account = coreAccount.parse(await response.json())
+    const menu = coreOrigin(process.env.KODA_MENU_PANEL_ORIGIN)
+    if (!menu) return undefined
+    const account = await readCoreAccount()
     if (!account.businesses.some(value => value.id === businessId && value.role === "admin" && value.products.includes("menu"))) {
       return undefined
     }

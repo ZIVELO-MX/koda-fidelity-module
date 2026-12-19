@@ -86,7 +86,9 @@ export async function advanceOnboarding(db: Db, authUserId: string, action: stri
   }
   if (progress.draftVersion !== draftVersion) throw new ConflictError("El borrador cambió; recarga el onboarding")
   const businessDraft = (progress.businessDraft ?? {}) as Record<string, unknown>
+  const linkedBusiness = user.business && businessDraft.coreBusinessId === user.business.id ? user.business : null
   const cardDraft = (progress.cardDraft ?? {}) as Record<string, unknown>
+  if (action === "complete_business" && linkedBusiness) throw new ConflictError("El perfil de este negocio ya viene de Koda")
   if (action === "complete_business" && (!businessDraft.ownerName || !businessDraft.name || !businessDraft.categoryId)) throw new ValidationError("Completa tu nombre, el nombre y la categoría del negocio")
   if (action === "complete_card" && (!cardDraft.reward || !cardDraft.stampsRequired)) throw new ValidationError("Completa recompensa y sellos de la tarjeta")
   if (action === "complete_card_ready" && (progress.step !== "CARD_READY" || !progress.firstCardId)) {
@@ -143,8 +145,8 @@ export async function advanceOnboarding(db: Db, authUserId: string, action: stri
     return getOnboarding(db, authUserId)
   }
   if (action === "complete_card") {
-    const category = await db.businessCategory.findUnique({ where: { id: String(businessDraft.categoryId) } })
-    if (!category || !category.isActive) throw new ValidationError("Categoría inválida")
+    const category = linkedBusiness ? null : await db.businessCategory.findUnique({ where: { id: String(businessDraft.categoryId) } })
+    if (!linkedBusiness && !category?.isActive) throw new ValidationError("Categoría inválida")
     if (progress.firstCardId) {
       const updated = await db.onboardingProgress.updateMany({
         where: { id: progress.id, draftVersion },
@@ -153,15 +155,15 @@ export async function advanceOnboarding(db: Db, authUserId: string, action: stri
       if (updated.count !== 1) throw new ConflictError("El borrador cambió; recarga el onboarding")
       return getOnboarding(db, authUserId)
     }
-    const name = String(businessDraft.name)
+    const name = linkedBusiness?.name ?? String(businessDraft.name)
     const stampsRequired = Number(cardDraft.stampsRequired)
     if (!Number.isInteger(stampsRequired) || stampsRequired < 1 || stampsRequired > 100) throw new ValidationError("La tarjeta debe tener entre 1 y 100 sellos")
     await db.$transaction(async (tx) => {
       const claimed = await tx.onboardingProgress.updateMany({ where: { id: progress.id, draftVersion }, data: { draftVersion: { increment: 1 } } })
       if (claimed.count !== 1) throw new ConflictError("El borrador cambió; recarga el onboarding")
-      const business = user.businessId
-        ? await tx.business.update({ where: { id: user.businessId }, data: { name, categoryId: category.id } })
-        : await tx.business.create({ data: { name, categoryId: category.id, email: user.email } })
+      const business = linkedBusiness ?? (user.businessId
+        ? await tx.business.update({ where: { id: user.businessId }, data: { name, categoryId: category?.id } })
+        : await tx.business.create({ data: { name, categoryId: category?.id, email: user.email } }))
       if (!user.businessId) await tx.user.update({ where: { id: user.id }, data: { businessId: business.id } })
       // Onboarding grants temporary Pro access for configuration. The card
       // remains a draft until support activates the account.
