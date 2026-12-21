@@ -46,6 +46,7 @@ async function main() {
     const adminId = await ensureIdentity(localDemoProfiles.admin)
     const sellerId = await ensureIdentity(localDemoProfiles.sellador)
     const customerId = await ensureIdentity(localDemoProfiles.customer)
+    const onboardingId = await ensureIdentity(localDemoProfiles.alta)
     await prisma.$transaction(async tx => {
       await tx.business.upsert({
         where: { id: localDemoBusinessId },
@@ -85,7 +86,9 @@ async function main() {
         update: {},
       })
     })
-    console.log("Demo preparada con tres perfiles y cuatro tarjetas.")
+    const { resetLocalOnboardingAccount } = await import("../lib/local-onboarding-account")
+    await resetLocalOnboardingAccount(prisma, onboardingId)
+    console.log("Demo preparada con cuatro perfiles, incluida el alta desde cero, y cuatro tarjetas.")
   } finally {
     await prisma.$disconnect()
   }

@@ -1,7 +1,7 @@
 "use client"
 
 import { startTransition, useActionState } from "react"
-import { ChevronDown, Code2, CreditCard, ShieldCheck, Stamp } from "lucide-react"
+import { ChevronDown, Code2, CreditCard, ShieldCheck, Sparkles, Stamp } from "lucide-react"
 import { loginToLocalDemo } from "@/lib/actions/local-demo"
 import { Button } from "@/components/ui/button"
 import {
@@ -13,12 +13,14 @@ const profiles = {
   admin: { icon: ShieldCheck, description: "Gestiona el programa y el equipo" },
   sellador: { icon: Stamp, description: "Registra sellos y canjes" },
   customer: { icon: CreditCard, description: "Consulta sus tarjetas y premios" },
+  alta: { icon: Sparkles, description: "Empieza el alta de un negocio desde cero" },
 }
 
 const accounts = [
   { id: "admin", label: "Administrador" },
   { id: "sellador", label: "Sellador" },
   { id: "customer", label: "Cliente" },
+  { id: "alta", label: "Alta nueva" },
 ] as const
 
 export function LocalDemoMenu() {
