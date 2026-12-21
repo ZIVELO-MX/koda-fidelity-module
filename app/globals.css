@@ -436,10 +436,14 @@ textarea::placeholder {
 /* El acento sobre superficie clara se queda en 2.84 de contraste, por debajo del
    mínimo de 3 para elementos de interfaz. Medido en
    docs/design/verificadores/tokens-resultado.md. El contorno interior lo sostiene. */
-:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 1px rgba(28, 27, 23, 0.55);
+/* En @layer base para que los componentes con foco propio (campos, botones y
+   selects con `outline-none` y su anillo) no muestren un segundo contorno. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 1px rgba(28, 27, 23, 0.55);
+  }
 }
 
 /* Cifras que se alinean en columna. */
