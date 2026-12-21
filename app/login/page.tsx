@@ -2,6 +2,9 @@ import Image from "next/image"
 import Link from "next/link"
 import { CheckCircle2 } from "lucide-react"
 import { Suspense } from "react"
+import { headers } from "next/headers"
+import { LocalDemoMenu } from "@/components/auth/local-demo-menu"
+import { getLocalDemoAccounts } from "@/lib/local-demo"
 import { LoginForm } from "@/components/auth/login-form"
 import { LoyaltyCardPreview } from "@/components/loyalty-card-preview"
 import { siteConfig } from "@/lib/site-config"
@@ -12,7 +15,8 @@ const brandingFeatures = [
   "Tu tarjeta queda lista en menos de dos minutos",
 ]
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  const demos = process.env.NODE_ENV === "development" && getLocalDemoAccounts((await headers()).get("host"))
   return (
     <div className="landing min-h-screen bg-background forced-light">
       <div className="grid lg:grid-cols-2 min-h-screen">
@@ -83,6 +87,7 @@ export default function LoginPage() {
           <Suspense>
             <LoginForm />
           </Suspense>
+          {demos && <LocalDemoMenu />}
         </div>
 
       </div>

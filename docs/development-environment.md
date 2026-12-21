@@ -46,3 +46,14 @@ Cada entorno de Amplify tiene su propia base, bucket y secretos, configurados
 en Amplify y nunca en archivos del repositorio. GitHub publica `1.3.0` en el
 entorno estable con cada push; el preview se publica desde la CLI. Los pasos
 están en [el SDD de Amplify](sdd/1.3.0-amplify.md#configuración-y-aceptación).
+
+## Modo demo con Amplify local
+
+Define una contraseña de prueba en `.env.development.local` como
+`FID_LOCAL_DEMO_PASSWORD` y fija `NEXT_PUBLIC_BASE_URL` a la URL del frontend
+local. Arranca Amplify local como de costumbre y ejecuta `pnpm demo:seed` en
+otra terminal. La preparación conserva el progreso que ya exista.
+
+En `/login`, **Demos** abre directamente los perfiles Administrador, Sellador y
+Cliente. El negocio demo arranca con cuatro tarjetas. **Eventos**, en el panel
+del administrador demo, permite simular cambios de plan y avisos del mes Pro.

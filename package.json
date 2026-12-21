@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "demo:seed": "tsx scripts/seed-local-demo.ts",
     "local:test:db": "node scripts/amplify-migrations.mjs --check && node scripts/test-postgres.mjs",
     "build": "prisma generate && next build",
     "build:amplify": "node scripts/amplify-migrations.mjs --check && adapter-nextjs build",
