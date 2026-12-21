@@ -14,7 +14,7 @@ entorno de nuevo (redeploy) para que el cómputo tome el valor.
 
 | Variable | Qué controla | Valores | Por defecto | Aplicar un cambio |
 | --- | --- | --- | --- | --- |
-| `AMPLIFY_ENVIRONMENT_NAME` | Con `production`, la app es la demo estable: el alta no pide confirmar el correo, el mes Pro de regalo vence solo y las tarjetas de cliente se vinculan a la identidad de la sesión. Con cualquier otro valor se exige correo confirmado y el Pro no vence solo. La define Amplify por entorno. | `production` o el nombre de otro entorno | sin valor: se comporta como fuera de la demo | Redeploy |
+| `AMPLIFY_ENVIRONMENT_NAME` | Con `production`, la app es la demo estable: el alta no pide confirmar el correo y las tarjetas de cliente se vinculan a la identidad de la sesión. En otros entornos se exige correo confirmado. La demo aún ejecuta una baja automática, una brecha frente a la [regla de baja manual](sdd/1.3.0-amplify.md#baja-manual-del-mes-pro). La define Amplify por entorno. | `production` o el nombre de otro entorno | sin valor: se comporta como fuera de la demo | Redeploy |
 | `FID_REQUIRE_MANUAL_ACTIVATION` | Con `true`, elegir plan en el alta crea una solicitud y soporte la activa. Con otro valor, el negocio activa Lite o Pro solo. | `true` / otro | se activa solo | Reiniciar; en Amplify, redeploy |
 | `INVITE_ONLY` | Con `true`, cierra el registro: `/signup` muestra el aviso de beta privado y la acción de registro lo rechaza. | `true` / otro | registro abierto | Build nuevo: `/signup` se prerenderiza |
 | `TEAM_MEMBER_LIMIT` | Lugares del equipo por negocio. Equipo muestra «n / límite» y «Límite alcanzado» al llegar al tope. | entero | `3` | Reiniciar; en Amplify, redeploy |
@@ -25,6 +25,9 @@ entorno de nuevo (redeploy) para que el cómputo tome el valor.
 | --- | --- | --- | --- | --- |
 | `AMPLIFY_BACKEND_URL` | Backend de Amplify para Auth y base de datos. Sin ella, Prisma usa `DATABASE_URL` (pruebas y scripts) y Auth falla al usarse. | URL | ninguno | Redeploy |
 | `AMPLIFY_BACKEND_PUBLISHABLE_KEY` | Clave pública de Amplify Auth. | texto | ninguno | Redeploy |
+| `KODA_CORE_URL` | Origen HTTPS de Core. Habilita la entrada con cuenta Koda en el registro abierto. | URL | sin vínculo a Core | Build nuevo |
+| `KODA_MENU_PANEL_ORIGIN` | Origen HTTPS del panel al que lleva **Abrir Koda Menu**. | URL | sin enlace a Menú | Redeploy |
+| `KODA_IDENTITY_BACKEND_URL`, `KODA_IDENTITY_PUBLISHABLE_KEY` | Directorio alternativo de Amplify Auth. Se configuran juntos. Producción conserva el directorio de Fidelity. | URL y clave pública | directorio de Fidelity | Redeploy |
 | `NEXT_PUBLIC_BASE_URL` | Origen del sitio: canonical, Open Graph, sitemap, enlaces de alta y recuperación y logos del QR. | URL sin `/` final | `AMPLIFY_APP_URL`; en local `http://localhost:3000`. En producción, sin ninguna, el build falla. | Build nuevo |
 | `AMPLIFY_APP_URL` | Respaldo de `NEXT_PUBLIC_BASE_URL` en el servidor. La define Amplify. | URL o dominio | ninguno | Build nuevo |
 | `BUCKET_NAME`, `BUCKET_REGION` | Bucket S3 de avatares (`avatars/`) y logos (`business-logos/`). Los suministra la integración S3 de Amplify. | nombre y región | ninguno: subir o leer un archivo falla | Redeploy |
@@ -43,11 +46,12 @@ entorno de nuevo (redeploy) para que el cómputo tome el valor.
 ## Retiradas en 1.3.0
 
 Borra estas variables de la configuración de cada entorno. Ningún código de
-`1.3.0` las lee; su implementación vive en la rama `backup/supabase-vercel`.
+`1.3.0` las lee; la implementación previa queda en la [versión histórica](https://github.com/ZIVELO-MX/koda-fidelity-module/tree/134b1186452ddc3d3e0e557cdde6ed2565acbbd0).
 
 - **`FID_AUTOMATIC_PRO_EXPIRY` y `FID_REQUIRE_EMAIL_CONFIRMATION`.** En
-  Amplify ya se ignoraban. Su efecto sale de `AMPLIFY_ENVIRONMENT_NAME`:
-  `production` vence el Pro solo y no pide confirmar el correo.
+  Amplify ya se ignoraban. La confirmación de correo se rige por
+  `AMPLIFY_ENVIRONMENT_NAME`. La baja manual del mes Pro requiere alinear
+  el código y no se activa con estas variables retiradas.
 - **Supabase:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
   `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`,
   `SUPABASE_PRIVATE_AVATAR_BUCKET`.

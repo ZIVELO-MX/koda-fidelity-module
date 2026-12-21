@@ -4,7 +4,7 @@ Desde `1.3.0` la app corre solo en AWS Amplify: Amplify Auth, su base
 PostgreSQL y un bucket S3. Las variables que lee la app, sus valores y cuándo
 aplica un cambio están en [variables de control](variables-de-control.md).
 La versión con Supabase y Vercel, incluido su entorno local, se conserva en la
-rama `backup/supabase-vercel`.
+[versión histórica](https://github.com/ZIVELO-MX/koda-fidelity-module/tree/134b1186452ddc3d3e0e557cdde6ed2565acbbd0).
 
 ## Pruebas locales
 

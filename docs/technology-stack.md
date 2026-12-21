@@ -35,7 +35,7 @@ Dependency levels:
 | **AWS Amplify (`@aws-amplifygen3/auth-js`, `db-js`, `adapter-nextjs`)** | 1.x | High | Hosting, email/password authentication with cookie sessions, and the database connector. `proxy.ts`, `lib/amplify-auth.ts` and `lib/prisma.ts` depend on it. Google sign-in is disabled. |
 | **AWS S3 (`@aws-sdk/client-s3`, `s3-request-presigner`)** | 3 | Medium | Private bucket for avatars and business logos, wrapped in `lib/amplify-storage.ts`. |
 
-Up to `1.2.0` the app ran on Supabase (Auth, PostgreSQL, Storage) and Vercel, with Apple and Google Wallet passes. That version is kept in the `backup/supabase-vercel` branch.
+Up to `1.2.0` the app ran on Supabase (Auth, PostgreSQL, Storage) and Vercel, with Apple and Google Wallet passes. That version is kept in the [historical snapshot](https://github.com/ZIVELO-MX/koda-fidelity-module/tree/134b1186452ddc3d3e0e557cdde6ed2565acbbd0).
 
 ---
 
