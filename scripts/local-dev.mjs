@@ -41,7 +41,7 @@ if ((process.env.AUTH_SECURITY_SECRET ?? "").length < 32) {
 
 // Process env gana sobre los archivos .env de Next: una cadena vacía apaga Core
 // aunque .env.local tenga KODA_CORE_URL.
-const env = { ...process.env, NEXT_PUBLIC_BASE_URL: appUrl, KODA_CORE_URL: "", KODA_MENU_PANEL_ORIGIN: useSharedCore ? menuOrigin : "", PORT: "3000" }
+const env = { ...process.env, NEXT_PUBLIC_BASE_URL: appUrl, KODA_CORE_URL: "", KODA_MENU_PANEL_ORIGIN: sharedCore ? menuOrigin : "", PORT: "3000" }
 // El mock no valida sesiones: solo escucha en loopback.
 async function startCoreMock() {
   const exists = spawnSync("docker", ["container", "inspect", mockContainer], { stdio: "ignore" }).status === 0
