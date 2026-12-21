@@ -84,24 +84,50 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
 }
 
 async function startSharedCore() {
-  const status = spawnSync("aws", ["amplifygen3", "local", "status", "--output", "json"], { encoding: "utf8" })
-  if (status.error) throw status.error
-  if (status.status !== 0) throw new Error("No se pudo consultar el estado de Amplify local")
-  const { endpoint, publishable_key: key } = JSON.parse(status.stdout).data
-  if (!endpoint || !key) throw new Error("Amplify local no devolvió la URL y la llave pública")
-  core = spawn(process.execPath, ["scripts/local-demo.mjs"], {
-    cwd: coreRoot, stdio: "inherit",
-    env: { ...env, KODA_AUTH_URL: endpoint, KODA_AUTH_PUBLISHABLE_KEY: key,
-      KODA_FIDELITY_ORIGIN: appUrl, KODA_MENU_ORIGIN: menuOrigin,
-      KODA_DEMO_SUBJECTS_FILE: resolve(".local/core-demo-subjects.json") },
-  })
-  await new Promise((resolve, reject) => {
-    core.once("spawn", resolve)
-    core.once("error", reject)
-  })
-  core.once("exit", code => {
-    if (code) console.error("Koda Core terminó con código", code)
-  })
+  // Un simulador de una ejecución anterior ocuparía el mismo puerto.
+  spawnSync("docker", ["stop", mockContainer], { stdio: "ignore" })
+  try {
+    const status = spawnSync("aws", ["amplifygen3", "local", "status", "--output", "json"], { encoding: "utf8" })
+    if (status.error) throw status.error
+    if (status.status !== 0) throw new Error("No se pudo consultar el estado de Amplify local")
+    const { endpoint, publishable_key: key } = JSON.parse(status.stdout).data
+    if (!endpoint || !key) throw new Error("Amplify local no devolvió la URL y la llave pública")
+    core = spawn(process.execPath, ["scripts/local-demo.mjs"], {
+      cwd: coreRoot, stdio: "inherit",
+      env: { ...env, KODA_AUTH_URL: endpoint, KODA_AUTH_PUBLISHABLE_KEY: key,
+        KODA_FIDELITY_ORIGIN: appUrl, KODA_MENU_ORIGIN: menuOrigin,
+        KODA_DEMO_SUBJECTS_FILE: resolve(".local/core-demo-subjects.json") },
+    })
+    await new Promise((resolve, reject) => {
+      core.once("spawn", resolve)
+      core.once("error", reject)
+    })
+    let exited = false
+    core.once("exit", code => {
+      exited = true
+      if (code) console.error("Koda Core terminó con código", code)
+    })
+    // Solo cuenta el Core compartido: el simulador responde /health sin modo.
+    for (let attempt = 0; attempt < 30 && !exited; attempt++) {
+      try {
+        const health = await fetch(new URL("/health", coreUrl), { signal: AbortSignal.timeout(1000) })
+        if (health.ok && (await health.json()).mode === "demo-amplify") return
+      } catch {}
+      await new Promise(done => setTimeout(done, 1000))
+    }
+    throw new Error(exited ? "Koda Core terminó antes de responder" : "Koda Core no respondió en 30 segundos")
+  } catch (error) {
+    console.error(`${error.message}. Se usará el Koda Core simulado.`)
+    if (core && core.exitCode === null && core.signalCode === null) {
+      const stopped = new Promise(done => core.once("exit", done))
+      core.kill()
+      await stopped
+    }
+    core = undefined
+    // Next ya apunta al mismo puerto, así que no hace falta reiniciarlo.
+    await startCoreMock()
+    console.log(`Koda Core simulado: ${coreUrl}`)
+  }
 }
 
 // El servidor de Next.js arranca después de aplicar las migraciones, así que
