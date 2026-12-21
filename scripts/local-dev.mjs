@@ -18,6 +18,7 @@ const menuOrigin = "http://localhost:3001"
 const appUrl = "http://localhost:3000"
 const coreUrl = "http://localhost:3100"
 const mockContainer = "koda-fidelity-core-mock"
+const coreStartTimeout = 30_000
 
 function run(command, args) {
   const result = spawnSync(command, args, { stdio: "inherit" })
@@ -103,21 +104,35 @@ async function startSharedCore() {
       core.once("error", reject)
     })
     let exited = false
+    let onExit
+    const exit = new Promise(done => { onExit = done })
+    const probeStart = Date.now()
     core.once("exit", code => {
       exited = true
       if (code) console.error("Koda Core terminó con código", code)
+      onExit()
     })
-    // Solo cuenta el Core compartido: el simulador responde /health sin modo.
-    for (let attempt = 0; attempt < 30 && !exited; attempt++) {
+    // Un solo plazo cubre sondas y pausas, aunque /health acepte la conexión y
+    // nunca responda. Solo cuenta el Core compartido: el simulador no da modo.
+    const deadline = probeStart + coreStartTimeout
+    while (!exited && Date.now() < deadline) {
+      const remaining = deadline - Date.now()
       try {
-        const health = await fetch(new URL("/health", coreUrl), { signal: AbortSignal.timeout(1000) })
+        const health = await fetch(new URL("/health", coreUrl), {
+          signal: AbortSignal.timeout(Math.min(2000, remaining)),
+        })
         if (health.ok && (await health.json()).mode === "demo-amplify") return
       } catch {}
-      await new Promise(done => setTimeout(done, 1000))
+      const pause = Math.min(1000, deadline - Date.now())
+      if (pause > 0) await Promise.race([new Promise(done => setTimeout(done, pause)), exit])
     }
-    throw new Error(exited ? "Koda Core terminó antes de responder" : "Koda Core no respondió en 30 segundos")
+    const waited = ((Date.now() - probeStart) / 1000).toFixed(1)
+    throw new Error(exited
+      ? `Koda Core terminó antes de responder (${waited} s)`
+      : `Koda Core no respondió en ${waited} s`)
   } catch (error) {
     console.error(`${error.message}. Se usará el Koda Core simulado.`)
+    const mockStart = Date.now()
     if (core && core.exitCode === null && core.signalCode === null) {
       const stopped = new Promise(done => core.once("exit", done))
       core.kill()
@@ -126,7 +141,7 @@ async function startSharedCore() {
     core = undefined
     // Next ya apunta al mismo puerto, así que no hace falta reiniciarlo.
     await startCoreMock()
-    console.log(`Koda Core simulado: ${coreUrl}`)
+    console.log(`Koda Core simulado: ${coreUrl} (listo en ${((Date.now() - mockStart) / 1000).toFixed(1)} s)`)
   }
 }
 
