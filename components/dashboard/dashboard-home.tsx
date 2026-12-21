@@ -6,7 +6,6 @@ import { StatCard } from "@/components/dashboard/stat-card"
 import { ActivityRow } from "@/components/dashboard/activity-row"
 import type { LoyaltyCard, StampLog } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
-import { isAutomaticProExpiryEnabled } from "@/lib/config"
 import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { ProgramThumbnail } from "@/components/dashboard/program-thumbnail"
 import { ProgramBackdrop, ProgramStatus, programPanel } from "@/components/dashboard/program-identity"
@@ -121,13 +120,11 @@ export default async function DashboardPage() {
       }),
       summarizeActiveCardCustomers(business.id),
       findNearRewardPreview(business.id),
-      !isAutomaticProExpiryEnabled()
-        ? prisma.subscription.findFirst({
-            where: { businessId: business.id, status: "ACTIVE" },
-            orderBy: { createdAt: "desc" },
-            select: { plan: true, proAccessGranted: true, proTrialEndsAt: true },
-          })
-        : null,
+      prisma.subscription.findFirst({
+        where: { businessId: business.id, status: "ACTIVE" },
+        orderBy: { createdAt: "desc" },
+        select: { plan: true, proAccessGranted: true, proTrialEndsAt: true },
+      }),
     ])
 
     if (activeSubscription?.plan === "LITE" && activeSubscription.proAccessGranted) {

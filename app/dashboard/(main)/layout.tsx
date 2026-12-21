@@ -2,10 +2,9 @@ import { DashboardLayoutClient } from "@/components/dashboard/dashboard-layout-c
 import { derivarMarca } from "@/lib/color-marca"
 import { prisma } from "@/lib/prisma"
 import { getCurrentAuthUser } from "@/lib/current-auth-user"
-import { resolveEffectiveEntitlements, syncExpiredEntitlements } from "@/lib/account-lifecycle"
+import { resolveEffectiveEntitlements } from "@/lib/account-lifecycle"
 import { latestPlanChangeNotice } from "@/lib/plan-change-notice"
 import { avisoDelResumen } from "@/lib/resumen-mensual-servidor"
-import { isAutomaticProExpiryEnabled } from "@/lib/config"
 import { getProMonthNotice } from "@/lib/pro-month-notice"
 import { redirect } from "next/navigation"
 
@@ -39,7 +38,6 @@ export default async function DashboardLayout({
     && ((userRecord.onboardingProgress && userRecord.onboardingProgress.status !== "ACTIVE") || userRecord.business.onboardingProgresses.length > 0)
   if (businessAwaitingActivation) redirect("/onboarding")
 
-  await syncExpiredEntitlements(prisma, userRecord.business.id)
   const [closure, activeSubscription] = userRecord.role === "admin" ? await Promise.all([
     prisma.accountClosure.findFirst({ where: { businessId: userRecord.business.id, status: { in: ["SCHEDULED", "PROCESSING", "FAILED"] } }, orderBy: { scheduledFor: "asc" }, select: { scheduledFor: true } }),
     prisma.subscription.findFirst({ where: { businessId: userRecord.business.id, status: "ACTIVE" }, orderBy: { createdAt: "desc" } }),
@@ -62,7 +60,7 @@ export default async function DashboardLayout({
     : null
   const monthlySummaryNotice = userRecord.role === "admin" ? avisoMensual : null
   const { business, role } = { business: userRecord.business, role: userRecord.role }
-  const proMonthNotice = role === "admin" && !isAutomaticProExpiryEnabled()
+  const proMonthNotice = role === "admin"
     && activeSubscription?.plan === "LITE" && activeSubscription.proAccessGranted
     ? getProMonthNotice(activeSubscription.proTrialEndsAt, business.timezone)
     : null

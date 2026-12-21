@@ -3,7 +3,7 @@ import { primaryReplacement, requireCardChangeConfirmation } from "@/lib/card-ch
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { cuerpoJson, ForbiddenError, getBusinessFromSession, handleApiError, requestIdFrom, requireActivatedBusiness, requireRole, requireWritableBusinessPrincipal, ValidationError, withRequestId } from "@/lib/api-utils"
-import { persistPrimaryCardPreference, resolveEffectiveEntitlements, resolveNewCardPrimarySelection, resolvePrimaryCard, syncExpiredEntitlements } from "@/lib/account-lifecycle"
+import { persistPrimaryCardPreference, resolveEffectiveEntitlements, resolveNewCardPrimarySelection, resolvePrimaryCard } from "@/lib/account-lifecycle"
 import { resolveFinish, resolveTheme } from "@/lib/card-themes"
 import { validarCamposDeTarjeta } from "@/lib/campos-de-tarjeta"
 import type { CardSummary } from "@/lib/fidelity-contracts"
@@ -117,7 +117,6 @@ export async function GET(request: NextRequest) {
   try {
     const { business, user } = await getBusinessFromSession()
     requireRole(user, "admin")
-    await syncExpiredEntitlements(prisma, business.id)
 
     const cards = await prisma.loyaltyCard.findMany({
       where: { businessId: business.id, isActive: true, status: "ACTIVE" },
@@ -218,7 +217,6 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    await syncExpiredEntitlements(prisma, business.id)
     const card = await withSerializableRetry(() => prisma.$transaction(async (tx) => {
       const subscription = await tx.subscription.findFirst({
         where: { businessId: business.id, status: "ACTIVE" },

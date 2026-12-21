@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma"
 import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { ConflictError, cuerpoJson, ForbiddenError, getBusinessFromSession, handleApiError, NotFoundError, requestIdFrom, UnauthorizedError, ValidationError, withRequestId } from "@/lib/api-utils"
 import { isExpired } from "@/lib/card-utils"
-import { assertBusinessWritable, syncExpiredEntitlements } from "@/lib/account-lifecycle"
+import { assertBusinessWritable } from "@/lib/account-lifecycle"
 import { normalizeEmail } from "@/lib/auth-security"
 import { hasUsableCustomerEmail } from "@/lib/customer-session"
 import { isAmplifyDemo } from "@/lib/config"
@@ -245,7 +245,6 @@ export async function POST(request: NextRequest) {
     if (member?.businessId && member.businessId === initialCard.businessId) {
       throw new ForbiddenError("Esta tarjeta es de tu negocio: no puedes darte de alta como cliente.", CODIGO_TARJETA_PROPIA)
     }
-    await syncExpiredEntitlements(prisma, initialCard.businessId)
     const card = await prisma.loyaltyCard.findUnique({ where: { id: cardId } })
     if (!card) throw new NotFoundError("Tarjeta no encontrada")
     await assertBusinessWritable(prisma, card.businessId)

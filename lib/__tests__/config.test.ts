@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { config, isAmplifyDemo, isAutomaticProExpiryEnabled, isEmailConfirmationRequired, isOnboardingSelfActivationEnabled } from "../config"
+import { config, isAmplifyDemo, isEmailConfirmationRequired, isOnboardingSelfActivationEnabled } from "../config"
 
 afterEach(() => vi.unstubAllEnvs())
 
@@ -14,14 +14,14 @@ describe("INVITE_ONLY", () => {
 })
 
 describe("AMPLIFY_ENVIRONMENT_NAME", () => {
-  it("production es la demo: alta sin confirmar correo y Pro que vence solo", () => {
+  it("production es la demo: alta sin confirmar correo", () => {
     vi.stubEnv("AMPLIFY_ENVIRONMENT_NAME", "production")
-    expect([isAmplifyDemo(), isEmailConfirmationRequired(), isAutomaticProExpiryEnabled()]).toEqual([true, false, true])
+    expect([isAmplifyDemo(), isEmailConfirmationRequired()]).toEqual([true, false])
   })
 
-  it.each([undefined, "staging", "dev"])("%j pide confirmar el correo y no vence el Pro", (value) => {
+  it.each([undefined, "staging", "dev"])("%j pide confirmar el correo", (value) => {
     vi.stubEnv("AMPLIFY_ENVIRONMENT_NAME", value)
-    expect([isAmplifyDemo(), isEmailConfirmationRequired(), isAutomaticProExpiryEnabled()]).toEqual([false, true, false])
+    expect([isAmplifyDemo(), isEmailConfirmationRequired()]).toEqual([false, true])
   })
 })
 

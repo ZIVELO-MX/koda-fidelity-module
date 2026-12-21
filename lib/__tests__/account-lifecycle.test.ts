@@ -26,23 +26,18 @@ describe("account lifecycle", () => {
 
   afterEach(() => vi.unstubAllEnvs())
 
-  it("expires Lite Pro access at the stored boundary only when automatic expiry is enabled", () => {
+  it("keeps the Pro month past its date until the manual downgrade, also in production", () => {
     vi.stubEnv("AMPLIFY_ENVIRONMENT_NAME", "production")
-    const trialEndsAt = new Date("2026-02-28T12:00:00.000Z")
     const subscription = {
       plan: "LITE",
       proAccessGranted: true,
-      proTrialEndsAt: trialEndsAt,
+      proTrialEndsAt: new Date("2026-02-28T12:00:00.000Z"),
     } as Subscription
 
-    expect(resolveEffectiveEntitlements(subscription, new Date("2026-02-28T11:59:59.999Z"))).toEqual({ plan: "PRO", trial: true })
-    expect(resolveEffectiveEntitlements(subscription, trialEndsAt)).toEqual({ plan: "LITE", trial: false })
-    expect(resolveEffectiveEntitlements({ ...subscription, proTrialEndsAt: null }, new Date("2026-01-31T12:00:00.000Z"))).toEqual({ plan: "LITE", trial: false })
-    expect(resolveEffectiveEntitlements({ ...subscription, plan: "PRO", proTrialEndsAt: null }, new Date("2027-01-01T00:00:00.000Z"))).toEqual({ plan: "PRO", trial: false })
-
-    vi.stubEnv("AMPLIFY_ENVIRONMENT_NAME", "staging")
-    expect(resolveEffectiveEntitlements(subscription, trialEndsAt)).toEqual({ plan: "PRO", trial: true })
-    expect(resolveEffectiveEntitlements({ ...subscription, proAccessGranted: false }, trialEndsAt)).toEqual({ plan: "LITE", trial: false })
+    expect(resolveEffectiveEntitlements(subscription)).toEqual({ plan: "PRO", trial: true })
+    expect(resolveEffectiveEntitlements({ ...subscription, proTrialEndsAt: null })).toEqual({ plan: "PRO", trial: true })
+    expect(resolveEffectiveEntitlements({ ...subscription, proAccessGranted: false })).toEqual({ plan: "LITE", trial: false })
+    expect(resolveEffectiveEntitlements({ ...subscription, plan: "PRO", proTrialEndsAt: null })).toEqual({ plan: "PRO", trial: false })
   })
 
   it("keeps the chosen Lite card active, falls Pro themes back, and leaves archives and drafts untouched", async () => {

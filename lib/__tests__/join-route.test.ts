@@ -27,7 +27,6 @@ vi.mock("@/lib/current-auth-user", () => ({
 vi.mock("@/lib/prisma", () => ({ prisma: mockPrisma }))
 vi.mock("@/lib/account-lifecycle", () => ({
   assertBusinessWritable: vi.fn(),
-  syncExpiredEntitlements: vi.fn(),
 }))
 
 vi.mock("next/server", () => ({

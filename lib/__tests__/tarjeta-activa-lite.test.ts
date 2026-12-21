@@ -23,7 +23,7 @@ vi.mock("@/lib/prisma", () => ({
     $transaction: vi.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
   },
 }))
-vi.mock("@/lib/account-lifecycle", () => ({ getEntitlements: mockEntitlements, syncExpiredEntitlements: vi.fn(), applyEntitlements: vi.fn(async () => [{ id: "card2" }]) }))
+vi.mock("@/lib/account-lifecycle", () => ({ getEntitlements: mockEntitlements, applyEntitlements: vi.fn(async () => [{ id: "card2" }]) }))
 vi.mock("next/server", () => ({ NextRequest: class {}, NextResponse: { json: (body: unknown, init?: ResponseInit) => new Response(JSON.stringify(body), { status: init?.status ?? 200 }) } }))
 
 import { DELETE as archivar } from "@/app/api/cards/[id]/route"

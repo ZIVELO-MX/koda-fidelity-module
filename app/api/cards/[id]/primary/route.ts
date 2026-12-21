@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { configurePrimaryCard, syncExpiredEntitlements } from "@/lib/account-lifecycle"
+import { configurePrimaryCard } from "@/lib/account-lifecycle"
 import { handleApiError, requireActivatedBusiness, requireRole, requireWritableBusinessPrincipal, requestIdFrom, withRequestId } from "@/lib/api-utils"
 
 /**
@@ -33,7 +33,6 @@ export async function POST(
     const { business, user } = await requireWritableBusinessPrincipal()
     await requireActivatedBusiness(business.id)
     requireRole(user, "admin")
-    await syncExpiredEntitlements(prisma, business.id)
     const { id } = await params
     const result = await configurePrimaryCard(prisma, business.id, id, request.headers.get("X-Confirm-Card-Change"))
     return withRequestId(NextResponse.json({ success: true, ...result }, { headers: { "Cache-Control": "private, no-store" } }), requestId)

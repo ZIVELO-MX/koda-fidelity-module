@@ -1,14 +1,10 @@
-/** El entorno `production` de Amplify es la demo estable: alta sin confirmar correo y mes Pro con vencimiento automático. */
+/** El entorno `production` de Amplify es la demo estable: el alta no pide confirmar el correo. */
 export function isAmplifyDemo() {
   return process.env.AMPLIFY_ENVIRONMENT_NAME === "production"
 }
 
 export function isOnboardingSelfActivationEnabled() {
   return process.env.FID_REQUIRE_MANUAL_ACTIVATION !== "true"
-}
-
-export function isAutomaticProExpiryEnabled() {
-  return isAmplifyDemo()
 }
 
 export function isEmailConfirmationRequired() {

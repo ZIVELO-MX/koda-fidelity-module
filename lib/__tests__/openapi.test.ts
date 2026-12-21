@@ -37,7 +37,6 @@ describe("OpenAPI spec", () => {
       "/api/billing/status",
       "/api/cron/account-closures",
       "/api/cron/monthly-summaries",
-      "/api/cron/subscription-entitlements",
       "/api/customers",
       "/api/customers/{id}",
       "/api/dashboard/activity",

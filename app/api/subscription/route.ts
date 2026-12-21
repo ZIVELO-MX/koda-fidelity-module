@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { cuerpoJson, getBusinessFromSession, handleApiError, requestIdFrom, requireRole, UnauthorizedError, ValidationError, withApiContext, withRequestId } from "@/lib/api-utils"
 import { secretoValido } from "@/lib/auth-security"
-import { activateManualSubscription, assertBusinessWritable, getEntitlements, syncExpiredEntitlements } from "@/lib/account-lifecycle"
+import { activateManualSubscription, assertBusinessWritable, getEntitlements } from "@/lib/account-lifecycle"
 import { manualSubscriptionSchema } from "@/lib/onboarding-contracts"
 
 /**
@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
     const { business, user } = await getBusinessFromSession()
     // Trae la fila de facturación completa (importe, referencia externa).
     requireRole(user, "admin")
-    return withRequestId(NextResponse.json({ entitlements: await syncExpiredEntitlements(prisma, business.id) }), requestId)
+    return withRequestId(NextResponse.json({ entitlements: await getEntitlements(prisma, business.id) }), requestId)
   })()
 }
 

@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { NextRequest } from "next/server"
 
-const { requireWritableBusinessPrincipal, requireActivatedBusiness, syncExpiredEntitlements, configurePrimaryCard } = vi.hoisted(() => ({
+const { requireWritableBusinessPrincipal, requireActivatedBusiness, configurePrimaryCard } = vi.hoisted(() => ({
   requireWritableBusinessPrincipal: vi.fn(),
   requireActivatedBusiness: vi.fn(),
-  syncExpiredEntitlements: vi.fn(),
   configurePrimaryCard: vi.fn(),
 }))
 
@@ -15,7 +14,6 @@ vi.mock("@/lib/api-utils", async () => ({
 }))
 vi.mock("@/lib/account-lifecycle", async () => ({
   ...(await vi.importActual<typeof import("@/lib/account-lifecycle")>("@/lib/account-lifecycle")),
-  syncExpiredEntitlements,
   configurePrimaryCard,
 }))
 vi.mock("@/lib/prisma", () => ({ prisma: {} }))
@@ -39,7 +37,6 @@ describe("POST /api/cards/{id}/primary", () => {
     vi.clearAllMocks()
     requireWritableBusinessPrincipal.mockResolvedValue(principal)
     requireActivatedBusiness.mockResolvedValue(undefined)
-    syncExpiredEntitlements.mockResolvedValue(undefined)
     configurePrimaryCard.mockResolvedValue({ cardId: "card-owned", plan: "LITE" })
   })
 
@@ -49,7 +46,6 @@ describe("POST /api/cards/{id}/primary", () => {
     expect(response.status).toBe(200)
     expect(response.headers.get("Cache-Control")).toBe("private, no-store")
     expect(response.headers.get("x-request-id")).toBe("request-test")
-    expect(syncExpiredEntitlements).toHaveBeenCalledWith(expect.anything(), "business-owned")
     expect(configurePrimaryCard).toHaveBeenCalledWith(expect.anything(), "business-owned", "card-owned", null)
     expect(await response.json()).toEqual({ success: true, cardId: "card-owned", plan: "LITE" })
   })

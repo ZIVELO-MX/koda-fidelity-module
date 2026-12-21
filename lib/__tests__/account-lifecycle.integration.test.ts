@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 import { randomUUID } from "node:crypto"
 import { prisma } from "@/lib/prisma"
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/api-utils"
-import { activateManualSubscription, cancelClosure, configurePrimaryCard, createCustomerProfile, deactivateManualSubscription, executeDueClosure, getEntitlements, scheduleClosure, syncExpiredEntitlements, syncExpiredEntitlementsBatch } from "../account-lifecycle"
+import { activateManualSubscription, cancelClosure, configurePrimaryCard, createCustomerProfile, deactivateManualSubscription, executeDueClosure, getEntitlements, scheduleClosure } from "../account-lifecycle"
 import { latestPlanChangeNotice } from "@/lib/plan-change-notice"
 import { advanceOnboarding, ensureCategories, getOnboarding, saveDraft } from "../onboarding-service"
 
@@ -105,7 +105,7 @@ integration("account lifecycle PostgreSQL integration", () => {
     })
   })
 
-  it("stores, expires and audits the included Pro month exactly once", async () => {
+  it("keeps the included Pro month past its date and applies Lite only on the manual change", async () => {
     const card = await prisma.loyaltyCard.createManyAndReturn({ data: [
       { businessId, name: "One", reward: "R1", isActive: false, isLite: true, selectedFinishCode: "foil" },
       { businessId, name: "Two", reward: "R2", isActive: false, isLite: false },
@@ -116,24 +116,15 @@ integration("account lifecycle PostgreSQL integration", () => {
     const trialEndsAt = new Date("2026-02-28T12:00:00.000Z")
     const trial = await activateManualSubscription(prisma, { businessId, plan: "LITE", billingInterval: "MONTHLY", periodStart })
     expect(trial.proTrialEndsAt).toEqual(trialEndsAt)
-    expect(await getEntitlements(prisma, businessId, new Date("2026-02-28T11:59:59.999Z"))).toMatchObject({ plan: "PRO", trial: true })
-    vi.stubEnv("AMPLIFY_ENVIRONMENT_NAME", "staging")
-    expect(await syncExpiredEntitlements(prisma, businessId, trialEndsAt)).toMatchObject({ plan: "PRO", trial: true })
-    expect(await syncExpiredEntitlementsBatch(prisma, trialEndsAt)).toBe(0)
-    expect(await prisma.billingAuditEvent.count({ where: { idempotencyKey: `trial-expired:${trial.id}` } })).toBe(0)
+    // The real clock is already past trialEndsAt: production keeps Pro until support changes the plan.
+    vi.stubEnv("AMPLIFY_ENVIRONMENT_NAME", "production")
+    expect(await getEntitlements(prisma, businessId)).toMatchObject({ plan: "PRO", trial: true })
+    await expect(prisma.subscription.findUniqueOrThrow({ where: { id: trial.id } })).resolves.toMatchObject({ proAccessGranted: true })
     expect(await prisma.loyaltyCard.count({ where: { businessId, status: "ACTIVE" } })).toBe(2)
 
-    vi.stubEnv("AMPLIFY_ENVIRONMENT_NAME", "production")
-    expect(await getEntitlements(prisma, businessId, trialEndsAt)).toMatchObject({ plan: "LITE", trial: false })
-
-    await syncExpiredEntitlements(prisma, businessId, trialEndsAt)
-    await syncExpiredEntitlements(prisma, businessId, new Date("2026-03-01T00:00:00.000Z"))
-    const expired = await prisma.subscription.findUniqueOrThrow({ where: { id: trial.id } })
-    expect(expired.proAccessGranted).toBe(false)
-    expect(await prisma.billingAuditEvent.count({ where: { idempotencyKey: `trial-expired:${trial.id}` } })).toBe(1)
-    await expect(prisma.billingAuditEvent.findUniqueOrThrow({ where: { idempotencyKey: `trial-expired:${trial.id}` } })).resolves.toMatchObject({
-      metadata: expect.objectContaining({ previousPlan: "PRO", effectivePlan: "LITE", liteFallbackCardName: "One" }),
-    })
+    await activateManualSubscription(prisma, { businessId, plan: "LITE", action: "set_plan", idempotencyKey: `downgrade:${trial.id}` })
+    expect(await getEntitlements(prisma, businessId)).toMatchObject({ plan: "LITE", trial: false })
+    expect(await prisma.billingAuditEvent.count({ where: { businessId, action: "expire_pro_trial" } })).toBe(0)
     expect(await prisma.loyaltyCard.count({ where: { businessId, status: "ACTIVE" } })).toBe(1)
     expect(await prisma.loyaltyCard.count({ where: { businessId, status: "LOCKED_BY_PLAN" } })).toBe(1)
 
