@@ -1,9 +1,13 @@
+import { readFileSync } from "node:fs"
+import { createRequire } from "node:module"
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { render, act } from "@testing-library/react"
 import { QRScanner } from "../qr-scanner"
 import type { IDetectedBarcode, IScannerError } from "@yudiel/react-qr-scanner"
 
+const { setZXingModuleOverrides } = vi.hoisted(() => ({ setZXingModuleOverrides: vi.fn() }))
 vi.mock("@yudiel/react-qr-scanner", () => ({
+  setZXingModuleOverrides,
   Scanner: vi.fn((props) => {
     ;(window as any).__scannerProps = props
     return <div data-testid="scanner" />
@@ -21,6 +25,21 @@ const scannerProps = () => (window as any).__scannerProps as {
 
 beforeEach(() => {
   delete (window as any).__scannerProps
+})
+
+describe("lector de QR servido por la aplicación", () => {
+  it("no pide el WebAssembly a un CDN", () => {
+    const { locateFile } = setZXingModuleOverrides.mock.calls[0][0]
+    expect(locateFile("zxing_reader.wasm", "https://fastly.jsdelivr.net/")).toBe("/zxing_reader.wasm")
+  })
+
+  // Si se actualiza la librería hay que volver a copiar el archivo a public/.
+  it("sirve el mismo archivo que trae la versión instalada", () => {
+    const scanner = createRequire(import.meta.url).resolve("@yudiel/react-qr-scanner")
+    const detector = createRequire(scanner).resolve("barcode-detector/ponyfill")
+    const wasm = createRequire(detector).resolve("zxing-wasm/reader/zxing_reader.wasm")
+    expect(readFileSync("public/zxing_reader.wasm").equals(readFileSync(wasm))).toBe(true)
+  })
 })
 
 describe("QRScanner", () => {

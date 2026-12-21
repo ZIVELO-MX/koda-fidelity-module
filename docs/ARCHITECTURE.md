@@ -91,7 +91,7 @@ Los roles se aplican con `requireRole()`:
 - `/api/business`
 - `/api/users` (lectura), `/api/users/[id]`
 - `/api/my-cards/[customerId]`
-- `/api/openapi`
+- `/api/openapi` (solo administradores)
 
 ## Flujos Clave
 

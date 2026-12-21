@@ -91,7 +91,6 @@ Up to `1.2.0` the app ran on Supabase (Auth, PostgreSQL, Storage) and Vercel, wi
 | Technology | Version | Dependency | Notes |
 |---|---|---|---|
 | **swagger-jsdoc** | 6 | Low | Generates OpenAPI spec from JSDoc comments in API route files. |
-| **swagger-ui-react** | 5 | Low | Renders the interactive API docs UI at `/api/openapi`. |
 
 ---
 

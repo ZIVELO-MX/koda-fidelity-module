@@ -1,5 +1,8 @@
 import { cookies, headers } from "next/headers"
+import type { NextRequest } from "next/server"
 import { createServerAdmin, createServerAuth, getSessionCookie } from "@aws-amplifygen3/auth-js/server"
+
+const sessionCookie = "amplifygen3.session_token"
 
 function authUrl() {
   const sharedUrl = process.env.KODA_IDENTITY_BACKEND_URL
@@ -17,6 +20,14 @@ function publishableKey() {
   return key
 }
 
+/**
+ * Un backend desplegado fija la sesión con `__Host-`. Las otras variantes solo
+ * valen con el backend local, que corre por HTTP.
+ */
+function isTrustedSession(name: string) {
+  return name === `__Host-${sessionCookie}` || (name.endsWith(sessionCookie) && authUrl().protocol !== "https:")
+}
+
 export async function getKodaSessionCookie() {
   const requestHeaders = await headers()
   const raw = requestHeaders.get("cookie")
@@ -25,14 +36,16 @@ export async function getKodaSessionCookie() {
 
   const pairs = raw.split(";").map(pair => pair.trim())
   for (const prefix of ["__Host-", "__Secure-", ""]) {
-    const expected = `${prefix}amplifygen3.session_token=${token}`
-    if (pairs.includes(expected)) return expected
+    const name = `${prefix}${sessionCookie}`
+    const expected = `${name}=${token}`
+    if (isTrustedSession(name) && pairs.includes(expected)) return expected
   }
 }
 
-export async function getAmplifyUser(request?: Request) {
+export async function getAmplifyUser(request?: NextRequest) {
   const source = request ? { headers: request.headers } : { cookies: await cookies() }
-  if (!getSessionCookie(request ?? (await cookies()))) return { data: { user: null }, error: null }
+  const jar = request?.cookies ?? await cookies()
+  if (!jar.getAll().some(({ name }) => isTrustedSession(name))) return { data: { user: null }, error: null }
   return createServerAuth({ baseUrl: authUrl().href, publishableKey: publishableKey(), ...source }).getUser()
 }
 
@@ -47,7 +60,7 @@ export async function postAmplifyAuth(path: string, body: Record<string, unknown
   const jar = await cookies()
   const headers = new Headers({ apikey: publishableKey(), "content-type": "application/json", origin: baseUrl.origin })
   if (withSession) {
-    const session = jar.getAll().filter(({ name }) => name.endsWith("amplifygen3.session_token"))
+    const session = jar.getAll().filter(({ name }) => isTrustedSession(name))
     headers.set("cookie", session.map(({ name, value }) => `${name}=${encodeURIComponent(value)}`).join("; "))
   }
   const response = await fetch(new URL(path, baseUrl), { method: "POST", headers, body: JSON.stringify(body), cache: "no-store" })
@@ -62,7 +75,7 @@ export async function postAmplifyAuth(path: string, body: Record<string, unknown
     const index = pair.indexOf("=")
     if (index < 0) continue
     const name = pair.slice(0, index)
-    if (!name.endsWith("amplifygen3.session_token")) continue
+    if (!name.endsWith(sessionCookie)) continue
     const value = decodeURIComponent(pair.slice(index + 1))
     const seconds = attributes.find((attribute) => /^\s*max-age=/i.test(attribute))?.split("=")[1]
     const maxAge = seconds === undefined ? undefined : Number(seconds)
