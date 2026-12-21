@@ -10,10 +10,14 @@ const coreAccount = z.object({
   })),
 })
 
+const loopback = ["localhost", "127.0.0.1", "[::1]"]
+
 export function coreOrigin(value: string | undefined) {
   if (!value) return undefined
   const url = new URL(value)
-  return url.protocol === "https:" && !url.username && !url.password && url.href === url.origin + "/" ? url : undefined
+  // HTTP solo para el Koda Core simulado de `pnpm local:dev --core-mock`.
+  const localMock = process.env.NODE_ENV === "development" && url.protocol === "http:" && loopback.includes(url.hostname)
+  return (url.protocol === "https:" || localMock) && !url.username && !url.password && url.href === url.origin + "/" ? url : undefined
 }
 
 async function readCore<T>(path: string, schema: z.ZodType<T>): Promise<T> {

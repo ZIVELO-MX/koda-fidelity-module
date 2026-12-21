@@ -4,7 +4,7 @@ Desde `1.3.0` la app corre solo en AWS Amplify: Amplify Auth, su base
 PostgreSQL y un bucket S3. Las variables que lee la app, sus valores y cuándo
 aplica un cambio están en [variables de control](variables-de-control.md).
 La versión con Supabase y Vercel, incluido su entorno local, se conserva en la
-rama `backup/supabase-vercel`.
+[versión histórica](https://github.com/ZIVELO-MX/koda-fidelity-module/tree/134b1186452ddc3d3e0e557cdde6ed2565acbbd0).
 
 ## Pruebas locales
 
@@ -26,11 +26,66 @@ un PostgreSQL local desechable, nunca a una base compartida.
 aplica las migraciones de `migrations/` en orden y comprueba los permisos de
 `scripts/check-amplify-db-access.sql`. Al terminar borra el contenedor.
 
-## `pnpm dev`
+## Modos de trabajo
+
+Fidelity tiene dos modos: **local**, con todo en Docker en tu máquina, y
+**remoto**, el entorno desplegado en Amplify.
+
+### Local
+
+```bash
+pnpm local:dev              # Fidelity sin Koda Core
+pnpm local:dev --core-mock  # Fidelity con el Koda Core simulado
+pnpm local:stop             # detiene todo y conserva los datos
+```
+
+`pnpm local:dev` necesita Docker, la AWS CLI con Amplify Gen 3 y
+`AUTH_SECURITY_SECRET` (32 bytes o más) en `.env.development.local`; sin él no
+se puede iniciar sesión:
+
+```bash
+printf 'AUTH_SECURITY_SECRET=%s\n' "$(openssl rand -hex 32)" >> .env.development.local
+```
+
+Después, el comando arranca
+`aws amplifygen3 local run`, que levanta en Docker el backend (gateway,
+PostgreSQL y Auth) y Mailpit, aplica `migrations/` y abre Next.js en
+http://localhost:3000. Si `.env.development.local` define
+`FID_LOCAL_DEMO_PASSWORD`, siembra los perfiles demo en cuanto la app responde.
+`aws amplifygen3 local status` muestra los puertos del backend, la base y el
+correo.
+
+Amplify local no incluye S3. Sin `BUCKET_NAME`, los logos (del alta y del
+editor de QR) no se guardan: el alta sigue sin logo y registra «No se pudo
+guardar el logo del alta». La subida se valida en el preview.
+
+**Koda Core en local.** Por defecto queda apagado: el alta crea el negocio solo
+en Fidelity. Con `--core-mock`, el comando levanta en Docker el contenedor
+`koda-fidelity-core-mock`, un Core simulado en `http://localhost:3100`
+(`local/koda-core-mock/`), y la app recibe
+`KODA_CORE_URL` con ese origen. El mock responde `GET /v1/me` y
+`GET /v1/businesses/:id` con los negocios de `businesses.json` a cualquier
+sesión de Amplify, así que solo escucha en loopback. Sirve para probar
+**Ya tengo una cuenta de negocio en Koda** y el enlace a Menú. No valida
+identidades ni permisos: eso solo se prueba con Core real en el preview.
+
+### Remoto
+
+```bash
+pnpm remote:check
+FIDELITY_URL=https://app.fidelity.holakoda.com KODA_CORE_URL=https://… pnpm remote:check
+```
+
+Comprueba que el entorno desplegado esté arriba: Fidelity responde en `/` y
+sirve `/login`, y Core responde `GET /v1/me` con 401 sin sesión. Sin
+`KODA_CORE_URL` solo revisa Fidelity. Sale con error si algo no responde. No
+hace pruebas de seguridad; esas las revisa Raúl aparte.
+
+### `pnpm dev`
 
 Sin `AMPLIFY_BACKEND_URL`, Prisma usa `DATABASE_URL` y las páginas públicas se
 pueden revisar en http://localhost:3000. El inicio de sesión, el alta y la
-carga de archivos necesitan el backend de Amplify; se validan en el preview.
+carga de archivos necesitan el backend de Amplify: usa `pnpm local:dev`.
 
 ## Migraciones
 
@@ -46,3 +101,16 @@ Cada entorno de Amplify tiene su propia base, bucket y secretos, configurados
 en Amplify y nunca en archivos del repositorio. GitHub publica `1.3.0` en el
 entorno estable con cada push; el preview se publica desde la CLI. Los pasos
 están en [el SDD de Amplify](sdd/1.3.0-amplify.md#configuración-y-aceptación).
+
+## Modo demo con Amplify local
+
+Define una contraseña de prueba en `.env.development.local` como
+`FID_LOCAL_DEMO_PASSWORD`. `pnpm local:dev` fija `NEXT_PUBLIC_BASE_URL` y
+siembra los perfiles; también puedes ejecutar `pnpm demo:seed` en otra terminal
+con Amplify local arrancado. La preparación conserva el progreso que ya exista.
+
+En `/login`, **Demos** abre directamente los perfiles Administrador, Sellador,
+Cliente y **Alta nueva** (`alta.demo@example.com`). Alta nueva vuelve a un
+admin sin negocio en el primer paso del alta cada vez que se elige; el negocio
+que creó se elimina si no tiene otros miembros. El negocio demo arranca con cuatro tarjetas. **Eventos**, en el panel
+del administrador demo, permite simular cambios de plan y avisos del mes Pro.

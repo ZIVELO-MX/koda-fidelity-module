@@ -2,7 +2,7 @@ import { z } from "zod"
 
 export const onboardingDraftSchema = z.object({
   draftVersion: z.number().int().min(0),
-  business: z.object({ ownerName: z.string().trim().min(1).max(120).optional(), name: z.string().trim().min(1).max(120).optional(), categoryId: z.string().trim().min(1).optional() }).optional(),
+  business: z.object({ ownerName: z.string().trim().min(1).max(120).optional(), name: z.string().trim().min(1).max(120).optional(), categoryId: z.string().trim().min(1).optional(), iconName: z.string().regex(/^(?:[a-z0-9-]{1,48})?$/).optional(), logo: z.string().max(400_000).regex(/^(?:data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2})?$/).optional() }).optional(),
   card: z.object({ name: z.string().trim().min(1).max(120).optional(), reward: z.string().trim().min(1).max(240).optional(), stampsRequired: z.number().int().min(1).max(100).optional(), brandColor: z.string().regex(/^#[0-9a-f]{6}$/i).optional(), themeId: z.string().trim().min(1).nullable().optional(), finishCode: z.string().trim().min(1).nullable().optional(), textColor: z.enum(["AUTO", "DARK", "LIGHT"]).optional(), iconName: z.string().nullable().optional(), stampIconName: z.string().nullable().optional() }).optional(),
   acquisitionSource: z.enum(["KODA_POS", "REFERRAL", "SOCIAL", "SEARCH", "EVENT", "OTHER"]).nullable().optional(),
   selectedBillingInterval: z.enum(["MONTHLY", "ANNUAL"]).nullable().optional(),

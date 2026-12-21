@@ -35,7 +35,7 @@ El asistente solicita correo, plan (`PRO`, `LITE` o `INACTIVO`), resumen y confi
 ## Reglas de datos
 
 - La primera activación manual de Lite concede acceso Pro e informa la fecha de referencia en `proTrialEndsAt`. Al pasar esa fecha, el negocio conserva su acceso hasta que el equipo operativo aplique un cambio de plan. Las renovaciones y cambios manuales no ejecutan cobros.
-- El vencimiento automático del mes Pro solo está activo en la demo estable (`AMPLIFY_ENVIRONMENT_NAME=production`). En los demás entornos, `POST /api/cron/subscription-entitlements` responde con cero cambios después de autenticar el scheduler, y las consultas de la app conservan tanto el acceso como el estado de las tarjetas.
+- La baja del mes Pro se aplica con un cambio manual de plan. La demo estable aún ejecuta el vencimiento por uso. El [SDD de Amplify](sdd/1.3.0-amplify.md#baja-manual-del-mes-pro) registra la brecha y la validación pendiente.
 - El ledger se anonimiza (`customerId = null`) antes de un borrado permanente de cliente.
 - El cierre de negocio se agenda a 30 días y su ejecución elimina el negocio en cascada después de la gracia.
 - Durante la gracia el negocio queda en solo lectura. El panel indica cómo solicitar el cierre o su cancelación a soporte.

@@ -1,0 +1,12 @@
+{
+  "businesses": [
+    {
+      "id": "core-demo-cafe",
+      "name": "Café Koda Core",
+      "role": "admin",
+      "products": ["menu"],
+      "brandColor": "#ff6b35",
+      "logoUrl": null
+    }
+  ]
+}
