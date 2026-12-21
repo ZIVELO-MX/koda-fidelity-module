@@ -65,8 +65,9 @@ en Fidelity. Con `--core-mock`, el comando levanta en Docker el contenedor
 (`local/koda-core-mock/`), y la app recibe
 `KODA_CORE_URL` con ese origen. El mock responde `GET /v1/me` y
 `GET /v1/businesses/:id` con los negocios de `businesses.json` a cualquier
-sesión de Amplify, así que solo escucha en loopback. Sirve para probar
-**Ya tengo una cuenta de negocio en Koda** y el enlace a Menú. No valida
+sesión de Amplify, así que solo escucha en loopback. Sirve para probar la
+vinculación en `/onboarding/koda` (el registro ya no la enlaza) y el enlace a
+Menú. No valida
 identidades ni permisos: eso solo se prueba con Core real en el preview.
 
 ### Remoto
