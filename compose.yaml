@@ -1,0 +1,15 @@
+# Servicios locales que acompañan a Amplify local (`pnpm local:dev`).
+# Amplify local levanta su propio contenedor de backend y Mailpit.
+services:
+  koda-core-mock:
+    image: node:22-alpine
+    command: ["node", "/app/server.mjs"]
+    volumes:
+      - ./local/koda-core-mock:/app:ro
+    ports:
+      # Solo loopback: el mock no valida sesiones.
+      - "127.0.0.1:3100:3100"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3100/health"]
+      interval: 2s
+      retries: 15
