@@ -25,7 +25,7 @@ entorno de nuevo (redeploy) para que el cómputo tome el valor.
 | --- | --- | --- | --- | --- |
 | `AMPLIFY_BACKEND_URL` | Backend de Amplify para Auth y base de datos. Sin ella, Prisma usa `DATABASE_URL` (pruebas y scripts) y Auth falla al usarse. | URL | ninguno | Redeploy |
 | `AMPLIFY_BACKEND_PUBLISHABLE_KEY` | Clave pública de Amplify Auth. | texto | ninguno | Redeploy |
-| `KODA_CORE_URL` | Origen HTTPS de Core. Habilita la entrada con cuenta Koda en el registro abierto. | URL | sin vínculo a Core | Build nuevo |
+| `KODA_CORE_URL` | Origen HTTPS de Core. Habilita la entrada con cuenta Koda en el registro abierto. En desarrollo también admite el Core simulado en loopback por HTTP (`pnpm local:dev --core-mock`). | URL | sin vínculo a Core | Build nuevo |
 | `KODA_MENU_PANEL_ORIGIN` | Origen HTTPS del panel al que lleva **Abrir Koda Menu**. | URL | sin enlace a Menú | Redeploy |
 | `KODA_IDENTITY_BACKEND_URL`, `KODA_IDENTITY_PUBLISHABLE_KEY` | Directorio alternativo de Amplify Auth. Se configuran juntos. Producción conserva el directorio de Fidelity. | URL y clave pública | directorio de Fidelity | Redeploy |
 | `NEXT_PUBLIC_BASE_URL` | Origen del sitio: canonical, Open Graph, sitemap, enlaces de alta y recuperación y logos del QR. | URL sin `/` final | `AMPLIFY_APP_URL`; en local `http://localhost:3000`. En producción, sin ninguna, el build falla. | Build nuevo |
