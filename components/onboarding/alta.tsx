@@ -736,15 +736,9 @@ function Datos({
         ref={categoriaGrupoRef}
         tabIndex={-1}
         aria-describedby={errorCategoria ? "error-negocio-categoria" : undefined}
-        className={cn(
-          // Sin relleno, para alinearse con el resto de campos; el anillo de
-          // error se separa con su offset.
-          "space-y-4 rounded-xl transition-colors",
-          errorCategoria && "bg-destructive/5 ring-2 ring-destructive ring-offset-4 ring-offset-background",
-        )}
+        className="space-y-4"
       >
         <legend className="text-sm font-medium text-foreground">Categoría</legend>
-        {errorCategoria && <span id="error-negocio-categoria" className="sr-only">Selecciona la categoría del negocio.</span>}
         <div className="flex flex-wrap gap-2">
           {estado.categorias.map((categoria, index) => {
             const elegida = estado.negocio.categoryId === categoria.id
@@ -771,6 +765,8 @@ function Datos({
             )
           })}
         </div>
+        {/* El aviso se ve debajo de las opciones, sin borde ni fondo alrededor. */}
+        {errorCategoria && <p id="error-negocio-categoria" className="text-xs text-destructive">Selecciona la categoría del negocio.</p>}
       </fieldset>
       <MarcaDelNegocio estado={estado} onCambio={onCambio} onCambioLocal={onCambioLocal} />
     </div>
