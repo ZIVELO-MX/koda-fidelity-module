@@ -39,7 +39,15 @@ pnpm local:dev --core-mock  # Fidelity con el Koda Core simulado
 pnpm local:stop             # detiene todo y conserva los datos
 ```
 
-`pnpm local:dev` necesita Docker y la AWS CLI con Amplify Gen 3. Arranca
+`pnpm local:dev` necesita Docker, la AWS CLI con Amplify Gen 3 y
+`AUTH_SECURITY_SECRET` (32 bytes o más) en `.env.development.local`; sin él no
+se puede iniciar sesión:
+
+```bash
+printf 'AUTH_SECURITY_SECRET=%s\n' "$(openssl rand -hex 32)" >> .env.development.local
+```
+
+Después, el comando arranca
 `aws amplifygen3 local run`, que levanta en Docker el backend (gateway,
 PostgreSQL y Auth) y Mailpit, aplica `migrations/` y abre Next.js en
 http://localhost:3000. Si `.env.development.local` define
@@ -47,9 +55,14 @@ http://localhost:3000. Si `.env.development.local` define
 `aws amplifygen3 local status` muestra los puertos del backend, la base y el
 correo.
 
+Amplify local no incluye S3. Sin `BUCKET_NAME`, los logos (del alta y del
+editor de QR) no se guardan: el alta sigue sin logo y registra «No se pudo
+guardar el logo del alta». La subida se valida en el preview.
+
 **Koda Core en local.** Por defecto queda apagado: el alta crea el negocio solo
-en Fidelity. Con `--core-mock`, `compose.yaml` levanta en Docker un Core
-simulado en `http://localhost:3100` (`local/koda-core-mock/`) y la app recibe
+en Fidelity. Con `--core-mock`, el comando levanta en Docker el contenedor
+`koda-fidelity-core-mock`, un Core simulado en `http://localhost:3100`
+(`local/koda-core-mock/`), y la app recibe
 `KODA_CORE_URL` con ese origen. El mock responde `GET /v1/me` y
 `GET /v1/businesses/:id` con los negocios de `businesses.json` a cualquier
 sesión de Amplify, así que solo escucha en loopback. Sirve para probar

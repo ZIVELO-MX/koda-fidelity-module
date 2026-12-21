@@ -1,4 +1,4 @@
-// Mock local de Koda Core: imita solo las lecturas que usa Fidelity
+// Mock local de Koda Core (`pnpm local:dev --core-mock` lo corre en Docker): imita solo las lecturas que usa Fidelity
 // (`/v1/me` y `/v1/businesses/:id`). No valida la sesión de Amplify: basta con
 // que llegue su cookie, así que nunca debe exponerse fuera de loopback.
 import { createServer } from "node:http"
