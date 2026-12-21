@@ -8,11 +8,12 @@ import { resizePhoto } from "./files"
 import { cn } from "@/lib/utils"
 import { coverLogoCorners, type CoverLogoShape } from "./cover-shape"
 
-export function CoverLogo({ src, shape, onChange, onBusyChange }: {
+export function CoverLogo({ src, shape, onChange, onBusyChange, maxSide }: {
   src?: string | null
   shape: CoverLogoShape
   onChange: (src: string | null) => void
   onBusyChange: (busy: boolean) => void
+  maxSide?: number
 }) {
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
@@ -24,7 +25,7 @@ export function CoverLogo({ src, shape, onChange, onBusyChange }: {
     setBusy(true)
     onBusyChange(true)
     try {
-      onChange(await resizePhoto(file))
+      onChange(await resizePhoto(file, maxSide))
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo cargar el logo.")
     } finally {
@@ -35,7 +36,7 @@ export function CoverLogo({ src, shape, onChange, onBusyChange }: {
 
   return (
     <div className="space-y-2">
-      <input ref={input} type="file" hidden accept="image/jpeg,image/png,image/webp" onChange={event => {
+      <input ref={input} type="file" hidden accept="image/svg+xml,image/jpeg,image/png,image/webp" onChange={event => {
         const file = event.currentTarget.files?.[0]
         event.currentTarget.value = ""
         if (file) void upload(file)
@@ -53,7 +54,7 @@ export function CoverLogo({ src, shape, onChange, onBusyChange }: {
         {src ? <Button variant="ghost" size="icon-sm" disabled={busy} aria-label="Eliminar logo"
           className="absolute top-1.5 right-1.5" onClick={() => { setError(""); onChange(null) }}><Trash2 aria-hidden /></Button> : null}
       </div>
-      <p className="text-xs text-muted-foreground">JPG, PNG o WebP. Proporción recomendada 1:1.</p>
+      <p className="text-xs text-muted-foreground">SVG, JPG, PNG o WebP. Proporción recomendada 1:1.</p>
       {busy ? <p role="status" className="text-xs text-muted-foreground">Preparando logo…</p> : null}
       {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
     </div>

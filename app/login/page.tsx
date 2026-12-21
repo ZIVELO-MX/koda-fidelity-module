@@ -6,6 +6,7 @@ import { headers } from "next/headers"
 import { LocalDemoMenu } from "@/components/auth/local-demo-menu"
 import { getLocalDemoAccounts } from "@/lib/local-demo"
 import { LoginForm } from "@/components/auth/login-form"
+import { config } from "@/lib/config"
 import { LoyaltyCardPreview } from "@/components/loyalty-card-preview"
 import { siteConfig } from "@/lib/site-config"
 
@@ -85,7 +86,7 @@ export default async function LoginPage() {
             </Link>
           </div>
           <Suspense>
-            <LoginForm />
+            <LoginForm isInviteOnly={config.isInviteOnly} />
           </Suspense>
           {demos && <LocalDemoMenu />}
         </div>

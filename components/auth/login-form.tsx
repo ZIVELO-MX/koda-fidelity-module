@@ -14,7 +14,7 @@ type LoginStep = "email" | "password" | "recover"
 
 const initialState: AuthResult = {}
 
-export function LoginForm() {
+export function LoginForm({ isInviteOnly = false }: { isInviteOnly?: boolean } = {}) {
   const searchParams = useSearchParams()
   const emailParam = searchParams.get("email") ?? ""
   const [step, setStep] = useState<LoginStep>(
@@ -248,12 +248,12 @@ export function LoginForm() {
         <CardFooter className="flex-col gap-2 text-sm text-muted-foreground">
           {step !== "password" && (
             <span>
-              ¿Tu negocio todavía no tiene cuenta?{" "}
+              {isInviteOnly ? "¿Tu negocio todavía no tiene cuenta?" : "¿Tu negocio aún no usa Koda Fidelity?"}{" "}
               <Link
                 href="/signup"
                 className="inline-flex min-h-11 items-center font-medium text-primary hover:underline"
               >
-                Cómo conseguir una
+                {isInviteOnly ? "Cómo conseguir una" : "Crea una cuenta"}
               </Link>
             </span>
           )}
