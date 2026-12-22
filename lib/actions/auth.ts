@@ -12,6 +12,8 @@ import { enforceRateLimit, normalizeEmail } from "@/lib/auth-security"
 import { provisionSignup } from "@/lib/signup-provisioning"
 import { headers } from "next/headers"
 import { randomUUID } from "node:crypto"
+import { resetCoreDemoProfile } from "@/lib/core-menu-link"
+import { localDemoProfiles } from "@/lib/local-demo-profiles"
 import { classifyLoginError } from "@/lib/auth-errors"
 import { reglaQueFalta } from "@/lib/reglas-de-contrasena"
 import { RateLimitError, safeNextPath } from "@/lib/api-utils"
@@ -33,6 +35,7 @@ export async function login(_prev: AuthResult, formData: FormData): Promise<Auth
     await enforceRateLimit("login-ip", requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown", 30, 15 * 60 * 1000)
     const signedIn = await postAmplifyAuth("sign-in/email", { email: normalizeEmail(email), password })
     if (!signedIn.session) throw new Error("Amplify Auth no devolvió una sesión")
+    if (normalizeEmail(email) === localDemoProfiles.alta.email) await resetCoreDemoProfile()
   } catch (err) {
     const kind = classifyLoginError(err)
     if (kind === "invalid_credentials") {

@@ -1,4 +1,4 @@
-import { readFileSync, existsSync } from "node:fs"
+import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs"
 import { loadEnvFile } from "node:process"
 import { createServerAdmin } from "@aws-amplifygen3/auth-js/server"
 import { localDemoBusinessId, localDemoProfiles } from "../lib/local-demo-profiles"
@@ -46,12 +46,19 @@ async function main() {
     const adminId = await ensureIdentity(localDemoProfiles.admin)
     const sellerId = await ensureIdentity(localDemoProfiles.sellador)
     const customerId = await ensureIdentity(localDemoProfiles.customer)
-    const onboardingId = await ensureIdentity(localDemoProfiles.alta)
+    const altaId = await ensureIdentity(localDemoProfiles.alta)
+    const onboardingId = await ensureIdentity(localDemoProfiles.onboarding)
     await prisma.$transaction(async tx => {
+      const [previous, current] = await Promise.all([
+        tx.business.findUnique({ where: { id: "fidelity-local-demo" }, select: { id: true } }),
+        tx.business.findUnique({ where: { id: localDemoBusinessId }, select: { id: true } }),
+      ])
+      if (previous && current) throw new Error("Ya existen ambos IDs del negocio demo. Concilia los datos locales antes de sembrar.")
+      if (previous) await tx.business.update({ where: { id: previous.id }, data: { id: localDemoBusinessId } })
       await tx.business.upsert({
         where: { id: localDemoBusinessId },
-        create: { id: localDemoBusinessId, name: "Café Demo Fidelity", email: localDemoProfiles.admin.email },
-        update: {},
+        create: { id: localDemoBusinessId, name: "Café Hola Koda", email: localDemoProfiles.admin.email, brandColor: "#ff6b35", iconName: "coffee" },
+        update: { name: "Café Hola Koda", brandColor: "#ff6b35", iconName: "coffee" },
       })
 
       for (const [role, authUserId] of [["admin", adminId], ["sellador", sellerId]] as const) {
@@ -87,8 +94,17 @@ async function main() {
       })
     })
     const { resetLocalOnboardingAccount } = await import("../lib/local-onboarding-account")
-    await resetLocalOnboardingAccount(prisma, onboardingId)
-    console.log("Demo preparada con cuatro perfiles, incluida el alta desde cero, y cuatro tarjetas.")
+    await resetLocalOnboardingAccount(prisma, altaId)
+    if (process.env.KODA_LOCAL_SHARED_CORE === "true") {
+      mkdirSync(".local", { recursive: true })
+      writeFileSync(".local/core-demo-subjects.json", JSON.stringify({
+        [localDemoProfiles.admin.email]: adminId,
+        [localDemoProfiles.sellador.email]: sellerId,
+        [localDemoProfiles.onboarding.email]: onboardingId,
+        [localDemoProfiles.alta.email]: altaId,
+      }), { mode: 0o600 })
+    }
+    console.log("Demo preparada con cinco perfiles y cuatro tarjetas.")
   } finally {
     await prisma.$disconnect()
   }

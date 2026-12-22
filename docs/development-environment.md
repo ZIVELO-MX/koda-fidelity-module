@@ -35,6 +35,7 @@ Fidelity tiene dos modos: **local**, con todo en Docker en tu máquina, y
 
 ```bash
 pnpm local:dev              # Fidelity sin Koda Core
+pnpm local:dev --core       # Fidelity con Core compartido
 pnpm local:dev --core-mock  # Fidelity con el Koda Core simulado
 pnpm local:stop             # detiene todo y conserva los datos
 ```
@@ -115,3 +116,9 @@ Cliente y **Alta nueva** (`alta.demo@example.com`). Alta nueva vuelve a un
 admin sin negocio en el primer paso del alta cada vez que se elige; el negocio
 que creó se elimina si no tiene otros miembros. El negocio demo arranca con cuatro tarjetas. **Eventos**, en el panel
 del administrador demo, permite simular cambios de plan y avisos del mes Pro.
+
+### Core compartido con Menu
+
+`pnpm local:dev --core` levanta Fidelity en el puerto 3000 y Amplify en el 3002, con PostgreSQL y Mailpit locales. Después siembra las cuentas en Amplify y arranca `../koda-core` en el puerto 3100. Puedes indicar otro checkout con `KODA_CORE_CHECKOUT`. Si no encuentra Core, o si Core termina o no responde `/health` en 30 segundos, avisa y usa el simulador de Fidelity en el mismo puerto, sin reiniciar la app. El simulador sirve `demo-negocio` (Café Hola Koda) a cualquier sesión de Amplify: no distingue perfiles, así que Cliente también recibe el negocio. Acepta el reinicio de Alta nueva sin borrar nada, porque no guarda negocios. Si Core cae con la app abierta, Fidelity sigue funcionando sin el enlace a Menu hasta que reinicies `local:dev`. Cuando Core esté disponible, ejecuta `pnpm local:dev --core` en Menu (puerto 3001).
+
+Usa el mismo valor para `FID_LOCAL_DEMO_PASSWORD` y la contraseña demo de Menu. La siembra conserva las tarjetas y la suscripción del negocio de prueba al cambiar su ID a `demo-negocio`. Genera `.local/core-demo-subjects.json` como respaldo para proveedores locales que omitan el correo de la sesión.

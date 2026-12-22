@@ -15,6 +15,13 @@ function send(response, status, body) {
 
 createServer((request, response) => {
   const { pathname } = new URL(request.url ?? "/", "http://localhost")
+  // Alta nueva pide este reinicio al iniciar sesión; el simulador no guarda
+  // negocios, así que no hay nada que borrar.
+  if (request.method === "POST" && pathname === "/v1/demo/reset") {
+    if (!sessionCookie.test(request.headers.cookie ?? "")) return send(response, 401, { error: "SIGN_IN_REQUIRED" })
+    response.writeHead(204, { "Cache-Control": "no-store" })
+    return response.end()
+  }
   if (request.method !== "GET") return send(response, 405, { error: "METHOD_NOT_ALLOWED" })
   if (pathname === "/health") return send(response, 200, { ok: true, mock: true })
   if (!sessionCookie.test(request.headers.cookie ?? "")) return send(response, 401, { error: "SIGN_IN_REQUIRED" })

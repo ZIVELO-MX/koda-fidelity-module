@@ -1,3 +1,4 @@
+import { cookies } from "next/headers"
 import { getKodaSessionCookie } from "@/lib/amplify-auth"
 import { z } from "zod"
 
@@ -63,4 +64,21 @@ export async function coreMenuLink(businessId: string) {
   } catch {
     return undefined
   }
+}
+
+export async function resetCoreDemoProfile() {
+  if (process.env.NODE_ENV !== "development" || process.env.KODA_LOCAL_SHARED_CORE !== "true") return
+  const core = coreOrigin(process.env.KODA_CORE_URL)
+  const app = coreOrigin(process.env.NEXT_PUBLIC_BASE_URL)
+  if (!core || !app || ![core, app].every(url => loopback.includes(url.hostname))) {
+    throw new Error("El reinicio demo requiere Core y Fidelity locales")
+  }
+  const session = (await cookies()).getAll()
+    .filter(({ name }) => ["amplifygen3.session_token", "__Host-amplifygen3.session_token", "__Secure-amplifygen3.session_token"].includes(name))
+    .map(({ name, value }) => `${name}=${encodeURIComponent(value)}`).join("; ")
+  const response = await fetch(new URL("/v1/demo/reset", core), {
+    method: "POST", headers: { Cookie: session, Origin: app.origin },
+    cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3000),
+  })
+  if (!response.ok) throw new Error("No se pudo reiniciar el perfil de alta en Koda Core")
 }

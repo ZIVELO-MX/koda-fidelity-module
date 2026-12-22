@@ -1,10 +1,10 @@
 {
   "businesses": [
     {
-      "id": "core-demo-cafe",
-      "name": "Café Koda Core",
+      "id": "demo-negocio",
+      "name": "Café Hola Koda",
       "role": "admin",
-      "products": ["menu"],
+      "products": ["fidelity", "menu"],
       "brandColor": "#ff6b35",
       "logoUrl": null
     }
