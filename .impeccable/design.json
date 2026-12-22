@@ -1,0 +1,449 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-15T17:21:40+00:00",
+  "title": "Design System: Koda Fidelity",
+  "extensions": {
+    "colorMeta": {
+      "naranja-koda": {
+        "role": "primary",
+        "displayName": "Naranja Koda",
+        "canonical": "#FF6B35",
+        "tonalRamp": [
+          "#1B0400",
+          "#451201",
+          "#732402",
+          "#A53706",
+          "#DB4C09",
+          "#FC794C",
+          "#FFB59C",
+          "#FFE9E2"
+        ]
+      },
+      "naranja-koda-hover": {
+        "role": "primary",
+        "displayName": "Naranja Koda hover",
+        "canonical": "#E8552B",
+        "tonalRamp": [
+          "#1C0300",
+          "#470E00",
+          "#771E01",
+          "#AB2F03",
+          "#DB4B20",
+          "#FC7855",
+          "#FFB49F",
+          "#FFE9E3"
+        ]
+      },
+      "naranja-tostado": {
+        "role": "primary",
+        "displayName": "Naranja tostado",
+        "canonical": "#9A3412",
+        "tonalRamp": [
+          "#1B0300",
+          "#461001",
+          "#752103",
+          "#A13C1C",
+          "#C85F40",
+          "#E8876A",
+          "#FEB59F",
+          "#FFE9E3"
+        ]
+      },
+      "durazno": {
+        "role": "secondary",
+        "displayName": "Durazno",
+        "canonical": "#FFF1E9",
+        "tonalRamp": [
+          "#0E0A08",
+          "#2A231F",
+          "#49403A",
+          "#6A5F58",
+          "#8C8078",
+          "#AEA29C",
+          "#D0C7C2",
+          "#F3EDE9"
+        ]
+      },
+      "durazno-tinta": {
+        "role": "secondary",
+        "displayName": "Durazno tinta",
+        "canonical": "#5A1F08",
+        "tonalRamp": [
+          "#190401",
+          "#3F180A",
+          "#66311E",
+          "#8D4E38",
+          "#B16F58",
+          "#D2947E",
+          "#F0BBAA",
+          "#FFE9E2"
+        ]
+      },
+      "crema": {
+        "role": "neutral",
+        "displayName": "Crema",
+        "canonical": "#FAFAF7",
+        "tonalRamp": [
+          "#0B0B0A",
+          "#252524",
+          "#424240",
+          "#61615F",
+          "#828280",
+          "#A5A5A3",
+          "#C9C9C7",
+          "#EEEEED"
+        ]
+      },
+      "blanco": {
+        "role": "neutral",
+        "displayName": "Blanco",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "arena": {
+        "role": "neutral",
+        "displayName": "Arena",
+        "canonical": "#F5F4EE",
+        "tonalRamp": [
+          "#0B0B09",
+          "#262522",
+          "#43423E",
+          "#62615C",
+          "#83827D",
+          "#A6A5A0",
+          "#CAC9C5",
+          "#EFEEEC"
+        ]
+      },
+      "arena-clara": {
+        "role": "neutral",
+        "displayName": "Arena clara",
+        "canonical": "#F7F6F1",
+        "tonalRamp": [
+          "#0B0B0A",
+          "#262523",
+          "#43423E",
+          "#62615D",
+          "#83827E",
+          "#A6A5A1",
+          "#CAC9C6",
+          "#EFEEEC"
+        ]
+      },
+      "tinta": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#1C1B17",
+        "tonalRamp": [
+          "#0C0B09",
+          "#262522",
+          "#43423E",
+          "#62615C",
+          "#84827D",
+          "#A6A5A0",
+          "#CAC9C5",
+          "#EFEEEC"
+        ]
+      },
+      "tinta-suave": {
+        "role": "neutral",
+        "displayName": "Tinta suave",
+        "canonical": "#5E5A51",
+        "tonalRamp": [
+          "#0C0B08",
+          "#27251F",
+          "#45423A",
+          "#656158",
+          "#868278",
+          "#A9A59C",
+          "#CCC9C2",
+          "#F0EEE9"
+        ]
+      },
+      "linea": {
+        "role": "neutral",
+        "displayName": "Línea",
+        "canonical": "#EBE9E0",
+        "tonalRamp": [
+          "#0C0B09",
+          "#262520",
+          "#44423C",
+          "#63615A",
+          "#84827A",
+          "#A7A59E",
+          "#CBC9C3",
+          "#EFEEEA"
+        ]
+      },
+      "linea-fuerte": {
+        "role": "neutral",
+        "displayName": "Línea fuerte",
+        "canonical": "#D9D6C9",
+        "tonalRamp": [
+          "#0C0B07",
+          "#27251E",
+          "#444239",
+          "#646156",
+          "#858277",
+          "#A8A59A",
+          "#CBC9C0",
+          "#F0EEE8"
+        ]
+      },
+      "rojo-error": {
+        "role": "error",
+        "displayName": "Rojo error",
+        "canonical": "#B91C1C",
+        "tonalRamp": [
+          "#1F0000",
+          "#4C0203",
+          "#810007",
+          "#B41819",
+          "#DC463D",
+          "#FD7568",
+          "#FFB3A9",
+          "#FFE9E6"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Título de cada pantalla del panel."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Títulos de diálogo y de confirmación."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Tamaño de trabajo del panel."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Etiquetas de grupo en la navegación."
+      },
+      "numeric": {
+        "displayName": "Numeric",
+        "purpose": "Cifras comparables en columna."
+      },
+      "accent-landing": {
+        "displayName": "Acento de landing",
+        "purpose": "Una a tres palabras en la landing; nunca en el panel."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-xs",
+        "value": "0 1px 0 rgba(28,27,23,.04)",
+        "purpose": "Campos y botones de contorno."
+      },
+      {
+        "name": "shadow-sm",
+        "value": "0 1px 2px rgba(28,27,23,.06), 0 1px 0 rgba(28,27,23,.03)",
+        "purpose": "Tarjetas."
+      },
+      {
+        "name": "shadow-md",
+        "value": "0 4px 12px rgba(28,27,23,.08), 0 1px 2px rgba(28,27,23,.04)",
+        "purpose": "Menús, popovers y hover de las tarjetas de métricas."
+      },
+      {
+        "name": "shadow-lg",
+        "value": "0 12px 32px rgba(28,27,23,.12), 0 2px 4px rgba(28,27,23,.04)",
+        "purpose": "Diálogos."
+      },
+      {
+        "name": "shadow-xl",
+        "value": "0 24px 64px rgba(28,27,23,.16), 0 4px 12px rgba(28,27,23,.08)",
+        "purpose": "Tarjeta de lealtad."
+      },
+      {
+        "name": "focus-ring",
+        "value": "outline: 2px solid var(--ring); outline-offset: 2px; box-shadow: 0 0 0 1px rgba(28,27,23,.55)",
+        "purpose": "Foco global en todo lo enfocable."
+      }
+    ],
+    "motion": [
+      {
+        "name": "presion-boton",
+        "value": "120ms ease-out, scale(.97)",
+        "purpose": "Presión de cualquier botón; se omite con movimiento reducido."
+      },
+      {
+        "name": "ease-out-strong",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Entradas de tarjetas, pasos de autenticación y sellos nuevos (250ms)."
+      },
+      {
+        "name": "ease-in-out-strong",
+        "value": "cubic-bezier(0.77, 0, 0.175, 1)",
+        "purpose": "Transiciones de ida y vuelta."
+      },
+      {
+        "name": "anuncio-entra",
+        "value": "200ms cubic-bezier(0.2, 0, 0, 1)",
+        "purpose": "Anuncios en pantalla, desde scale(0.92)."
+      },
+      {
+        "name": "dashboard-content-enter",
+        "value": "220ms ease-out",
+        "purpose": "Entrada del contenido del panel, 4px."
+      },
+      {
+        "name": "accordion",
+        "value": "220ms ease-out / 170ms ease-in",
+        "purpose": "Abrir y cerrar acordeones."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón primario",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Acción principal de cada pantalla, siempre Naranja Koda.",
+      "html": "<button class=\"ds-btn-primary\">Registrar sello</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; font-size: 14px; font-weight: 500; line-height: 20px; border-radius: 10px; cursor: pointer; transition: background-color 120ms ease-out, color 120ms ease-out, transform 120ms ease-out; height: 44px; padding: 8px 16px; border: none; background: var(--action, #FF6B35); color: var(--action-foreground, #FFFFFF); } .ds-btn-primary:hover { background: var(--action-hover, #E8552B); } .ds-btn-primary:active { background: var(--action-hover, #E8552B); } .ds-btn-primary:focus-visible { outline: 2px solid var(--ring, #FF6B35); outline-offset: 2px; box-shadow: 0 0 0 1px rgba(28,27,23,.55); } .ds-btn-primary:active { transform: scale(.97); } @media (prefers-reduced-motion: reduce) { .ds-btn-primary:active { transform: none; } }"
+    },
+    {
+      "name": "Botón primario táctil",
+      "kind": "button",
+      "refersTo": "button-primary-touch",
+      "description": "Acciones del mostrador y del escáner, 44px de alto.",
+      "html": "<button class=\"ds-btn-touch\">Canjear premio</button>",
+      "css": ".ds-btn-touch { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; font-size: 14px; font-weight: 500; line-height: 20px; border-radius: 10px; cursor: pointer; transition: background-color 120ms ease-out, color 120ms ease-out, transform 120ms ease-out; height: 44px; padding: 0 16px; border: none; background: var(--action, #FF6B35); color: var(--action-foreground, #FFFFFF); } .ds-btn-touch:hover, .ds-btn-touch:active { background: var(--action-hover, #E8552B); } .ds-btn-touch:focus-visible { outline: 2px solid var(--ring, #FF6B35); outline-offset: 2px; box-shadow: 0 0 0 1px rgba(28,27,23,.55); } .ds-btn-touch:active { transform: scale(.97); } @media (prefers-reduced-motion: reduce) { .ds-btn-touch:active { transform: none; } }"
+    },
+    {
+      "name": "Botón de contorno",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Acción secundaria junto a la principal.",
+      "html": "<button class=\"ds-btn-outline\">Archivadas</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; font-size: 14px; font-weight: 500; line-height: 20px; border-radius: 10px; cursor: pointer; transition: background-color 120ms ease-out, color 120ms ease-out, transform 120ms ease-out; height: 44px; padding: 8px 16px; background: var(--background, #FAFAF7); color: var(--muted-foreground, #5E5A51); border: 1px solid var(--input, #D9D6C9); box-shadow: 0 1px 0 rgba(28,27,23,.04); } .ds-btn-outline:hover, .ds-btn-outline:active { background: var(--accent, #FFF1E9); color: var(--accent-foreground, #5A1F08); } .ds-btn-outline:focus-visible { outline: 2px solid var(--ring, #FF6B35); outline-offset: 2px; box-shadow: 0 0 0 1px rgba(28,27,23,.55); } .ds-btn-outline:active { transform: scale(.97); } @media (prefers-reduced-motion: reduce) { .ds-btn-outline:active { transform: none; } }"
+    },
+    {
+      "name": "Botón destructivo",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "Borrar o cerrar; siempre acompañado de cancelar.",
+      "html": "<button class=\"ds-btn-destructive\">Eliminar «Café del mes»</button>",
+      "css": ".ds-btn-destructive { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; font-size: 14px; font-weight: 500; line-height: 20px; border-radius: 10px; cursor: pointer; transition: background-color 120ms ease-out, color 120ms ease-out, transform 120ms ease-out; height: 44px; padding: 8px 16px; border: none; background: var(--destructive, #B91C1C); color: #FFFFFF; } .ds-btn-destructive:hover, .ds-btn-destructive:active { background: rgb(185 28 28 / 0.9); } .ds-btn-destructive:focus-visible { outline: 2px solid var(--ring, #FF6B35); outline-offset: 2px; box-shadow: 0 0 0 1px rgba(28,27,23,.55); } .ds-btn-destructive:active { transform: scale(.97); } @media (prefers-reduced-motion: reduce) { .ds-btn-destructive:active { transform: none; } }"
+    },
+    {
+      "name": "Campo con etiqueta",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Etiqueta visible encima; el error va debajo con texto.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Nombre del cliente</span><input class=\"ds-input\" placeholder=\"Ana Núñez\"></label>",
+      "css": ".ds-field { display: grid; gap: 8px; font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; } .ds-field-label { font-size: 14px; font-weight: 500; color: var(--foreground, #1C1B17); } .ds-input { font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; height: 44px; padding: 4px 12px; font-size: 14px; color: var(--foreground, #1C1B17); background: transparent; border: 1px solid var(--input, #D9D6C9); border-radius: 10px; box-shadow: 0 1px 0 rgba(28,27,23,.04); outline: none; } .ds-input::placeholder { color: var(--muted-foreground, #5E5A51); } .ds-input:hover { border-color: var(--input, #D9D6C9); } .ds-input:focus-visible { border-color: var(--ring, #FF6B35); box-shadow: 0 0 0 3px rgb(255 107 53 / 0.5); } .ds-input:active { border-color: var(--ring, #FF6B35); }"
+    },
+    {
+      "name": "Tarjeta",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Contenedor de un bloque del panel; nunca dentro de otra tarjeta.",
+      "html": "<article class=\"ds-card\"><h3 class=\"ds-card-title\">Clientes activos</h3><p class=\"ds-card-num\">128</p><p class=\"ds-card-desc\">+12 frente a noviembre</p></article>",
+      "css": ".ds-card { font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; display: grid; gap: 8px; padding: 24px; background: var(--card, #FFFFFF); color: var(--card-foreground, #1C1B17); border: 1px solid var(--border, #EBE9E0); border-radius: 14px; box-shadow: 0 1px 2px rgba(28,27,23,.06), 0 1px 0 rgba(28,27,23,.03); } .ds-card-title { margin: 0; font-size: 14px; font-weight: 600; line-height: 1; } .ds-card-num { margin: 0; font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; font-size: 30px; font-weight: 600; } .ds-card-desc { margin: 0; font-size: 14px; color: var(--muted-foreground, #5E5A51); } .ds-card:hover { border-color: var(--input, #D9D6C9); } .ds-card:focus-visible { outline: 2px solid var(--ring, #FF6B35); outline-offset: 2px; } .ds-card:active { border-color: var(--input, #D9D6C9); }"
+    },
+    {
+      "name": "Insignia",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "Estado corto; toma el color del negocio.",
+      "html": "<span class=\"ds-badge\">Principal</span>",
+      "css": ".ds-badge { font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; font-size: 12px; font-weight: 500; border-radius: 9999px; border: 1px solid transparent; background: var(--primary, #FF6B35); color: var(--primary-foreground, #FFFFFF); } .ds-badge:hover { background: rgb(255 107 53 / 0.9); } .ds-badge:focus-visible { outline: 2px solid var(--ring, #FF6B35); outline-offset: 2px; } .ds-badge:active { background: rgb(255 107 53 / 0.9); }"
+    },
+    {
+      "name": "Ítem de navegación activo",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Destino actual de la barra lateral, 44px.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item\" aria-current=\"page\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M3 3v18h18\"/><path d=\"M7 14l4-4 4 4 5-5\"/></svg>Estadísticas</a><a class=\"ds-nav-item\" href=\"#\">Clientes</a></nav>",
+      "css": ".ds-nav { font-family: 'Switzer', 'Söhne', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif; display: grid; gap: 4px; width: 256px; padding: 8px; background: var(--sidebar, #FFFFFF); border-right: 1px solid var(--sidebar-border, #EBE9E0); } .ds-nav-item { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; color: var(--muted-foreground, #5E5A51); text-decoration: none; } .ds-nav-item[aria-current='page'] { background: rgb(255 107 53 / 0.1); color: var(--nav-active, #9A3412); } .ds-nav-item:hover { background: var(--accent, #FFF1E9); color: var(--accent-foreground, #5A1F08); } .ds-nav-item:focus-visible { outline: 2px solid var(--nav-active, #9A3412); outline-offset: -2px; } .ds-nav-item:active { background: var(--accent, #FFF1E9); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "El mostrador cálido",
+    "overview": "**Creative North Star: \"El mostrador cálido\"**\n\nKoda Fidelity se usa de pie, junto a la caja, a veces con una mano y con un cliente esperando. El sistema está hecho para ese momento: superficies crema y grises cálidos que no cansan, tinta casi negra para leer de un vistazo, cifras alineadas en columna y un solo naranja que marca dónde se actúa. Todo lo demás se queda quieto para que sellar, canjear y revisar la actividad sean gestos rápidos y seguros.\n\nLa calidez viene del material, no del adorno. Los grises tiran a papel y madera, nunca a acero; el naranja Koda aparece en la acción principal y en el foco, y el color de cada negocio toma la identidad del panel sin tocar los botones ni los colores de estado. La única pieza con personalidad propia es la tarjeta de lealtad del cliente: su forma no cambia nunca y su piel es la del negocio.\n\nRechazos confirmados: grises fríos o azulados, degradados morados, tarjetas dentro de tarjetas y cifras inventadas. El razonamiento completo y las mediciones de contraste viven en `docs/design/design-system.md` y `docs/design/verificadores/`.",
+    "keyCharacteristics": [
+      "Superficies crema y grises cálidos, en claro y en oscuro.",
+      "Un naranja de acción fijo (Naranja Koda) y un color de identidad por negocio.",
+      "Switzer para toda la interfaz, JetBrains Mono tabular para cifras en columna.",
+      "Destinos táctiles de 44px en navegación y en las acciones del mostrador.",
+      "Movimiento corto con salida suave y respaldo completo para movimiento reducido."
+    ],
+    "rules": [
+      {
+        "name": "La regla de los dos naranjas",
+        "body": "El botón primario siempre es Naranja Koda con texto blanco, en claro, en oscuro y con la marca de cualquier negocio. El color del negocio entra por `derivarMarca` (`lib/color-marca.ts`) y solo reemplaza `--primary`, `--ring`, `--sidebar-primary` y `--chart-1`, con su color de texto calculado por contraste.",
+        "section": "colors"
+      },
+      {
+        "name": "La regla del verde es verde",
+        "body": "Los colores de estado (éxito, aviso, error, información) nunca se tiñen con el color del negocio. Lo que requiere una decisión va en ámbar, no en rojo.",
+        "section": "colors"
+      },
+      {
+        "name": "La regla del acento fuera del panel",
+        "body": "Playfair no entra nunca en botones, párrafos, etiquetas ni pantallas del panel.",
+        "section": "typography"
+      },
+      {
+        "name": "La regla del pulgar",
+        "body": "Ningún destino de navegación, acción del mostrador ni campo mide menos de 44px de alto (`min-h-11`, botón por defecto, `touch`), y ningún control baja de 40px. El escáner se opera de pie y a veces con una sola mano.",
+        "section": "layout"
+      },
+      {
+        "name": "La regla del foco que se ve",
+        "body": "Todo lo enfocable lleva un contorno de 2px en `--ring` con 2px de separación y un anillo interior oscuro de 1px (`rgba(28,27,23,.55)`), porque el naranja solo queda en 2.84:1 sobre superficie clara. Nunca se quita.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** usar `bg-action` (Naranja Koda #FF6B35, texto blanco) para la acción principal de cada pantalla.",
+      "**Do** dar 44px de alto (`min-h-11` o `size=\"touch\"`) a todo destino de navegación y a las acciones del mostrador.",
+      "**Do** poner las cifras comparables en `.num` o `.tabular` (JetBrains Mono, `tabular-nums`).",
+      "**Do** marcar la navegación activa con `aria-current=\"page\"` y `text-nav-active` (#9A3412).",
+      "**Do** usar ámbar para lo que requiere una decisión y Rojo error solo para lo roto o destructivo.",
+      "**Do** dar a cada animación su respaldo de `prefers-reduced-motion`, conservando solo opacidad y color.",
+      "**Do** resolver los estados vacíos con `Empty`, ícono y un título que describa el resultado."
+    ],
+    "donts": [
+      "**Don't** usar grises fríos o azulados, ni degradados morados.",
+      "**Don't** anidar una tarjeta dentro de otra.",
+      "**Don't** mostrar cifras, testimonios o logos inventados.",
+      "**Don't** teñir los colores de estado con el color del negocio.",
+      "**Don't** usar Playfair Display fuera de la landing.",
+      "**Don't** quitar el contorno de foco (2px en `--ring` más el anillo interior de 1px).",
+      "**Don't** usar el marcador de posición como etiqueta ni comunicar un error solo con el borde."
+    ]
+  }
+}
