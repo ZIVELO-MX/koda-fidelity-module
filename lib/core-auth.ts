@@ -141,11 +141,12 @@ const createdBusiness = z.object({ id: z.string().regex(/^[A-Za-z0-9_-]{1,120}$/
  * que ya tenía la cuenta (Core reutiliza la membresía), así que reintentar
  * conserva el ID. Fidelity guarda su negocio con ese mismo ID.
  */
-export async function createCoreBusiness(input: { name: string; category?: string; iconName?: string }) {
+export async function createCoreBusiness(input: { name: string; category?: string; iconName?: string; hasUploadedLogo?: boolean }) {
   const session = await getKodaSessionCookie()
   if (!session) throw new Error("No hay sesión Koda")
   const body = {
     name: input.name.trim().slice(0, 80),
+    ...(input.hasUploadedLogo && { hasUploadedLogo: true }),
     ...(input.category && { category: input.category.trim().slice(0, 80) }),
     // Core solo acepta íconos con letras minúsculas, números y guiones.
     ...(input.iconName && /^[a-z0-9-]{1,48}$/.test(input.iconName) && { iconName: input.iconName }),
@@ -161,6 +162,17 @@ export async function createCoreBusiness(input: { name: string; category?: strin
   const created = createdBusiness.parse(await response.json())
   if (created.role !== "admin") throw new CoreAuthError("NOT_ADMIN", 403)
   return created.id
+}
+
+export async function recordCoreLogoUpload(businessId: string) {
+  const session = await getKodaSessionCookie()
+  if (!session) throw new CoreAuthError("SIGN_IN_REQUIRED", 401)
+  const response = await fetch(new URL(`/v1/businesses/${encodeURIComponent(businessId)}/logo-upload`, core()), {
+    method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3000),
+    headers: { origin: productOrigin(), cookie: session },
+  })
+  if (!response.ok) throw new CoreAuthError(undefined, response.status)
+  return z.object({ firstUpload: z.boolean() }).parse(await response.json())
 }
 
 /**

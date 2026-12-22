@@ -42,6 +42,7 @@ export default async function CardQRPage({
 
   return (
     <CardQRClient key={card.id} card={card} from={qrOrigin(from)} business={{
+      id: business.id,
       name: business.name,
       brandColor: card.brandColor,
       logoUrl: allowedQrLogo(business.logoUrl, business.id, siteConfig.url),

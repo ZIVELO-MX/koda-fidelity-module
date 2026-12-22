@@ -4,7 +4,8 @@ import Image from "next/image"
 import { useRef, useState } from "react"
 import { ImagePlus, Pencil, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { resizePhoto } from "./files"
+import { resizePhotoWithDimensions } from "./files"
+import { useLogoUploadTip } from "@/components/dashboard/logo-upload-tip"
 import { cn } from "@/lib/utils"
 import { coverLogoCorners, type CoverLogoShape } from "./cover-shape"
 
@@ -15,6 +16,7 @@ export function CoverLogo({ src, shape, onChange, onBusyChange, maxSide }: {
   onBusyChange: (busy: boolean) => void
   maxSide?: number
 }) {
+  const onLogoUploaded = useLogoUploadTip()
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
@@ -25,7 +27,9 @@ export function CoverLogo({ src, shape, onChange, onBusyChange, maxSide }: {
     setBusy(true)
     onBusyChange(true)
     try {
-      onChange(await resizePhoto(file, maxSide))
+      const { url, width, height } = await resizePhotoWithDimensions(file, maxSide)
+      onChange(url)
+      onLogoUploaded({ width, height })
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo cargar el logo.")
     } finally {
