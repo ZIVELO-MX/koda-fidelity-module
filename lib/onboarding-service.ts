@@ -4,7 +4,7 @@ import { resolveFinish, resolveTheme } from "@/lib/card-themes"
 import { activateManualSubscription } from "@/lib/account-lifecycle"
 import { normalizeBusinessLogo, uploadBusinessLogo } from "@/lib/business-logo-storage"
 import { isAmplifyDemo, isOnboardingSelfActivationEnabled } from "@/lib/config"
-import { createCoreBusiness } from "@/lib/core-auth"
+import { activateCoreFidelity, createCoreBusiness } from "@/lib/core-auth"
 
 type Db = PrismaClient
 const categories = ["Café", "Restaurante", "Retail", "Belleza", "Salud y bienestar", "Servicios profesionales", "Entretenimiento", "Otro"]
@@ -169,6 +169,10 @@ export async function advanceOnboarding(db: Db, authUserId: string, action: stri
     const coreBusinessId = linkedBusiness || user.businessId
       ? undefined
       : await createCoreBusiness({ name, category: category?.name, iconName })
+    // El negocio de Core queda con Fidelity activo, como Menu activa el suyo.
+    // Antes de tocar Fidelity: si Core falla, el alta se reintenta completa.
+    const sharedBusinessId = coreBusinessId ?? linkedBusiness?.id
+    if (sharedBusinessId) await activateCoreFidelity(sharedBusinessId)
     const created = await db.$transaction(async (tx) => {
       const claimed = await tx.onboardingProgress.updateMany({ where: { id: progress.id, draftVersion }, data: { draftVersion: { increment: 1 } } })
       if (claimed.count !== 1) throw new ConflictError("El borrador cambió; recarga el onboarding")
