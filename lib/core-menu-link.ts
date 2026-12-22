@@ -41,19 +41,3 @@ export async function readCoreBusiness(id: string) {
   if (profile.id !== id) throw new Error("Core devolvió un negocio distinto")
   return profile
 }
-
-export async function coreMenuLink(businessId: string) {
-  try {
-    const menu = coreOrigin(process.env.KODA_MENU_PANEL_ORIGIN)
-    if (!menu) return undefined
-    const account = await readCoreAccount()
-    if (!account.businesses.some(value => value.id === businessId && value.role === "admin" && value.products.includes("menu"))) {
-      return undefined
-    }
-    const destination = new URL("/", menu)
-    destination.searchParams.set("business", businessId)
-    return destination.href
-  } catch {
-    return undefined
-  }
-}

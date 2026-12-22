@@ -11,7 +11,7 @@ import { AccountClosurePanel } from "@/components/dashboard/account-closure-pane
 import { AccountEmail, type AccountEmailData } from "@/components/dashboard/account-email"
 import type { Role } from "@prisma/client"
 
-export function SettingsClient({ role, menuLink, account }: { role: Role; menuLink?: string; account: AccountEmailData }) {
+export function SettingsClient({ role, account }: { role: Role; account: AccountEmailData }) {
   const router = useRouter()
   const esAdmin = role === "admin"
   const [businessName, setBusinessName] = useState("")
@@ -98,15 +98,6 @@ export function SettingsClient({ role, menuLink, account }: { role: Role; menuLi
       </div>
 
       <AccountEmail {...account} />
-
-      {menuLink ? (
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5">
-          <h2 className="font-semibold">Koda Menu</h2>
-          <Button asChild variant="outline" className="min-h-11">
-            <a href={menuLink}>Abrir Koda Menu</a>
-          </Button>
-        </section>
-      ) : null}
 
       {esAdmin && (loading ? (
         <div className="flex items-center justify-center py-20">

@@ -55,7 +55,7 @@ if ((process.env.AUTH_SECURITY_SECRET ?? "").length < 32) {
 }
 
 // Process env gana sobre los archivos .env de Next.
-const env = { ...process.env, NEXT_PUBLIC_BASE_URL: appUrl, KODA_CORE_URL: coreUrl, KODA_MENU_PANEL_ORIGIN: menuOrigin, PORT: "3000" }
+const env = { ...process.env, NEXT_PUBLIC_BASE_URL: appUrl, KODA_CORE_URL: coreUrl, PORT: "3000" }
 
 // Responde con el modo del Core que ocupa el puerto 3100: "demo-amplify" o
 // "demo" para Core, "mock" para un simulador, o undefined si nadie responde.

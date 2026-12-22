@@ -1,6 +1,5 @@
 import { prisma } from "@/lib/prisma"
 import { getCurrentAuthUser } from "@/lib/current-auth-user"
-import { coreMenuLink } from "@/lib/core-menu-link"
 import { redirect } from "next/navigation"
 import { maskedEmail } from "@/lib/masked-email"
 import { SettingsClient } from "./settings-client"
@@ -23,7 +22,6 @@ export default async function SettingsPage() {
   })
   if (!userRecord || !userRecord.businessId) redirect("/dashboard/forbidden")
 
-  const menuLink = userRecord.role === "admin" ? await coreMenuLink(userRecord.businessId) : undefined
-  return <SettingsClient role={userRecord.role} menuLink={menuLink}
+  return <SettingsClient role={userRecord.role}
     account={{ email: maskedEmail(user.email), verified: user.emailVerified }} />
 }
