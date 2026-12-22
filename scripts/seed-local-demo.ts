@@ -1,6 +1,5 @@
-import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs"
+import { readFileSync, existsSync } from "node:fs"
 import { loadEnvFile } from "node:process"
-import { createServerAdmin } from "@aws-amplifygen3/auth-js/server"
 import { localDemoBusinessId, localDemoProfiles } from "../lib/local-demo-profiles"
 
 const cards = [
@@ -12,8 +11,6 @@ const cards = [
 
 async function main() {
   if (existsSync(".env.development.local")) loadEnvFile(".env.development.local")
-  const password = process.env.FID_LOCAL_DEMO_PASSWORD
-  if (!password) throw new Error("Configura FID_LOCAL_DEMO_PASSWORD en .env.development.local.")
 
   const state = JSON.parse(readFileSync("amplify.local.json", "utf8"))
   const backend = new URL(state.local.endpoint)
@@ -23,31 +20,21 @@ async function main() {
   process.env.AMPLIFY_BACKEND_URL = backend.origin
   const { prisma } = await import("../lib/prisma")
   const { activateManualSubscription } = await import("../lib/account-lifecycle")
-  const auth = createServerAdmin({ baseUrl: new URL("/auth", backend).href })
-
-  async function ensureIdentity(profile: { email: string; name: string }) {
-    const existing = await auth.listUsers({ search: { field: "email", value: profile.email } })
-    if (existing.error) throw existing.error
-    let user = existing.data.users.find(candidate => candidate.email === profile.email)
-    if (!user) {
-      const created = await auth.createUser({ ...profile, password })
-      if (created.error) throw created.error
-      user = created.data.user ?? undefined
-    }
-    if (!user) throw new Error(`No se pudo preparar ${profile.email}.`)
-    if (!user.emailVerified) {
-      const verified = await auth.updateUser({ userId: user.id, data: { emailVerified: true } })
-      if (verified.error) throw verified.error
-    }
-    return user.id
+  // Las identidades viven en Koda Core: aquí solo se usan sus subjects. El
+  // lanzador indica el archivo que escribió Core, o el del simulador sin Core.
+  const subjectsFile = process.env.KODA_DEMO_SUBJECTS_FILE ?? "local/koda-core-mock/demo-subjects.json"
+  const subjects: Record<string, string> = JSON.parse(readFileSync(subjectsFile, "utf8"))
+  function ensureIdentity(profile: { email: string }) {
+    const subject = subjects[profile.email]
+    if (!subject) throw new Error(`${subjectsFile} no tiene el subject de ${profile.email}.`)
+    return subject
   }
 
   try {
-    const adminId = await ensureIdentity(localDemoProfiles.admin)
-    const sellerId = await ensureIdentity(localDemoProfiles.sellador)
-    const customerId = await ensureIdentity(localDemoProfiles.customer)
-    const altaId = await ensureIdentity(localDemoProfiles.alta)
-    const onboardingId = await ensureIdentity(localDemoProfiles.onboarding)
+    const adminId = ensureIdentity(localDemoProfiles.admin)
+    const sellerId = ensureIdentity(localDemoProfiles.sellador)
+    const customerId = ensureIdentity(localDemoProfiles.customer)
+    const altaId = ensureIdentity(localDemoProfiles.alta)
     await prisma.$transaction(async tx => {
       const [previous, current] = await Promise.all([
         tx.business.findUnique({ where: { id: "fidelity-local-demo" }, select: { id: true } }),
@@ -63,9 +50,9 @@ async function main() {
 
       for (const [role, authUserId] of [["admin", adminId], ["sellador", sellerId]] as const) {
         await tx.user.upsert({
-          where: { authUserId },
+          where: { email: localDemoProfiles[role].email },
           create: { authUserId, ...localDemoProfiles[role], role, businessId: localDemoBusinessId, passwordSetupRequired: false },
-          update: {},
+          update: { authUserId },
         })
       }
 
@@ -82,9 +69,9 @@ async function main() {
       }
 
       const customer = await tx.customerProfile.upsert({
-        where: { authUserId: customerId },
+        where: { emailNormalized: localDemoProfiles.customer.email },
         create: { authUserId: customerId, emailNormalized: localDemoProfiles.customer.email, name: localDemoProfiles.customer.name },
-        update: {},
+        update: { authUserId: customerId },
       })
 
       await tx.customer.upsert({
@@ -95,15 +82,6 @@ async function main() {
     })
     const { resetLocalOnboardingAccount } = await import("../lib/local-onboarding-account")
     await resetLocalOnboardingAccount(prisma, altaId)
-    if (process.env.KODA_LOCAL_SHARED_CORE === "true") {
-      mkdirSync(".local", { recursive: true })
-      writeFileSync(".local/core-demo-subjects.json", JSON.stringify({
-        [localDemoProfiles.admin.email]: adminId,
-        [localDemoProfiles.sellador.email]: sellerId,
-        [localDemoProfiles.onboarding.email]: onboardingId,
-        [localDemoProfiles.alta.email]: altaId,
-      }), { mode: 0o600 })
-    }
     console.log("Demo preparada con cinco perfiles y cuatro tarjetas.")
   } finally {
     await prisma.$disconnect()

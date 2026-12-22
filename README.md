@@ -21,7 +21,7 @@
 | Deploy      | AWS Amplify                 |
 | DB          | PostgreSQL de Amplify       |
 | ORM         | Prisma                      |
-| Auth        | Amplify Auth                |
+| Auth        | Koda Core                   |
 | Archivos    | S3 (integración de Amplify) |
 
 ## Pages
