@@ -5,6 +5,10 @@
 // mismo puerto sin reiniciar Next.
 //   pnpm local:dev              Fidelity sin Koda Core
 //   pnpm local:dev --core       Fidelity con Core compartido
+//   pnpm local:dev --core --core-auth
+//                              Fidelity con el Core independiente (`npm run local:dev`
+//                              de koda-core, con su propio Auth); Fidelity sigue
+//                              entrando con su Amplify hasta migrar el login a Core
 //   pnpm local:dev --core-mock  Fidelity con el Koda Core simulado
 //   pnpm local:stop             detiene todo y conserva los datos
 import { spawn, spawnSync } from "node:child_process"
@@ -15,7 +19,9 @@ import { loadEnvFile } from "node:process"
 const mode = process.argv[2] === "stop" ? "stop" : "dev"
 const sharedCore = process.argv.includes("--core")
 const coreRoot = resolve(process.env.KODA_CORE_CHECKOUT ?? "../koda-core")
-const useSharedCore = sharedCore && existsSync(resolve(coreRoot, "scripts/local-demo.mjs"))
+const coreAuth = process.argv.includes("--core-auth")
+const coreScript = coreAuth ? "scripts/local-auth.mjs" : "scripts/local-demo.mjs"
+const useSharedCore = sharedCore && existsSync(resolve(coreRoot, coreScript))
 const coreMock = process.argv.includes("--core-mock") || (sharedCore && !useSharedCore)
 const menuOrigin = "http://localhost:3001"
 const appUrl = "http://localhost:3000"
@@ -57,7 +63,10 @@ const env = { ...process.env, NEXT_PUBLIC_BASE_URL: appUrl, KODA_CORE_URL: "", K
 const coreEnabled = useSharedCore || coreMock
 if (coreEnabled) {
   env.KODA_CORE_URL = coreUrl
-  env.KODA_LOCAL_SHARED_CORE = "true"
+  // El Core independiente no reconoce todavía las sesiones del Amplify de
+  // Fidelity: sin esto, el reinicio de Alta nueva haría fallar su login. Se
+  // activa al migrar el login de Fidelity a Core.
+  env.KODA_LOCAL_SHARED_CORE = coreAuth ? "" : "true"
   if (sharedCore && !useSharedCore) console.log("No se encontró el checkout de Koda Core. Se usará el simulado.")
 } else {
   console.log("Koda Core desactivado. Usa --core o --core-mock para activarlo.")
@@ -132,13 +141,22 @@ async function startSharedCore() {
     }
   }
   try {
-    const { endpoint, key } = amplifyStatus()
-    core = spawn(process.execPath, ["scripts/local-demo.mjs"], {
-      cwd: coreRoot, stdio: "inherit",
-      env: { ...env, KODA_AUTH_URL: endpoint, KODA_AUTH_PUBLISHABLE_KEY: key,
-        KODA_FIDELITY_ORIGIN: appUrl, KODA_MENU_ORIGIN: menuOrigin,
-        KODA_DEMO_SUBJECTS_FILE: resolve(".local/core-demo-subjects.json") },
-    })
+    const origins = { KODA_FIDELITY_ORIGIN: appUrl, KODA_MENU_ORIGIN: menuOrigin }
+    if (coreAuth) {
+      // El Core independiente levanta su propio Auth, siembra los perfiles y
+      // escribe sus subjects en su checkout.
+      core = spawn(process.execPath, [coreScript], {
+        cwd: coreRoot, stdio: "inherit",
+        env: { ...process.env, ...origins, KODA_LOCAL_DEMO_PASSWORD: process.env.FID_LOCAL_DEMO_PASSWORD },
+      })
+    } else {
+      const { endpoint, key } = amplifyStatus()
+      core = spawn(process.execPath, [coreScript], {
+        cwd: coreRoot, stdio: "inherit",
+        env: { ...env, ...origins, KODA_AUTH_URL: endpoint, KODA_AUTH_PUBLISHABLE_KEY: key,
+          KODA_DEMO_SUBJECTS_FILE: resolve(".local/core-demo-subjects.json") },
+      })
+    }
     await new Promise((resolve, reject) => {
       core.once("spawn", resolve)
       core.once("error", reject)

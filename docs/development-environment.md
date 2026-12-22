@@ -67,8 +67,8 @@ en Fidelity. Con `--core-mock`, el comando levanta en Docker el contenedor
 El simulado imita las rutas del contrato v1 de Auth de Koda Core
 (`docs/auth-contract.md` en koda-core): sesión, cambio de contraseña, `/v1/me`,
 alta y perfil del negocio, activación de productos y `/v1/demo/reset`, con los
-mismos estados y errores. Como Core, solo acepta escrituras desde los orígenes
-de Fidelity (3000) y Menu (3001). Sin correo, el enlace para cambiar la
+mismos estados y errores. Como el Core local independiente, solo acepta escrituras
+desde los orígenes de Fidelity y Menu o desde un origen HTTP de loopback. Sin correo, el enlace para cambiar la
 contraseña aparece en `docker logs koda-fidelity-core-mock`.
 Guarda cuentas, negocios y sesiones en el volumen `koda-fidelity-core-mock-data`,
 así que se conservan entre arranques. Conoce las mismas cuentas demo que Core:
@@ -81,6 +81,18 @@ valida identidades reales, así que solo escucha en loopback.
 La siembra la aplica también a las cuentas que ya existían. Si
 `.env.development.local` tiene otro `FID_LOCAL_DEMO_PASSWORD`, ese gana y el
 arranque lo avisa: quítalo para usar la común.
+
+**Core independiente.** `pnpm local:dev --core --core-auth` arranca Core con
+`npm run local:dev` de koda-core, que levanta su propio Auth (puerto 3110),
+siembra los perfiles y escribe sus subjects, o reutiliza el Core que ya esté en
+el 3100 (por ejemplo, el que levantó Menu). Es el modo de destino, pero mientras
+Fidelity entre con su propio Amplify, Core no reconoce sus sesiones: el
+administrador no ve el enlace a Menu y Fidelity no pide a Core el reinicio de
+Alta nueva. Sin `--core-auth`, `--core` sigue usando el Core heredado
+(`scripts/local-demo.mjs`), que valida las sesiones contra el Amplify de
+Fidelity. Al migrar el login de Fidelity a Core, `--core-auth` pasa a ser el
+predeterminado. Para detener el Auth de Core, ejecuta `npm run local:stop` en
+koda-core.
 
 **Si Core no está o se cae.** `--core` y `--core-mock` reutilizan el Core o el
 simulado que ya ocupe el puerto 3100, aunque lo haya levantado Menu. Si Core no

@@ -23,12 +23,22 @@ const amplifyAuthUrl = process.env.AMPLIFY_AUTH_URL || undefined
 const amplifyKey = process.env.AMPLIFY_PUBLISHABLE_KEY ?? ""
 const amplifyOrigin = process.env.AMPLIFY_ORIGIN ?? "http://localhost:3002"
 const cookieName = "amplifygen3.session_token"
-// Igual que Core: los POST de sesión, las escrituras de negocio y el reinicio
-// demo solo se aceptan desde los orígenes de Fidelity y Menu.
+// Igual que el Core local independiente: los POST de sesión, las escrituras de
+// negocio y el reinicio demo se aceptan desde los orígenes de Fidelity y Menu o
+// desde cualquier origen HTTP exacto de loopback, en cualquier puerto.
 const allowedOrigins = new Set([
   process.env.KODA_FIDELITY_ORIGIN ?? "http://localhost:3000",
   process.env.KODA_MENU_ORIGIN ?? "http://localhost:3001",
 ])
+const loopbackOrigin = value => {
+  try {
+    const url = new URL(value)
+    return url.protocol === "http:" && url.origin === value && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
+  } catch {
+    return false
+  }
+}
+const allowedOrigin = value => typeof value === "string" && (allowedOrigins.has(value) || loopbackOrigin(value))
 const products = new Set(["fidelity", "menu"])
 const hash = value => createHash("sha256").update(String(value)).digest("hex")
 const newId = prefix => `${prefix}-${randomBytes(8).toString("hex")}`
@@ -167,7 +177,7 @@ createServer(async (request, response) => {
   if (request.method === "GET" && pathname === "/health") return send(response, 200, { ok: true, mock: true })
   const origin = request.headers.origin
   const writesBusiness = request.method !== "GET" && /^\/v1\/(?:session|businesses|demo)\//.test(`${pathname}/`)
-  if (writesBusiness && !allowedOrigins.has(origin)) return send(response, 403, { error: "FORBIDDEN" })
+  if (writesBusiness && !allowedOrigin(origin)) return send(response, 403, { error: "FORBIDDEN" })
 
   if (request.method === "POST" && pathname === "/v1/session/signup") {
     const body = await readJson(request)
