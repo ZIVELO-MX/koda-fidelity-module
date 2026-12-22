@@ -24,6 +24,7 @@ test.describe("Cambio de contraseña", () => {
   test("las reglas se ven mientras se escribe, no al ser rechazado", async ({ page }) => {
     await page.goto(RECUPERACION)
 
+    await page.getByLabel("Contraseña nueva").fill("a")
     await expect(page.getByText("Una letra mayúscula (A–Z)")).toBeVisible()
     await expect(page.getByRole("button", { name: /guardar/i })).toBeDisabled()
   })
@@ -32,7 +33,7 @@ test.describe("Cambio de contraseña", () => {
     await page.goto(RECUPERACION)
 
     // Ocho caracteres y nada más: lo que esta pantalla aceptaba antes.
-    await page.getByLabel("Nueva contraseña").fill("contrasena")
+    await page.getByLabel("Contraseña nueva").fill("contrasena")
     await page.getByLabel("Confirmar contraseña").fill("contrasena")
     await expect(page.getByRole("button", { name: /guardar/i })).toBeDisabled()
   })
@@ -40,7 +41,7 @@ test.describe("Cambio de contraseña", () => {
   test("avisa cuando las dos no son iguales, antes de enviar", async ({ page }) => {
     await page.goto(RECUPERACION)
 
-    await page.getByLabel("Nueva contraseña").fill("Password1!")
+    await page.getByLabel("Contraseña nueva").fill("Password1!")
     await page.getByLabel("Confirmar contraseña").fill("Password2!")
 
     await expect(page.getByText("Las dos contraseñas no son iguales.")).toBeVisible()
@@ -50,7 +51,7 @@ test.describe("Cambio de contraseña", () => {
   test("con las reglas cumplidas e iguales, deja guardar", async ({ page }) => {
     await page.goto(RECUPERACION)
 
-    await page.getByLabel("Nueva contraseña").fill("Password1!")
+    await page.getByLabel("Contraseña nueva").fill("Password1!")
     await page.getByLabel("Confirmar contraseña").fill("Password1!")
 
     await expect(page.getByRole("button", { name: /guardar/i })).toBeEnabled()

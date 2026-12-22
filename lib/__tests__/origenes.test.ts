@@ -2,17 +2,18 @@ import { describe, it, expect } from "vitest"
 import { ORIGENES } from "../onboarding"
 
 /**
- * El catálogo acordado en `plans/2026-09-20-fidelity/design.md`: Koda POS,
- * recomendación, redes sociales, búsqueda, evento y otro.
+ * El catálogo acordado con Koda Menu en `docs/sdd/1.3.0-trazabilidad-diseno.md`:
+ * recomendación, redes sociales, búsqueda, ecosistema Koda, evento, equipo de
+ * ventas y otro.
  *
  * Se fija aquí porque es medición: si alguien añade o quita una opción sin
  * acordarlo, los números dejan de ser comparables con los de antes y nadie se
  * entera hasta que ya pasó.
  */
-const ACORDADO = ["KODA_POS", "REFERRAL", "SOCIAL", "SEARCH", "EVENT", "OTHER"]
+const ACORDADO = ["KODA_POS", "REFERRAL", "SOCIAL", "SEARCH", "EVENT", "SALES_TEAM", "OTHER"]
 
 describe("el catálogo de atribución", () => {
-  it("son exactamente las seis opciones acordadas", () => {
+  it("son exactamente las siete opciones acordadas", () => {
     expect([...ORIGENES.map((o) => o.valor)].sort()).toEqual([...ACORDADO].sort())
   })
 

@@ -9,12 +9,13 @@ import { useLogoUploadTip } from "@/components/dashboard/logo-upload-tip"
 import { cn } from "@/lib/utils"
 import { coverLogoCorners, type CoverLogoShape } from "./cover-shape"
 
-export function CoverLogo({ src, shape, onChange, onBusyChange, maxSide }: {
+export function CoverLogo({ src, shape, onChange, onBusyChange, maxSide, maxMb }: {
   src?: string | null
   shape: CoverLogoShape
   onChange: (src: string | null) => void
   onBusyChange: (busy: boolean) => void
   maxSide?: number
+  maxMb?: number
 }) {
   const onLogoUploaded = useLogoUploadTip()
   const input = useRef<HTMLInputElement>(null)
@@ -23,6 +24,10 @@ export function CoverLogo({ src, shape, onChange, onBusyChange, maxSide }: {
 
   async function upload(file: File) {
     if (busy) return
+    if (maxMb && file.size > maxMb * 1024 * 1024) {
+      setError(`El archivo es demasiado grande. El máximo permitido es ${maxMb} MB.`)
+      return
+    }
     setError("")
     setBusy(true)
     onBusyChange(true)

@@ -15,7 +15,7 @@ const brandingFeatures = [
 
 export default function SignupPage() {
   return (
-    <div className="landing min-h-screen bg-background forced-light">
+    <div className="landing min-h-screen bg-background max-lg:bg-canvas forced-light">
       <div className="grid lg:grid-cols-2 min-h-screen">
 
         {/* Left branding panel */}
