@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Lock, Mail, Store, UserRound } from "lucide-react"
+import { Check, Lock, Mail, Store, UserRound } from "lucide-react"
 import { PasswordRequirements } from "@/components/auth/password-requirements"
 import { cumpleLasReglas } from "@/lib/reglas-de-contrasena"
 import { cn } from "@/lib/utils"
@@ -84,14 +84,16 @@ export function SignupForm({ isInviteOnly }: { isInviteOnly: boolean }) {
           <CardTitle asChild>
             <h1 className="text-2xl">¡Cuenta creada!</h1>
           </CardTitle>
-          <CardDescription>Revisa tu correo para confirmar tu cuenta</CardDescription>
+          <CardDescription>{state.confirmEmail ? "Revisa tu correo para confirmar tu cuenta" : "Ya puedes iniciar sesión"}</CardDescription>
         </CardHeader>
         <CardContent className="text-center space-y-4">
           <div className="mail-bounce w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
-            <Mail className="h-10 w-10 text-primary" />
+            {state.confirmEmail ? <Mail className="h-10 w-10 text-primary" /> : <Check className="h-10 w-10 text-primary" />}
           </div>
           <p className="text-sm text-muted-foreground">
-            Te enviamos un correo de confirmación. Haz clic en el enlace para activar tu cuenta.
+            {state.confirmEmail
+              ? "Te enviamos un correo de confirmación. Haz clic en el enlace para activar tu cuenta."
+              : "Entra con tu correo y contraseña. Si ya tenías una cuenta Koda, usa la contraseña de siempre."}
           </p>
         </CardContent>
         <CardFooter className="justify-center text-sm text-muted-foreground">

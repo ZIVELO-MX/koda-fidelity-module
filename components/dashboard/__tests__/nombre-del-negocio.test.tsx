@@ -3,6 +3,7 @@ import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/re
 import BrandingPage from "@/app/dashboard/(main)/branding/page"
 import { SettingsClient } from "@/app/dashboard/(main)/settings/settings-client"
 
+vi.mock("@/lib/actions/verify-email", () => ({ sendVerificationEmail: vi.fn() }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
 /**
@@ -68,7 +69,7 @@ describe("el nombre del negocio tiene un solo dueño", () => {
 
   it("Configuración guarda sus campos sin mandar el nombre", async () => {
     const puts = servidor()
-    render(<SettingsClient role="admin" />)
+    render(<SettingsClient role="admin" account={{ email: "ra•••@cafeaurora.mx", verified: true }} />)
     await screen.findByDisplayValue("Cafetería")
 
     fireEvent.click(screen.getByRole("button", { name: /guardar cambios/i }))
@@ -89,7 +90,7 @@ describe("el nombre del negocio tiene un solo dueño", () => {
     const deMarca = new Set(Object.keys(puts[0]))
     cleanup()
 
-    render(<SettingsClient role="admin" />)
+    render(<SettingsClient role="admin" account={{ email: "ra•••@cafeaurora.mx", verified: true }} />)
     await screen.findByDisplayValue("Cafetería")
     fireEvent.click(screen.getByRole("button", { name: /guardar cambios/i }))
     await waitFor(() => expect(puts).toHaveLength(2))
@@ -104,7 +105,7 @@ describe("el nombre del negocio tiene un solo dueño", () => {
 
   it("Configuración enseña el nombre pero manda a Marca para cambiarlo", async () => {
     servidor()
-    render(<SettingsClient role="admin" />)
+    render(<SettingsClient role="admin" account={{ email: "ra•••@cafeaurora.mx", verified: true }} />)
     expect(await screen.findByText("Café Aurora")).toBeInTheDocument()
     const enlace = screen.getByRole("link", { name: /cambiar en marca/i })
     expect(enlace).toHaveAttribute("href", "/dashboard/branding")

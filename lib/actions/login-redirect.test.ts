@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+const confirmacion = vi.hoisted(() => ({ exigida: true }))
 const { signIn, getUser, memberFind, customerFind, rateLimit, redirect, intentFind, intentClaim, provision } = vi.hoisted(() => ({
   intentFind: vi.fn(),
   intentClaim: vi.fn(),
@@ -14,7 +15,7 @@ const { signIn, getUser, memberFind, customerFind, rateLimit, redirect, intentFi
 
 vi.mock("@/lib/core-auth", () => ({ postCoreSession: signIn, getCoreUserForSession: (cookie: string) => getUser(cookie), CoreAuthError: class CoreAuthError extends Error {} }))
 vi.mock("@/lib/signup-provisioning", () => ({ provisionSignup: provision }))
-vi.mock("@/lib/config", () => ({ isAmplifyDemo: () => false, config: { isInviteOnly: false } }))
+vi.mock("@/lib/config", () => ({ isAmplifyDemo: () => false, isEmailConfirmationRequired: () => confirmacion.exigida, config: { isInviteOnly: false } }))
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { findUnique: memberFind },
@@ -60,6 +61,22 @@ describe("login destination for a QR customer", () => {
     expect(intentFind).toHaveBeenCalledWith({ where: { email: "nueva@example.com" } })
     expect(intentClaim).toHaveBeenCalledWith({ where: { id: "intent-1", authUserId: null }, data: { authUserId: "auth-new" } })
     expect(provision).toHaveBeenCalledWith("auth-new")
+  })
+
+  it.each([
+    [false, 1],
+    [true, 0],
+  ])("with an unverified email and confirmation required = %s, provisions %i times", async (exigida, veces) => {
+    confirmacion.exigida = exigida
+    getUser.mockResolvedValue({ data: { user: { id: "auth-new", email: "nueva@example.com" } } })
+    intentFind.mockResolvedValue({ id: "intent-1", status: "pending", authUserId: null })
+    const formData = new FormData()
+    formData.set("email", "nueva@example.com")
+    formData.set("password", "correct horse battery staple")
+
+    await login({}, formData)
+
+    expect(provision).toHaveBeenCalledTimes(veces)
   })
 
   it("returns to the requested card even before a customer profile exists", async () => {
