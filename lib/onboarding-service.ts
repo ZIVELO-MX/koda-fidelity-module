@@ -2,7 +2,9 @@ import { Prisma, PrismaClient } from "@prisma/client"
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/api-utils"
 import { resolveFinish, resolveTheme } from "@/lib/card-themes"
 import { activateManualSubscription } from "@/lib/account-lifecycle"
+import { normalizeBusinessLogo, uploadBusinessLogo } from "@/lib/business-logo-storage"
 import { isAmplifyDemo, isOnboardingSelfActivationEnabled } from "@/lib/config"
+import { activateCoreFidelity, createCoreBusiness } from "@/lib/core-auth"
 
 type Db = PrismaClient
 const categories = ["Café", "Restaurante", "Retail", "Belleza", "Salud y bienestar", "Servicios profesionales", "Entretenimiento", "Otro"]
@@ -156,14 +158,30 @@ export async function advanceOnboarding(db: Db, authUserId: string, action: stri
       return getOnboarding(db, authUserId)
     }
     const name = linkedBusiness?.name ?? String(businessDraft.name)
+    const iconName = typeof businessDraft.iconName === "string" ? businessDraft.iconName || undefined : undefined
+    // El logo se valida antes de crear el negocio para no dejar un alta a medias.
+    const logo = !linkedBusiness && typeof businessDraft.logo === "string" && businessDraft.logo ? await normalizeBusinessLogo(businessDraft.logo) : null
     const stampsRequired = Number(cardDraft.stampsRequired)
     if (!Number.isInteger(stampsRequired) || stampsRequired < 1 || stampsRequired > 100) throw new ValidationError("La tarjeta debe tener entre 1 y 100 sellos")
-    await db.$transaction(async (tx) => {
+    // Koda Core es dueño de los negocios: el alta lo crea primero en Core y
+    // Fidelity guarda el suyo con el mismo ID. Si la transacción falla, Core
+    // devuelve el mismo negocio al reintentar.
+    const coreBusinessId = linkedBusiness || user.businessId
+      ? undefined
+      : await createCoreBusiness({
+        name, category: category?.name, iconName,
+        ...((logo || businessDraft.hasUploadedLogo === true) && { hasUploadedLogo: true }),
+      })
+    // El negocio de Core queda con Fidelity activo, como Menu activa el suyo.
+    // Antes de tocar Fidelity: si Core falla, el alta se reintenta completa.
+    const sharedBusinessId = coreBusinessId ?? linkedBusiness?.id
+    if (sharedBusinessId) await activateCoreFidelity(sharedBusinessId)
+    const created = await db.$transaction(async (tx) => {
       const claimed = await tx.onboardingProgress.updateMany({ where: { id: progress.id, draftVersion }, data: { draftVersion: { increment: 1 } } })
       if (claimed.count !== 1) throw new ConflictError("El borrador cambió; recarga el onboarding")
       const business = linkedBusiness ?? (user.businessId
-        ? await tx.business.update({ where: { id: user.businessId }, data: { name, categoryId: category?.id } })
-        : await tx.business.create({ data: { name, categoryId: category?.id, email: user.email } }))
+        ? await tx.business.update({ where: { id: user.businessId }, data: { name, categoryId: category?.id, iconName } })
+        : await tx.business.create({ data: { id: coreBusinessId, name, categoryId: category?.id, email: user.email, iconName } }))
       if (!user.businessId) await tx.user.update({ where: { id: user.id }, data: { businessId: business.id } })
       // Onboarding grants temporary Pro access for configuration. The card
       // remains a draft until support activates the account.
@@ -171,7 +189,17 @@ export async function advanceOnboarding(db: Db, authUserId: string, action: stri
       const theme = await resolveTheme(tx, typeof cardDraft.themeId === "string" ? cardDraft.themeId : undefined, "PRO")
       const card = await tx.loyaltyCard.create({ data: { businessId: business.id, name: typeof cardDraft.name === "string" && cardDraft.name.trim() ? cardDraft.name.trim() : `Club ${name}`, reward: String(cardDraft.reward), stampsRequired, brandColor: typeof cardDraft.brandColor === "string" ? cardDraft.brandColor : business.brandColor, textColor: cardDraft.textColor === "DARK" || cardDraft.textColor === "LIGHT" || cardDraft.textColor === "AUTO" ? cardDraft.textColor : "LIGHT", iconName: cardDraft.iconName === null ? null : typeof cardDraft.iconName === "string" ? cardDraft.iconName : business.iconName, stampIconName: cardDraft.stampIconName === null ? null : typeof cardDraft.stampIconName === "string" ? cardDraft.stampIconName : business.stampIconName, isActive: false, isLite: true, status: "DRAFT", selectedThemeId: theme.selectedThemeId, effectiveThemeId: theme.effectiveThemeId, ...finish } })
       await tx.onboardingProgress.update({ where: { id: progress.id }, data: { ...next, businessId: business.id, firstCardId: card.id } })
+      return business
     })
+    if (logo && !created.logoUrl) {
+      try {
+        const logoUrl = await uploadBusinessLogo(created.id, logo)
+        await db.business.updateMany({ where: { id: created.id, logoUrl: null }, data: { logoUrl } })
+      } catch {
+        // El negocio ya existe; el logo es opcional y se puede subir desde el panel.
+        console.error("No se pudo guardar el logo del alta", { businessId: created.id })
+      }
+    }
     return getOnboarding(db, authUserId)
   }
   const updated = await db.onboardingProgress.updateMany({ where: { id: progress.id, draftVersion }, data: { ...next, draftVersion: { increment: 1 } } })

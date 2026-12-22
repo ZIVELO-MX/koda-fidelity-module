@@ -80,3 +80,6 @@ playwright.local.config.ts
 # --- Supabase CLI ---
 supabase/.branches/
 supabase/.temp/
+
+/amplify.local.json
+/.local/core-demo-subjects.json

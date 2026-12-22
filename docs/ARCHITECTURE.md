@@ -8,7 +8,7 @@
 
 Koda Fidelity es un módulo SaaS de tarjetas de fidelidad digitales para negocios pequeños. El negocio crea tarjetas, comparte un QR o link de alta, y el cliente consulta sus tarjetas digitales desde web. El equipo del negocio puede sellar o canjear recompensas desde el dashboard.
 
-La aplicación está construida con Next.js App Router. La UI vive en `app/` y `components/`; la persistencia de negocio usa Prisma sobre la base PostgreSQL de AWS Amplify; la autenticación y sesiones usan Amplify Auth con cookies. Desde `1.3.0` la app se publica solo en Amplify; la versión con Supabase y Vercel se conserva en la rama `backup/supabase-vercel`.
+La aplicación está construida con Next.js App Router. La UI vive en `app/` y `components/`; la persistencia de negocio usa Prisma sobre la base PostgreSQL de AWS Amplify; la autenticación y sesiones usan Amplify Auth con cookies. Desde `1.3.0` la app se publica solo en Amplify; la versión con Supabase y Vercel se conserva en la [versión histórica](https://github.com/ZIVELO-MX/koda-fidelity-module/tree/134b1186452ddc3d3e0e557cdde6ed2565acbbd0).
 
 ## Versiones y ramas
 

@@ -53,13 +53,15 @@ export function IconPicker({ value, onChange }: IconPickerProps) {
                   aria-label={label}
                   aria-pressed={value === name}
                   className={cn(
-                    "flex h-9 w-9 items-center justify-center rounded-lg border transition-[border-color,background-color,color,box-shadow] focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                    "group flex h-9 w-9 items-center justify-center rounded-lg border transition-[border-color,background-color,color,box-shadow] focus-visible:ring-[3px] focus-visible:ring-ring/50",
                     value === name
-                      ? "border-primary bg-primary/10 text-foreground"
-                      : "border-transparent text-foreground hover:bg-muted",
+                      ? "border-primary bg-primary/10 text-primary"
+                      // Al pasar el cursor se ve igual que el ícono elegido.
+                      : "border-transparent text-foreground hover:border-primary hover:bg-primary/10 hover:text-primary",
                   )}
                 >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  {/* El color va en el propio ícono para que el trazo cambie con el borde. */}
+                  <Icon className={cn("h-4 w-4 transition-colors group-hover:text-primary", value === name && "text-primary")} aria-hidden="true" />
                 </button>
               </TooltipTrigger>
               <TooltipContent side="top">{label}</TooltipContent>

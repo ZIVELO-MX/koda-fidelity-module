@@ -4,7 +4,7 @@ import { AccountReadOnlyError, ConflictError, ForbiddenError, NotFoundError, Val
 import { primaryReplacement, requireCardChangeConfirmation } from "@/lib/card-change-confirmation"
 import { isAmplifyDemo } from "@/lib/config"
 import { avatarBucket, removeAvatar } from "@/lib/avatar-storage"
-import { amplifyAuthAdmin } from "@/lib/amplify-auth"
+import { deleteCoreUser } from "@/lib/core-auth"
 
 type QueryDb = PrismaClient | Prisma.TransactionClient
 
@@ -417,8 +417,8 @@ async function runCleanupTask(db: PrismaClient, task: { id: string; kind: "BUSIN
     if (task.kind === "BUSINESS_AVATAR") {
       await removeAvatar(task.bucket!, task.storagePath!)
     } else {
-      const { error } = await amplifyAuthAdmin().deleteUser({ userId: task.subjectId })
-      if (error && error.status !== 404) throw error
+      // Core borra la identidad y sus sesiones; responde 204 también si ya no existía.
+      await deleteCoreUser(task.subjectId)
     }
     await db.accountClosureCleanupTask.update({ where: { id: task.id }, data: { status: "COMPLETED", attempts: { increment: 1 }, completedAt: new Date(), lastError: null } })
     return true

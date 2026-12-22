@@ -6,7 +6,6 @@ import { Input } from "@/components/ui/input"
 import { ArrowLeft, Search, AlertTriangle } from "lucide-react"
 import { CardActions } from "@/components/dashboard/card-actions"
 import { allowedQrLogo } from "@/lib/allowed-qr-logo"
-import { siteConfig } from "@/lib/site-config"
 import { CardQRInline } from "@/components/dashboard/card-qr-inline"
 import { CustomersTable, SortField, SortOrder } from "@/components/dashboard/customers-table"
 import { LoyaltyCardPreview } from "@/components/loyalty-card-preview"
@@ -163,7 +162,7 @@ export default async function CardDetailPage({
       </div>
 
       <CardQRInline cardId={card.id} name={card.name} brandColor={card.brandColor} iconName={card.iconName}
-        themeCode={card.effectiveTheme?.code} businessLogo={allowedQrLogo(business.logoUrl, business.id, siteConfig.url)} />
+        themeCode={card.effectiveTheme?.code} businessLogo={allowedQrLogo(business.logoUrl, business.id)} />
 
       {cardExpired && incompleteCustomers > 0 && (
         <div className="flex items-start gap-3 bg-destructive/5 border border-destructive/20 rounded-xl p-4">

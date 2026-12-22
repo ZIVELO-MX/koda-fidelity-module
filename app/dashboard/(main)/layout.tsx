@@ -1,3 +1,7 @@
+import { headers } from "next/headers"
+import { LocalDemoEventsMenu } from "@/components/dashboard/local-demo-events-menu"
+import { getLocalDemoAccounts } from "@/lib/local-demo"
+import { localDemoBusinessId } from "@/lib/local-demo-profiles"
 import { DashboardLayoutClient } from "@/components/dashboard/dashboard-layout-client"
 import { derivarMarca } from "@/lib/color-marca"
 import { prisma } from "@/lib/prisma"
@@ -68,6 +72,9 @@ export default async function DashboardLayout({
   // El color del negocio no se inyecta crudo: de él se derivan los estados y el
   // color de texto que sí se lee encima.
   const marca = derivarMarca(business.brandColor)
+  const demos = business.id === localDemoBusinessId && role === "admin"
+    ? getLocalDemoAccounts((await headers()).get("host"))
+    : null
 
   return (
     <div className="min-h-screen bg-background">
@@ -93,6 +100,7 @@ export default async function DashboardLayout({
         closureScheduledFor={closure?.scheduledFor.toISOString()}
       >
         {children}
+        {demos?.admin.email === user.email && <LocalDemoEventsMenu />}
       </DashboardLayoutClient>
     </div>
   )

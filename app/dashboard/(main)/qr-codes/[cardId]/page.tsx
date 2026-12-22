@@ -3,7 +3,6 @@ import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { allowedQrLogo } from "@/lib/allowed-qr-logo"
-import { siteConfig } from "@/lib/site-config"
 import { CardQRClient } from "./card-qr-client"
 
 export default async function CardQRPage({
@@ -42,9 +41,10 @@ export default async function CardQRPage({
 
   return (
     <CardQRClient key={card.id} card={card} from={qrOrigin(from)} business={{
+      id: business.id,
       name: business.name,
       brandColor: card.brandColor,
-      logoUrl: allowedQrLogo(business.logoUrl, business.id, siteConfig.url),
+      logoUrl: allowedQrLogo(business.logoUrl, business.id),
       iconName: business.iconName,
     }} />
   )

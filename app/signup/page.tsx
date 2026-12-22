@@ -78,11 +78,6 @@ export default function SignupPage() {
           </div>
           <Suspense fallback={<div className="w-full max-w-md" aria-busy="true">Cargando registro…</div>}>
             <SignupForm isInviteOnly={config.isInviteOnly} />
-            {process.env.KODA_CORE_URL && !config.isInviteOnly && (
-              <Link href="/onboarding/koda" className="mt-4 inline-flex min-h-11 items-center font-medium text-primary underline">
-                Ya tengo una cuenta de negocio en Koda
-              </Link>
-            )}
           </Suspense>
         </div>
 

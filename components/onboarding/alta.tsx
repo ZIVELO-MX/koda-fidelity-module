@@ -5,11 +5,15 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Check, Gift, Loader2 } from "lucide-react"
+import { Check, Gift, ImageIcon, Loader2, Shapes } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { LogoUploadTipProvider } from "@/components/dashboard/logo-upload-tip"
+import { CoverLogo } from "@/components/dashboard/qr/cover-logo"
+import { IconPicker } from "@/components/dashboard/qr/icon-picker"
 import { LoyaltyCardPreview } from "@/components/loyalty-card-preview"
 import { CardIconFields } from "@/components/card-icon-fields"
 import { TextColorPicker } from "@/components/dashboard/text-color-picker"
@@ -627,12 +631,62 @@ function Intro({
   )
 }
 
+/**
+ * Ícono del catálogo o logo propio, igual que en el editor de QR y en Koda Menu.
+ * Son excluyentes: elegir uno limpia el otro para que la tarjeta muestre una
+ * sola marca. El SVG se convierte en imagen en el navegador.
+ */
+const pestana = "relative z-10 min-h-9 transition-colors duration-300 data-[state=active]:bg-transparent data-[state=active]:shadow-none dark:data-[state=active]:bg-transparent"
+const contenido = "pt-1 animate-in fade-in-0 slide-in-from-bottom-1 duration-300 ease-out"
+
+function MarcaDelNegocio({ estado, onCambio, onCambioLocal }: {
+  estado: EstadoDelAlta
+  onCambio: (c: { business: { iconName?: string; logo?: string; hasUploadedLogo?: true } }) => void
+  onCambioLocal: (e: EstadoDelAlta) => void
+}) {
+  const [modo, setModo] = useState<"icono" | "logo">(estado.negocio.logo ? "logo" : "icono")
+  const aplicar = (business: { iconName?: string; logo?: string; hasUploadedLogo?: true }) => {
+    onCambioLocal({ ...estado, negocio: { ...estado.negocio, ...business } })
+    onCambio({ business })
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="space-y-4">
+      <p id="marca-del-negocio" className="text-sm leading-none font-medium">Ícono o logo del negocio (opcional)</p>
+      <Tabs value={modo} onValueChange={valor => { if (valor === "icono" || valor === "logo") setModo(valor) }}>
+        <TabsList aria-labelledby="marca-del-negocio" className="relative w-full">
+          {/* La píldora activa se desliza entre pestañas en vez de saltar. */}
+          <span aria-hidden="true" className={cn(
+            "absolute inset-y-[3px] left-[3px] w-[calc(50%-3px)] rounded-md bg-background shadow-sm transition-transform duration-300 ease-out motion-reduce:transition-none",
+            modo === "logo" && "translate-x-full",
+          )} />
+          <TabsTrigger value="icono" className={pestana}><Shapes aria-hidden="true" /> Ícono</TabsTrigger>
+          <TabsTrigger value="logo" className={pestana}><ImageIcon aria-hidden="true" /> Logo</TabsTrigger>
+        </TabsList>
+        <TabsContent value="icono" className={contenido}>
+          <IconPicker value={estado.negocio.iconName || null}
+            onChange={nombre => aplicar(nombre ? { iconName: nombre, logo: "" } : { iconName: "" })} />
+        </TabsContent>
+        <TabsContent value="logo" className={contenido}>
+          <LogoUploadTipProvider hasLogo={Boolean(estado.negocio.hasUploadedLogo || estado.negocio.logo)}>
+            <CoverLogo src={estado.negocio.logo || null} shape="rounded" maxSide={512} onBusyChange={() => {}}
+              onChange={logo => aplicar(logo ? { logo, iconName: "", hasUploadedLogo: true } : { logo: "" })} />
+          </LogoUploadTipProvider>
+        </TabsContent>
+      </Tabs>
+      </div>
+      <p className="text-xs text-muted-foreground">Puedes cambiarlo después desde el panel.</p>
+    </div>
+  )
+}
+
 function Datos({
   estado, onCambio, onCambioLocal, errorNombre, errorCategoria, nombreRef, categoriaRef,
   categoriaGrupoRef, onNombreCorregido, onCategoriaCorregida,
 }: {
   estado: EstadoDelAlta
-  onCambio: (c: { business?: { ownerName?: string; name?: string; categoryId?: string } }) => void
+  onCambio: (c: { business?: { ownerName?: string; name?: string; categoryId?: string; iconName?: string; logo?: string } }) => void
   onCambioLocal: (e: EstadoDelAlta) => void
   errorNombre: boolean
   errorCategoria: boolean
@@ -646,7 +700,7 @@ function Datos({
     <div className="mx-auto w-full max-w-md space-y-6">
       <div className="space-y-2 text-center">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">Tu negocio</h1>
-        <p className="text-muted-foreground">Dos datos y seguimos. Lo demás se configura después.</p>
+        <p className="text-muted-foreground">Completa los datos de tu negocio.</p>
       </div>
 
       <div className="space-y-2">
@@ -685,13 +739,9 @@ function Datos({
         ref={categoriaGrupoRef}
         tabIndex={-1}
         aria-describedby={errorCategoria ? "error-negocio-categoria" : undefined}
-        className={cn(
-          "space-y-2 rounded-xl p-2 transition-colors",
-          errorCategoria && "bg-destructive/5 ring-2 ring-destructive ring-offset-2 ring-offset-background",
-        )}
+        className="space-y-4"
       >
         <legend className="text-sm font-medium text-foreground">Categoría</legend>
-        {errorCategoria && <span id="error-negocio-categoria" className="sr-only">Selecciona la categoría del negocio.</span>}
         <div className="flex flex-wrap gap-2">
           {estado.categorias.map((categoria, index) => {
             const elegida = estado.negocio.categoryId === categoria.id
@@ -718,7 +768,10 @@ function Datos({
             )
           })}
         </div>
+        {/* El aviso se ve debajo de las opciones, sin borde ni fondo alrededor. */}
+        {errorCategoria && <p id="error-negocio-categoria" className="text-xs text-destructive">Selecciona la categoría del negocio.</p>}
       </fieldset>
+      <MarcaDelNegocio estado={estado} onCambio={onCambio} onCambioLocal={onCambioLocal} />
     </div>
   )
 }

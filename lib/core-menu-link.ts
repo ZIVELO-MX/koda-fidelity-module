@@ -1,4 +1,5 @@
-import { getKodaSessionCookie } from "@/lib/amplify-auth"
+import { getKodaSessionCookie } from "@/lib/core-auth"
+import { coreOrigin } from "@/lib/core-origin"
 import { z } from "zod"
 
 const coreAccount = z.object({
@@ -10,11 +11,7 @@ const coreAccount = z.object({
   })),
 })
 
-export function coreOrigin(value: string | undefined) {
-  if (!value) return undefined
-  const url = new URL(value)
-  return url.protocol === "https:" && !url.username && !url.password && url.href === url.origin + "/" ? url : undefined
-}
+export { coreOrigin } from "@/lib/core-origin"
 
 async function readCore<T>(path: string, schema: z.ZodType<T>): Promise<T> {
   const origin = coreOrigin(process.env.KODA_CORE_URL)

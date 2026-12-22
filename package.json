@@ -4,6 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "local:dev": "node scripts/local-dev.mjs",
+    "local:stop": "node scripts/local-dev.mjs stop",
+    "remote:check": "node scripts/remote-check.mjs",
+    "demo:seed": "tsx scripts/seed-local-demo.ts",
     "local:test:db": "node scripts/amplify-migrations.mjs --check && node scripts/test-postgres.mjs",
     "build": "prisma generate && next build",
     "build:amplify": "node scripts/amplify-migrations.mjs --check && adapter-nextjs build",
@@ -26,7 +30,6 @@
     "test:runtime-dependencies": "node --test scripts/runtime-dependencies.check.mjs"
   },
   "dependencies": {
-    "@aws-amplifygen3/auth-js": "1.0.0",
     "@aws-amplifygen3/db-js": "1.0.0",
     "@aws-sdk/client-s3": "^3.1188.0",
     "@aws-sdk/s3-request-presigner": "^3.1188.0",
