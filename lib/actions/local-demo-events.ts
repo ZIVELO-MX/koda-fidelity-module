@@ -6,7 +6,6 @@ import { randomUUID } from "node:crypto"
 import { headers } from "next/headers"
 import { activateManualSubscription, assertBusinessWritable, getEntitlements } from "@/lib/account-lifecycle"
 import { AccountReadOnlyError, ConflictError } from "@/lib/api-utils"
-import { isAutomaticProExpiryEnabled } from "@/lib/config"
 import { getLocalDemoAccounts } from "@/lib/local-demo"
 import { localDemoBusinessId } from "@/lib/local-demo-profiles"
 import { localDemoEvents, type LocalDemoEventResult } from "@/lib/local-demo-events"
@@ -30,9 +29,6 @@ export async function simulateLocalDemoEvent(
   const event = localDemoEvents.find(({ id }) => id === eventId)
   if (!event) {
     return { error: "Selecciona un evento de demo válido." }
-  }
-  if (event.id === "pro-ended" && isAutomaticProExpiryEnabled()) {
-    return { error: "Este escenario requiere la política manual de fin del mes Pro." }
   }
 
   const { data: { user } } = await getCurrentAuthUser()
