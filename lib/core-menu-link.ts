@@ -1,4 +1,5 @@
-import { getKodaSessionCookie } from "@/lib/amplify-auth"
+import { getKodaSessionCookie } from "@/lib/core-auth"
+import { coreOrigin } from "@/lib/core-origin"
 import { z } from "zod"
 
 const coreAccount = z.object({
@@ -10,15 +11,7 @@ const coreAccount = z.object({
   })),
 })
 
-const loopback = ["localhost", "127.0.0.1", "[::1]"]
-
-export function coreOrigin(value: string | undefined) {
-  if (!value) return undefined
-  const url = new URL(value)
-  // HTTP solo para el Koda Core simulado de `pnpm local:dev --core-mock`.
-  const localMock = process.env.NODE_ENV === "development" && url.protocol === "http:" && loopback.includes(url.hostname)
-  return (url.protocol === "https:" || localMock) && !url.username && !url.password && url.href === url.origin + "/" ? url : undefined
-}
+export { coreOrigin } from "@/lib/core-origin"
 
 async function readCore<T>(path: string, schema: z.ZodType<T>): Promise<T> {
   const origin = coreOrigin(process.env.KODA_CORE_URL)

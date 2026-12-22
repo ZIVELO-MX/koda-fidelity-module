@@ -14,7 +14,7 @@ entorno de nuevo (redeploy) para que el cómputo tome el valor.
 
 | Variable | Qué controla | Valores | Por defecto | Aplicar un cambio |
 | --- | --- | --- | --- | --- |
-| `AMPLIFY_ENVIRONMENT_NAME` | Con `production`, la app es la demo estable: el alta no pide confirmar el correo y las tarjetas de cliente se vinculan a la identidad de la sesión. En otros entornos se exige correo confirmado. La demo aún ejecuta una baja automática, una brecha frente a la [regla de baja manual](sdd/1.3.0-amplify.md#baja-manual-del-mes-pro). La define Amplify por entorno. | `production` o el nombre de otro entorno | sin valor: se comporta como fuera de la demo | Redeploy |
+| `AMPLIFY_ENVIRONMENT_NAME` | Con `production`, la app es la demo estable: no repite la comprobación del correo, que ya exige el directorio de cuentas al iniciar sesión (`requireEmailVerification` en `amplify.jsonc`), y las tarjetas de cliente se vinculan a la identidad de la sesión. En otros entornos se exige correo confirmado. La demo aún ejecuta una baja automática, una brecha frente a la [regla de baja manual](sdd/1.3.0-amplify.md#baja-manual-del-mes-pro). La define Amplify por entorno. | `production` o el nombre de otro entorno | sin valor: se comporta como fuera de la demo | Redeploy |
 | `FID_REQUIRE_MANUAL_ACTIVATION` | Con `true`, elegir plan en el alta crea una solicitud y soporte la activa. Con otro valor, el negocio activa Lite o Pro solo. | `true` / otro | se activa solo | Reiniciar; en Amplify, redeploy |
 | `INVITE_ONLY` | Con `true`, cierra el registro: `/signup` muestra el aviso de beta privado y la acción de registro lo rechaza. | `true` / otro | registro abierto | Build nuevo: `/signup` se prerenderiza |
 | `TEAM_MEMBER_LIMIT` | Lugares del equipo por negocio. Equipo muestra «n / límite» y «Límite alcanzado» al llegar al tope. | entero | `3` | Reiniciar; en Amplify, redeploy |
@@ -23,11 +23,10 @@ entorno de nuevo (redeploy) para que el cómputo tome el valor.
 
 | Variable | Qué controla | Valores | Por defecto | Aplicar un cambio |
 | --- | --- | --- | --- | --- |
-| `AMPLIFY_BACKEND_URL` | Backend de Amplify para Auth y base de datos. Sin ella, Prisma usa `DATABASE_URL` (pruebas y scripts) y Auth falla al usarse. | URL | ninguno | Redeploy |
-| `AMPLIFY_BACKEND_PUBLISHABLE_KEY` | Clave pública de Amplify Auth. | texto | ninguno | Redeploy |
-| `KODA_CORE_URL` | Origen HTTPS de Core. Habilita la entrada con cuenta Koda en el registro abierto. En desarrollo también admite el Core simulado en loopback por HTTP (`pnpm local:dev --core-mock`). | URL | sin vínculo a Core | Build nuevo |
+| `AMPLIFY_BACKEND_URL` | Backend de Amplify para la base de datos. Sin ella, Prisma usa `DATABASE_URL` (pruebas y scripts). | URL | ninguno | Redeploy |
+| `KODA_CORE_URL` | Origen HTTPS de Koda Core, dueño de la identidad: inicio de sesión, registro, recuperación, `/v1/me` y acceso a Menu. Sin ella no se puede iniciar sesión. En desarrollo también admite Core o su simulado en loopback por HTTP. | URL | ninguno | Build nuevo |
+| `KODA_FIDELITY_DELETE_USER_TOKEN` | Credencial con la que el cierre de cuenta borra la identidad en Core (`DELETE /v1/internal/users/{subjectId}`). Secreto: solo en el gestor de secretos del entorno. Sin ella las tareas de borrado quedan fallidas y se reintentan. | texto | ninguno | Redeploy |
 | `KODA_MENU_PANEL_ORIGIN` | Origen HTTPS del panel al que lleva **Abrir Koda Menu**. | URL | sin enlace a Menú | Redeploy |
-| `KODA_IDENTITY_BACKEND_URL`, `KODA_IDENTITY_PUBLISHABLE_KEY` | Directorio alternativo de Amplify Auth. Se configuran juntos. Producción conserva el directorio de Fidelity. | URL y clave pública | directorio de Fidelity | Redeploy |
 | `NEXT_PUBLIC_BASE_URL` | Origen del sitio: canonical, Open Graph, sitemap, enlaces de alta y recuperación y logos del QR. | URL sin `/` final | `AMPLIFY_APP_URL`; en local `http://localhost:3000`. En producción, sin ninguna, el build falla. | Build nuevo |
 | `AMPLIFY_APP_URL` | Respaldo de `NEXT_PUBLIC_BASE_URL` en el servidor. La define Amplify. | URL o dominio | ninguno | Build nuevo |
 | `BUCKET_NAME`, `BUCKET_REGION` | Bucket S3 de avatares (`avatars/`) y logos (`business-logos/`). Los suministra la integración S3 de Amplify. | nombre y región | ninguno: subir o leer un archivo falla | Redeploy |

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { idDePeticion } from "@/lib/id-de-peticion"
-import { getAmplifyUser } from "@/lib/amplify-auth"
+import { getCoreUser } from "@/lib/core-auth"
 
 /**
  * SameSite=Lax no frena una petición desde un subdominio del mismo sitio: con
@@ -40,7 +40,7 @@ export async function proxy(request: NextRequest) {
   const isRecovery = path === "/dashboard/update-password"
     && requestWithId.nextUrl.searchParams.get("reason") === "recovery"
   const response = NextResponse.next({ request: { headers: requestHeaders } })
-  const user = (isHome || isDashboard && !isRecovery || isAuthPage) ? (await getAmplifyUser(requestWithId)).data.user : null
+  const user = (isHome || isDashboard && !isRecovery || isAuthPage) ? (await getCoreUser(requestWithId)).data.user : null
 
   if ((isHome || isDashboard && !isMyCards && !isRecovery) && !user) {
     const url = requestWithId.nextUrl.clone()

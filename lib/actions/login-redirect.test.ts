@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { signIn, getUser, memberFind, customerFind, rateLimit, redirect } = vi.hoisted(() => ({
+const { signIn, getUser, memberFind, customerFind, rateLimit, redirect, intentFind, intentClaim, provision } = vi.hoisted(() => ({
+  intentFind: vi.fn(),
+  intentClaim: vi.fn(),
+  provision: vi.fn(),
   signIn: vi.fn(),
   getUser: vi.fn(),
   memberFind: vi.fn(),
@@ -9,15 +12,16 @@ const { signIn, getUser, memberFind, customerFind, rateLimit, redirect } = vi.ho
   redirect: vi.fn(),
 }))
 
-vi.mock("@/lib/amplify-auth", () => ({ postAmplifyAuth: signIn }))
+vi.mock("@/lib/core-auth", () => ({ postCoreSession: signIn, getCoreUserForSession: (cookie: string) => getUser(cookie), CoreAuthError: class CoreAuthError extends Error {} }))
+vi.mock("@/lib/signup-provisioning", () => ({ provisionSignup: provision }))
 vi.mock("@/lib/config", () => ({ isAmplifyDemo: () => false, config: { isInviteOnly: false } }))
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { findUnique: memberFind },
     customerProfile: { findUnique: customerFind },
+    signupIntent: { findUnique: intentFind, updateMany: intentClaim },
   },
 }))
-vi.mock("@/lib/current-auth-user", () => ({ getCurrentAuthUser: () => getUser() }))
 vi.mock("@/lib/auth-security", () => ({
   enforceRateLimit: rateLimit,
   normalizeEmail: (email: string) => email.toLowerCase(),
@@ -35,11 +39,27 @@ import { login, signup } from "./auth"
 describe("login destination for a QR customer", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    signIn.mockResolvedValue({ session: true })
+    signIn.mockResolvedValue({ session: "amplifygen3.session_token=nueva" })
     getUser.mockResolvedValue({ data: { user: { id: "auth-user-1" } } })
     memberFind.mockResolvedValue(null)
     customerFind.mockResolvedValue(null)
     rateLimit.mockResolvedValue(undefined)
+    intentFind.mockResolvedValue(null)
+  })
+
+  it("provisions the signup intent with the session Core just issued", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "auth-new", email: "Nueva@Example.com", email_confirmed_at: "koda-core" } } })
+    intentFind.mockResolvedValue({ id: "intent-1", status: "pending", authUserId: null })
+    const formData = new FormData()
+    formData.set("email", "nueva@example.com")
+    formData.set("password", "correct horse battery staple")
+
+    await login({}, formData)
+
+    expect(getUser).toHaveBeenCalledWith("amplifygen3.session_token=nueva")
+    expect(intentFind).toHaveBeenCalledWith({ where: { email: "nueva@example.com" } })
+    expect(intentClaim).toHaveBeenCalledWith({ where: { id: "intent-1", authUserId: null }, data: { authUserId: "auth-new" } })
+    expect(provision).toHaveBeenCalledWith("auth-new")
   })
 
   it("returns to the requested card even before a customer profile exists", async () => {

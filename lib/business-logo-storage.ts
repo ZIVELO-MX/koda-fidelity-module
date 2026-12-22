@@ -40,9 +40,11 @@ export async function uploadBusinessLogo(businessId: string, image: Buffer) {
 }
 
 export async function removeStoredBusinessLogo(businessId: string, logoUrl: string | null | undefined, requestId: string) {
-  const prefix = new URL(`/logos/${businessId}/`, siteConfig.url).href
-  if (!logoUrl?.startsWith(prefix)) return
-  const file = logoUrl.slice(prefix.length)
+  // Se compara la ruta y no el dominio, que pudo cambiar desde que se guardó.
+  const prefix = `/logos/${businessId}/`
+  const path = logoUrl && URL.parse(logoUrl)?.pathname
+  if (!path?.startsWith(prefix)) return
+  const file = path.slice(prefix.length)
   if (!/^[0-9a-f-]{36}\.png$/i.test(file)) return
   try {
     await removeAmplifyObject(BUSINESS_LOGO_BUCKET, `${businessId}/${file}`)

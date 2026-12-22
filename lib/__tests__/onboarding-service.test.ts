@@ -2,10 +2,16 @@ import { describe, expect, it, vi } from "vitest"
 import { ConflictError, ForbiddenError } from "@/lib/api-utils"
 import { advanceOnboarding, ensureCategories, getOnboarding, saveDraft } from "../onboarding-service"
 
-function firstCardDb(subscription: unknown, hasBusiness = true) {
+const { createCoreBusiness, activateCoreFidelity } = vi.hoisted(() => ({
+  createCoreBusiness: vi.fn(async () => "core-business-1"),
+  activateCoreFidelity: vi.fn(async () => undefined),
+}))
+vi.mock("@/lib/core-auth", () => ({ createCoreBusiness, activateCoreFidelity }))
+
+function firstCardDb(subscription: unknown, hasBusiness = true, hasUploadedLogo = false) {
   const progress = {
     id: "progress-1", status: "IN_PROGRESS", step: "CARD", draftVersion: 3, firstCardId: null,
-    businessDraft: { name: "Café", categoryId: "category-1" },
+    businessDraft: { name: "Café", categoryId: "category-1", ...(hasUploadedLogo && { hasUploadedLogo: true }) },
     cardDraft: { reward: "Café gratis", stampsRequired: 10, themeId: "theme-pro", finishCode: "gradiente", textColor: "LIGHT", iconName: "coffee", stampIconName: "star" },
   }
   const user = {
@@ -29,7 +35,7 @@ function firstCardDb(subscription: unknown, hasBusiness = true) {
     user: { findUnique: vi.fn().mockResolvedValueOnce(user).mockResolvedValue(persisted) },
     subscription: { findFirst: vi.fn().mockResolvedValue(subscription) },
     onboardingProgress: { findFirst: vi.fn().mockResolvedValue(null) },
-    businessCategory: { findUnique: vi.fn().mockResolvedValue({ id: "category-1", isActive: true }) },
+    businessCategory: { findUnique: vi.fn().mockResolvedValue({ id: "category-1", name: "Cafetería", isActive: true }) },
     $transaction: vi.fn(async (callback: (transaction: typeof tx) => unknown) => callback(tx)),
   }
   return { db: db as unknown as Parameters<typeof advanceOnboarding>[0], tx, persisted }
@@ -53,6 +59,53 @@ describe("first onboarding card theme entitlements", () => {
       textColor: "LIGHT", iconName: "coffee", stampIconName: "star",
     }) })
   })
+
+  it("creates a new business in Koda Core first and keeps Core's ID", async () => {
+    createCoreBusiness.mockClear()
+    const { db, tx } = firstCardDb(null, false)
+
+    await advanceOnboarding(db, "auth-1", "complete_card", 3)
+
+    expect(createCoreBusiness).toHaveBeenCalledWith({ name: "Café", category: "Cafetería", iconName: undefined })
+    expect(tx.business.create).toHaveBeenCalledWith({ data: expect.objectContaining({ id: "core-business-1", name: "Café" }) })
+    expect(activateCoreFidelity).toHaveBeenCalledWith("core-business-1")
+  })
+
+  it("remembers an onboarding logo upload even if the logo was removed from the draft", async () => {
+    createCoreBusiness.mockClear()
+    const { db } = firstCardDb(null, false, true)
+
+    await advanceOnboarding(db, "auth-1", "complete_card", 3)
+
+    expect(createCoreBusiness).toHaveBeenCalledWith(expect.objectContaining({ hasUploadedLogo: true }))
+  })
+
+  it("leaves Fidelity unchanged when Koda Core does not activate Fidelity", async () => {
+    activateCoreFidelity.mockRejectedValueOnce(new Error("Koda Core rechazó la operación"))
+    const { db, tx } = firstCardDb(null, false)
+
+    await expect(advanceOnboarding(db, "auth-1", "complete_card", 3)).rejects.toThrow()
+    expect(tx.business.create).not.toHaveBeenCalled()
+  })
+
+  it("does not create another Core business when Fidelity already has one", async () => {
+    createCoreBusiness.mockClear()
+    activateCoreFidelity.mockClear()
+    const { db } = firstCardDb(null, true)
+
+    await advanceOnboarding(db, "auth-1", "complete_card", 3)
+
+    expect(createCoreBusiness).not.toHaveBeenCalled()
+    expect(activateCoreFidelity).not.toHaveBeenCalled()
+  })
+
+  it("leaves Fidelity unchanged when Koda Core rejects the business", async () => {
+    createCoreBusiness.mockRejectedValueOnce(new Error("Koda Core rechazó la operación"))
+    const { db, tx } = firstCardDb(null, false)
+
+    await expect(advanceOnboarding(db, "auth-1", "complete_card", 3)).rejects.toThrow()
+    expect(tx.business.create).not.toHaveBeenCalled()
+  })
 })
 
 describe("first card for a business connected from Koda Core", () => {
@@ -72,6 +125,7 @@ describe("first card for a business connected from Koda Core", () => {
 
     expect(db.businessCategory.findUnique).not.toHaveBeenCalled()
     expect(tx.business.update).not.toHaveBeenCalled()
+    expect(activateCoreFidelity).toHaveBeenCalledWith("business-1")
     expect(tx.loyaltyCard.create).toHaveBeenCalledWith({ data: expect.objectContaining({
       name: "Club Café", businessId: "business-1", brandColor: "#012345", status: "DRAFT",
     }) })

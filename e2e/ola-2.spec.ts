@@ -9,7 +9,7 @@ import { entrar } from "./sesion"
 
 const CORREO = process.env.E2E_EMAIL
 const CLAVE = process.env.E2E_PASSWORD
-const HAY_AUTH = Boolean(process.env.AMPLIFY_BACKEND_URL)
+const HAY_AUTH = Boolean(process.env.AMPLIFY_BACKEND_URL && process.env.KODA_CORE_URL)
 
 const ANCHOS = [
   { nombre: "movil", width: 375, height: 812 },
@@ -25,7 +25,7 @@ async function desborda(page: Page): Promise<boolean> {
 }
 
 test.describe("ola 2, tarjetas y códigos", () => {
-  test.skip(!HAY_AUTH, "Requiere AMPLIFY_BACKEND_URL y AMPLIFY_BACKEND_PUBLISHABLE_KEY")
+  test.skip(!HAY_AUTH, "Requiere AMPLIFY_BACKEND_URL y KODA_CORE_URL")
   test.skip(!CORREO || !CLAVE, "Requiere E2E_EMAIL y E2E_PASSWORD de una cuenta admin de prueba")
 
   for (const ancho of ANCHOS) {

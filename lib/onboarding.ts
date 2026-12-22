@@ -40,7 +40,7 @@ export type Tema = { id: string; code: string; plan: "LITE" | "PRO" }
  */
 export type ModoDelAlta = "live" | "mock"
 
-export type BorradorDeNegocio = { ownerName?: string; name?: string; categoryId?: string; iconName?: string; logo?: string }
+export type BorradorDeNegocio = { ownerName?: string; name?: string; categoryId?: string; iconName?: string; logo?: string; hasUploadedLogo?: boolean }
 export type BorradorDeTarjeta = {
   name?: string
   reward?: string
@@ -110,7 +110,7 @@ function normalizar(cuerpo: unknown): EstadoDelAlta {
     step: (texto(progreso.step) as OnboardingStep) ?? "INTRO",
     status: (texto(progreso.status) as OnboardingStatus) ?? "IN_PROGRESS",
     draftVersion: progreso.draftVersion,
-    negocio: { ownerName: texto(negocio.ownerName), name: texto(negocio.name), categoryId: texto(negocio.categoryId), iconName: texto(negocio.iconName), logo: texto(negocio.logo) },
+    negocio: { ownerName: texto(negocio.ownerName), name: texto(negocio.name), categoryId: texto(negocio.categoryId), iconName: texto(negocio.iconName), logo: texto(negocio.logo), ...(negocio.hasUploadedLogo === true && { hasUploadedLogo: true }) },
     tarjeta: {
       name: texto(tarjeta.name),
       reward: texto(tarjeta.reward),

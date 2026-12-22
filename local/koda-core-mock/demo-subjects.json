@@ -1,0 +1,8 @@
+{
+  "admin.demo@example.com": "local-demo-owner",
+  "negocio.demo@example.com": "local-demo-owner",
+  "sellador.demo@example.com": "local-demo-member",
+  "cliente.demo@example.com": "local-demo-customer",
+  "onboarding.demo@example.com": "local-demo-onboarding",
+  "alta.demo@example.com": "local-demo-signup"
+}

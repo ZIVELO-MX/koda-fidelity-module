@@ -39,6 +39,10 @@ async function loadSvg(file: File) {
 }
 
 export async function resizePhoto(file: File, maxSide = 900) {
+  return (await resizePhotoWithDimensions(file, maxSide)).url
+}
+
+export async function resizePhotoWithDimensions(file: File, maxSide = 900) {
   const svg = file.type === SVG_TYPE
   if (!(svg || RASTER_TYPES.includes(file.type)) || file.size > (svg ? 1 : 10) * 1024 * 1024) {
     throw new Error("Usa un SVG de hasta 1 MB o imágenes JPG, PNG o WebP de hasta 10 MB.")
@@ -60,7 +64,7 @@ export async function resizePhoto(file: File, maxSide = 900) {
     // PNG conserva la transparencia del SVG; las fotos se comprimen en WebP.
     const url = svg ? canvas.toDataURL("image/png") : canvas.toDataURL("image/webp", 0.75)
     if (url.length > 1_000_000) throw new Error("La foto es demasiado grande. Prueba con una imagen más ligera.")
-    return url
+    return { url, width, height }
   } finally {
     bitmap?.close()
     source?.release()
