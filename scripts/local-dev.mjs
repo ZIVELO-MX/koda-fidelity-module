@@ -75,7 +75,7 @@ const isCore = value => value === "demo-amplify" || value === "demo"
 // del simulador. Fidelity siembra sus datos con ellos y el simulador los usa para
 // reconocer a los mismos usuarios si toma el lugar de Core.
 let subjectsFile = mockSubjectsFile
-function useCoreSubjects() {
+function adoptCoreSubjects() {
   if (existsSync(coreSubjectsFile)) subjectsFile = coreSubjectsFile
   else console.warn(`No se encontró ${coreSubjectsFile}: las cuentas demo usarán los subjects del simulador.`)
 }
@@ -128,7 +128,7 @@ async function fallBackToMock(reason) {
 async function startCore() {
   const running = await coreMode()
   if (isCore(running)) {
-    useCoreSubjects()
+    adoptCoreSubjects()
     return console.log(`Koda Core ya está activo en ${coreUrl}. Se usará ese.`)
   }
   // Un simulador de una ejecución anterior de Fidelity ocuparía el mismo puerto;
@@ -169,7 +169,7 @@ async function startCore() {
       const remaining = deadline - Date.now()
       try {
         const health = await fetch(new URL("/health", coreUrl), { signal: AbortSignal.timeout(Math.min(2000, remaining)) })
-        if (health.ok && isCore((await health.json()).mode)) return useCoreSubjects()
+        if (health.ok && isCore((await health.json()).mode)) return adoptCoreSubjects()
       } catch {}
       const pause = Math.min(1000, deadline - Date.now())
       if (pause > 0) await Promise.race([new Promise(done => setTimeout(done, pause)), exit])
