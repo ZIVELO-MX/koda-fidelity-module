@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Label } from "@/components/ui/label"
 import { IconPicker } from "@/components/dashboard/icon-picker"
+import { LogoUploadTip, useLogoUploadAdvice } from "@/components/dashboard/logo-upload-tip"
+import { resizePhotoWithDimensions } from "@/components/dashboard/qr/files"
 import { LoyaltyCardPreview } from "@/components/loyalty-card-preview"
 import { Upload, Check, Loader2 } from "lucide-react"
 import { getCardIcon } from "@/lib/card-icons"
@@ -17,6 +19,7 @@ import { getCardIcon } from "@/lib/card-icons"
 export default function BrandingPage() {
   const router = useRouter()
   const [brandColor, setBrandColor] = useState("#f97316")
+  const [businessId, setBusinessId] = useState<string>()
   const [businessName, setBusinessName] = useState("")
   const [logoUrl, setLogoUrl] = useState("")
   const [savedLogoUrl, setSavedLogoUrl] = useState("")
@@ -30,6 +33,8 @@ export default function BrandingPage() {
   const [saveError, setSaveError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [logoError, setLogoError] = useState<string | null>(null)
+  const [logoBusy, setLogoBusy] = useState(false)
+  const { onLogoUploaded, open: tipOpen, setOpen: setTipOpen } = useLogoUploadAdvice({ businessId, hasLogo: Boolean(savedLogoUrl) })
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const MAX_LOGO_MB = 2
@@ -46,6 +51,7 @@ export default function BrandingPage() {
       .then((data) => {
         if (controller.signal.aborted) return
         if (data.business) {
+          setBusinessId(data.business.id)
           setBusinessName(data.business.name)
           setBrandColor(data.business.brandColor || "#f97316")
           setLogoUrl(data.business.logoUrl || "")
@@ -59,30 +65,31 @@ export default function BrandingPage() {
     return () => controller.abort()
   }, [loadAttempt])
 
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-      setLogoError("El logo debe ser PNG, JPG o WEBP.")
-      e.target.value = ""
+  const handleLogoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0]
+    event.currentTarget.value = ""
+    if (!file || logoBusy) return
+    if (!["image/png", "image/jpeg", "image/webp", "image/svg+xml"].includes(file.type)) {
+      setLogoError("El logo debe ser SVG, PNG, JPG o WebP.")
       return
     }
     if (file.size > MAX_LOGO_MB * 1024 * 1024) {
       setLogoError(`El archivo es demasiado grande. El máximo permitido es ${MAX_LOGO_MB} MB.`)
-      e.target.value = ""
       return
     }
     setLogoError(null)
-    const reader = new FileReader()
-    reader.onload = (ev) => {
-      setLogoUrl(ev.target?.result as string)
-      // Subir un logo es decir que quieres usarlo. La vista previa solo lo pinta
-      // si además está elegido como ícono de la tarjeta, así que subirlo y no
-      // verlo parecía que la subida había fallado. Si ya elegiste otro ícono a
-      // propósito, no se toca.
-      setIconName((actual) => actual ?? "logo")
+    setLogoBusy(true)
+    try {
+      const { url, width, height } = await resizePhotoWithDimensions(file, 512)
+      setLogoUrl(url)
+      // Conserva un ícono que el negocio haya elegido expresamente.
+      setIconName(actual => actual ?? "logo")
+      void onLogoUploaded({ width, height })
+    } catch (error) {
+      setLogoError(error instanceof Error ? error.message : "No se pudo cargar el logo.")
+    } finally {
+      setLogoBusy(false)
     }
-    reader.readAsDataURL(file)
   }
 
   const handleSave = async () => {
@@ -168,6 +175,7 @@ export default function BrandingPage() {
 
   return (
     <div className="dashboard-content-enter space-y-6">
+      <LogoUploadTip open={tipOpen} setOpen={setTipOpen} />
       <div>
         <h1 className="text-2xl font-bold text-foreground text-balance">Marca</h1>
         <p className="text-muted-foreground">
@@ -221,12 +229,13 @@ export default function BrandingPage() {
               id="businessLogo"
               name="businessLogo"
               type="file"
-              accept="image/png,image/jpeg,image/webp"
+              accept="image/svg+xml,image/png,image/jpeg,image/webp"
+              disabled={logoBusy}
               className="hidden"
               onChange={handleLogoUpload}
             />
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <Button variant="outline" className="min-h-11" onClick={() => fileInputRef.current?.click()}>
+              <Button variant="outline" className="min-h-11" disabled={logoBusy} onClick={() => fileInputRef.current?.click()}>
                 <Upload className="h-4 w-4 mr-2" />
                 {logoUrl ? "Cambiar logo" : "Subir logo"}
               </Button>
@@ -313,7 +322,7 @@ export default function BrandingPage() {
         />
 
         {/* Una sola barra de guardado, junto a lo que estás mirando. */}
-        <Button onClick={handleSave} className="mt-6 min-h-11 w-full" disabled={saving}>
+        <Button onClick={handleSave} className="mt-6 min-h-11 w-full" disabled={saving || logoBusy}>
           {saving ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : saved ? (

@@ -168,7 +168,10 @@ export async function advanceOnboarding(db: Db, authUserId: string, action: stri
     // devuelve el mismo negocio al reintentar.
     const coreBusinessId = linkedBusiness || user.businessId
       ? undefined
-      : await createCoreBusiness({ name, category: category?.name, iconName })
+      : await createCoreBusiness({
+        name, category: category?.name, iconName,
+        ...((logo || businessDraft.hasUploadedLogo === true) && { hasUploadedLogo: true }),
+      })
     // El negocio de Core queda con Fidelity activo, como Menu activa el suyo.
     // Antes de tocar Fidelity: si Core falla, el alta se reintenta completa.
     const sharedBusinessId = coreBusinessId ?? linkedBusiness?.id

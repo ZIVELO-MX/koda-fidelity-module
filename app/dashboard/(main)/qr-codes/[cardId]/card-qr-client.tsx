@@ -6,6 +6,7 @@ import { ArrowLeft, Copy, ExternalLink } from "lucide-react"
 import { qrEditorHref, type QrOrigin, qrReturn } from "@/lib/qr-navigation"
 import { copyEnrollment, enrollmentUrl } from "@/lib/card-enrollment-link"
 import { Button } from "@/components/ui/button"
+import { LogoUploadTipProvider } from "@/components/dashboard/logo-upload-tip"
 import { FidelityQrSection } from "@/components/dashboard/qr/qr-section"
 import "@/components/dashboard/qr/qr-editor.css"
 
@@ -16,7 +17,7 @@ const getServerOrigin = () => ""
 export function CardQRClient({ card, business, from }: {
   from?: QrOrigin
   card: { id: string; name: string }
-  business: { name: string; brandColor: string; logoUrl: string | null; iconName: string | null }
+  business: { id: string; name: string; brandColor: string; logoUrl: string | null; iconName: string | null }
 }) {
   const origin = useSyncExternalStore(subscribe, getOrigin, getServerOrigin)
   const joinUrl = enrollmentUrl(origin, card.id)
@@ -40,7 +41,9 @@ export function CardQRClient({ card, business, from }: {
           </Link>
         </Button>
       </div>
-      <FidelityQrSection business={business} href={joinUrl} filename={`koda-${card.id}`} />
+      <LogoUploadTipProvider businessId={business.id} hasLogo={Boolean(business.logoUrl)}>
+        <FidelityQrSection business={business} href={joinUrl} filename={`koda-${card.id}`} />
+      </LogoUploadTipProvider>
       <section aria-label="URL de destino" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4">
         <div className="min-w-0">
           <p className="text-sm font-medium">URL de destino</p>

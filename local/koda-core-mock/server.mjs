@@ -117,6 +117,7 @@ const sessionPaths = new Set(["/v1/session/login", "/v1/session/logout", "/v1/se
 function expectedMethod(pathname) {
   if (sessionPaths.has(pathname) || pathname === "/v1/businesses" || pathname === "/v1/demo/reset") return "POST"
   if (pathname === "/v1/me") return "GET"
+  if (/^\/v1\/businesses\/[A-Za-z0-9_-]{1,120}\/logo-upload$/.test(pathname)) return "POST"
   const match = pathname.match(/^\/v1\/businesses\/[A-Za-z0-9_-]{1,120}(?:\/products\/([a-z]+))?$/)
   if (!match) return undefined
   if (match[1] === undefined) return "GET"
@@ -273,7 +274,7 @@ createServer(async (request, response) => {
       id: newId("biz"), name: body.name.trim(),
       category: typeof body.category === "string" ? body.category.slice(0, 80) : null,
       iconName: typeof body.iconName === "string" && body.iconName ? body.iconName.slice(0, 40) : null,
-      brandColor: "#ff6b35", products: [],
+      brandColor: "#ff6b35", products: [], hasUploadedLogo: body.hasUploadedLogo === true,
       logoUrl: typeof body.logo === "string" && body.logo.startsWith("data:image/") ? body.logo : null,
     }
     if (validName(body.ownerName)) account.name = body.ownerName.trim().slice(0, 120)
@@ -283,12 +284,21 @@ createServer(async (request, response) => {
     return send(response, 200, { id: created.id, role: "admin" })
   }
 
+  const logoUpload = pathname.match(/^\/v1\/businesses\/([A-Za-z0-9_-]{1,120})\/logo-upload$/)
+  if (request.method === "POST" && logoUpload) {
+    if (!business || logoUpload[1] !== business.id) return send(response, 404, { error: "NOT_FOUND" })
+    const firstUpload = !business.hasUploadedLogo && !business.logoUrl
+    business.hasUploadedLogo = true
+    save()
+    return send(response, 200, { firstUpload, hasUploadedLogo: true })
+  }
+
   const profile = pathname.match(/^\/v1\/businesses\/([A-Za-z0-9_-]{1,120})$/)
   if (request.method === "GET" && profile) {
     if (!business || profile[1] !== business.id) return send(response, 404, { error: "NOT_FOUND" })
     // Como Core, category e iconName se omiten cuando no tienen valor.
     const { id, name, category, iconName, brandColor, logoUrl } = business
-    return send(response, 200, { id, name, ...(category && { category }), ...(iconName && { iconName }), brandColor, logoUrl })
+    return send(response, 200, { id, name, ...(category && { category }), ...(iconName && { iconName }), brandColor, logoUrl, hasUploadedLogo: Boolean(business.hasUploadedLogo || logoUrl) })
   }
 
   const activation = pathname.match(/^\/v1\/businesses\/([A-Za-z0-9_-]{1,120})\/products\/([a-z]+)$/)

@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { LogoUploadTipProvider } from "@/components/dashboard/logo-upload-tip"
 import { CoverLogo } from "@/components/dashboard/qr/cover-logo"
 import { IconPicker } from "@/components/dashboard/qr/icon-picker"
 import { LoyaltyCardPreview } from "@/components/loyalty-card-preview"
@@ -640,11 +641,11 @@ const contenido = "pt-1 animate-in fade-in-0 slide-in-from-bottom-1 duration-300
 
 function MarcaDelNegocio({ estado, onCambio, onCambioLocal }: {
   estado: EstadoDelAlta
-  onCambio: (c: { business: { iconName?: string; logo?: string } }) => void
+  onCambio: (c: { business: { iconName?: string; logo?: string; hasUploadedLogo?: true } }) => void
   onCambioLocal: (e: EstadoDelAlta) => void
 }) {
   const [modo, setModo] = useState<"icono" | "logo">(estado.negocio.logo ? "logo" : "icono")
-  const aplicar = (business: { iconName?: string; logo?: string }) => {
+  const aplicar = (business: { iconName?: string; logo?: string; hasUploadedLogo?: true }) => {
     onCambioLocal({ ...estado, negocio: { ...estado.negocio, ...business } })
     onCambio({ business })
   }
@@ -668,8 +669,10 @@ function MarcaDelNegocio({ estado, onCambio, onCambioLocal }: {
             onChange={nombre => aplicar(nombre ? { iconName: nombre, logo: "" } : { iconName: "" })} />
         </TabsContent>
         <TabsContent value="logo" className={contenido}>
-          <CoverLogo src={estado.negocio.logo || null} shape="rounded" maxSide={512} onBusyChange={() => {}}
-            onChange={logo => aplicar(logo ? { logo, iconName: "" } : { logo: "" })} />
+          <LogoUploadTipProvider hasLogo={Boolean(estado.negocio.hasUploadedLogo || estado.negocio.logo)}>
+            <CoverLogo src={estado.negocio.logo || null} shape="rounded" maxSide={512} onBusyChange={() => {}}
+              onChange={logo => aplicar(logo ? { logo, iconName: "", hasUploadedLogo: true } : { logo: "" })} />
+          </LogoUploadTipProvider>
         </TabsContent>
       </Tabs>
       </div>

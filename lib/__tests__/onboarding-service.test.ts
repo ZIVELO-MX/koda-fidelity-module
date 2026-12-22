@@ -8,10 +8,10 @@ const { createCoreBusiness, activateCoreFidelity } = vi.hoisted(() => ({
 }))
 vi.mock("@/lib/core-auth", () => ({ createCoreBusiness, activateCoreFidelity }))
 
-function firstCardDb(subscription: unknown, hasBusiness = true) {
+function firstCardDb(subscription: unknown, hasBusiness = true, hasUploadedLogo = false) {
   const progress = {
     id: "progress-1", status: "IN_PROGRESS", step: "CARD", draftVersion: 3, firstCardId: null,
-    businessDraft: { name: "Café", categoryId: "category-1" },
+    businessDraft: { name: "Café", categoryId: "category-1", ...(hasUploadedLogo && { hasUploadedLogo: true }) },
     cardDraft: { reward: "Café gratis", stampsRequired: 10, themeId: "theme-pro", finishCode: "gradiente", textColor: "LIGHT", iconName: "coffee", stampIconName: "star" },
   }
   const user = {
@@ -69,6 +69,15 @@ describe("first onboarding card theme entitlements", () => {
     expect(createCoreBusiness).toHaveBeenCalledWith({ name: "Café", category: "Cafetería", iconName: undefined })
     expect(tx.business.create).toHaveBeenCalledWith({ data: expect.objectContaining({ id: "core-business-1", name: "Café" }) })
     expect(activateCoreFidelity).toHaveBeenCalledWith("core-business-1")
+  })
+
+  it("remembers an onboarding logo upload even if the logo was removed from the draft", async () => {
+    createCoreBusiness.mockClear()
+    const { db } = firstCardDb(null, false, true)
+
+    await advanceOnboarding(db, "auth-1", "complete_card", 3)
+
+    expect(createCoreBusiness).toHaveBeenCalledWith(expect.objectContaining({ hasUploadedLogo: true }))
   })
 
   it("leaves Fidelity unchanged when Koda Core does not activate Fidelity", async () => {
