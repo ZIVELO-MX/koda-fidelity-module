@@ -103,8 +103,24 @@ function resetDemo(email) {
 }
 
 function send(response, status, body, headers = {}) {
-  response.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "private, no-store", ...headers })
+  // Como Core, una respuesta sin cuerpo (204) no lleva Content-Type.
+  const type = body === undefined ? {} : { "Content-Type": "application/json" }
+  response.writeHead(status, { ...type, "Cache-Control": "private, no-store", ...headers })
   response.end(body === undefined ? "" : JSON.stringify(body))
+}
+
+const sessionPaths = new Set(["/v1/session/login", "/v1/session/logout", "/v1/session/signup",
+  "/v1/session/password-reset/request", "/v1/session/password-reset"])
+
+// El método que espera cada ruta, como Core: un método equivocado recibe 405
+// antes de revisar el origen o la sesión. undefined si la ruta no existe.
+function expectedMethod(pathname) {
+  if (sessionPaths.has(pathname) || pathname === "/v1/businesses" || pathname === "/v1/demo/reset") return "POST"
+  if (pathname === "/v1/me") return "GET"
+  const match = pathname.match(/^\/v1\/businesses\/[A-Za-z0-9_-]{1,120}(?:\/products\/([a-z]+))?$/)
+  if (!match) return undefined
+  if (match[1] === undefined) return "GET"
+  return products.has(match[1]) ? "PUT" : undefined
 }
 
 async function readJson(request) {
@@ -151,6 +167,14 @@ const absoluteUrl = value => {
 createServer(async (request, response) => {
   const { pathname } = new URL(request.url ?? "/", "http://localhost")
   if (request.method === "GET" && pathname === "/health") return send(response, 200, { ok: true, mock: true })
+  const method = expectedMethod(pathname)
+  if (!method) return send(response, 404, { error: "NOT_FOUND" })
+  // En Core, crear negocio y el reinicio demo solo existen como POST: otro
+  // método no encuentra la ruta.
+  if (request.method !== method) {
+    return ["/v1/businesses", "/v1/demo/reset"].includes(pathname)
+      ? send(response, 404, { error: "NOT_FOUND" }) : send(response, 405, { error: "METHOD_NOT_ALLOWED" })
+  }
   const origin = request.headers.origin
   const writesBusiness = request.method !== "GET" && /^\/v1\/(?:session|businesses|demo)\//.test(`${pathname}/`)
   if (writesBusiness && !allowedOrigin(origin)) return send(response, 403, { error: "FORBIDDEN" })
@@ -244,7 +268,7 @@ createServer(async (request, response) => {
     const body = await readJson(request)
     // Si la cuenta ya tiene negocio, Core devuelve su membresía.
     if (business) return send(response, 200, { id: business.id, role: membership.role })
-    if (!validName(body?.name)) return send(response, 400, { error: "INVALID_BUSINESS" })
+    if (!validName(body?.name)) return send(response, 400, { error: "INVALID_NAME" })
     const created = {
       id: newId("biz"), name: body.name.trim(),
       category: typeof body.category === "string" ? body.category.slice(0, 80) : null,
@@ -262,8 +286,9 @@ createServer(async (request, response) => {
   const profile = pathname.match(/^\/v1\/businesses\/([A-Za-z0-9_-]{1,120})$/)
   if (request.method === "GET" && profile) {
     if (!business || profile[1] !== business.id) return send(response, 404, { error: "NOT_FOUND" })
+    // Como Core, category e iconName se omiten cuando no tienen valor.
     const { id, name, category, iconName, brandColor, logoUrl } = business
-    return send(response, 200, { id, name, category, iconName, brandColor, logoUrl })
+    return send(response, 200, { id, name, ...(category && { category }), ...(iconName && { iconName }), brandColor, logoUrl })
   }
 
   const activation = pathname.match(/^\/v1\/businesses\/([A-Za-z0-9_-]{1,120})\/products\/([a-z]+)$/)
