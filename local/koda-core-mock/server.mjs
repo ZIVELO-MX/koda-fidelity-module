@@ -3,10 +3,11 @@
 // en loopback, y guarda su estado en /data para conservar cuentas, negocios y
 // sesiones entre arranques. No valida identidades reales.
 //
-// Imita el contrato de Koda Core que usan Fidelity y Menu: sesión (login,
-// logout, signup y cambio de contraseña), `/v1/me`, alta y perfil del negocio,
-// activación de Menu y `/v1/demo/reset`. Debe coincidir con el simulador de
-// Menu, porque el primero que ocupa el puerto 3100 sirve a las dos apps.
+// Imita las rutas del contrato v1 de Auth de Koda Core (docs/auth-contract.md
+// en koda-core): sesión (login, logout, signup y cambio de contraseña),
+// `/v1/me`, alta y perfil del negocio, activación de productos y
+// `/v1/demo/reset`. Debe coincidir con el simulador de Menu, porque el primero
+// que ocupa el puerto 3100 sirve a las dos apps.
 //
 // Mientras Fidelity inicie sesión con Amplify Auth, el simulador también acepta
 // esa cookie y la valida contra Amplify local (AMPLIFY_AUTH_URL).
@@ -22,6 +23,13 @@ const amplifyAuthUrl = process.env.AMPLIFY_AUTH_URL || undefined
 const amplifyKey = process.env.AMPLIFY_PUBLISHABLE_KEY ?? ""
 const amplifyOrigin = process.env.AMPLIFY_ORIGIN ?? "http://localhost:3002"
 const cookieName = "amplifygen3.session_token"
+// Igual que Core: los POST de sesión, las escrituras de negocio y el reinicio
+// demo solo se aceptan desde los orígenes de Fidelity y Menu.
+const allowedOrigins = new Set([
+  process.env.KODA_FIDELITY_ORIGIN ?? "http://localhost:3000",
+  process.env.KODA_MENU_ORIGIN ?? "http://localhost:3001",
+])
+const products = new Set(["fidelity", "menu"])
 const hash = value => createHash("sha256").update(String(value)).digest("hex")
 const newId = prefix => `${prefix}-${randomBytes(8).toString("hex")}`
 
@@ -81,7 +89,7 @@ function resetDemo(email) {
 }
 
 function send(response, status, body, headers = {}) {
-  response.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store", ...headers })
+  response.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "private, no-store", ...headers })
   response.end(body === undefined ? "" : JSON.stringify(body))
 }
 
@@ -145,9 +153,21 @@ const validPassword = value => typeof value === "string" && value.length >= 8 &&
 const validName = value => typeof value === "string" && value.trim().length > 0 && value.trim().length <= 80
 const normalized = value => typeof value === "string" ? canonical(value.trim().toLowerCase()) : ""
 
+const absoluteUrl = value => {
+  try {
+    const url = new URL(value)
+    return ["http:", "https:"].includes(url.protocol) ? url : undefined
+  } catch {
+    return undefined
+  }
+}
+
 createServer(async (request, response) => {
   const { pathname } = new URL(request.url ?? "/", "http://localhost")
   if (request.method === "GET" && pathname === "/health") return send(response, 200, { ok: true, mock: true })
+  const origin = request.headers.origin
+  const writesBusiness = request.method !== "GET" && /^\/v1\/(?:session|businesses|demo)\//.test(`${pathname}/`)
+  if (writesBusiness && !allowedOrigins.has(origin)) return send(response, 403, { error: "FORBIDDEN" })
 
   if (request.method === "POST" && pathname === "/v1/session/signup") {
     const body = await readJson(request)
@@ -155,9 +175,10 @@ createServer(async (request, response) => {
     if (!validName(body?.name) || !validEmail(email) || !validPassword(body?.password) || state.accounts[email]) {
       return send(response, 400, { error: "INVALID_SIGNUP" })
     }
+    // Sin correo, la verificación se da por hecha.
     state.accounts[email] = { id: newId("user"), name: body.name.trim(), passwordHash: hash(body.password), membership: null }
     save()
-    return send(response, 201, { ok: true })
+    return send(response, 202, { ok: true })
   }
 
   if (request.method === "POST" && pathname === "/v1/session/login") {
@@ -181,31 +202,38 @@ createServer(async (request, response) => {
     return send(response, 200, { ok: true }, { "Set-Cookie": `${cookieName}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0` })
   }
 
-  // No hay correo en el simulador: el enlace se escribe en su registro.
+  // Sin correo, el simulador escribe en su registro el enlace con un token de
+  // prueba de un solo uso. Solo acepta destinos de Fidelity o Menu y del mismo
+  // origen que la solicitud, como Core.
   if (request.method === "POST" && pathname === "/v1/session/password-reset/request") {
     const body = await readJson(request)
     const email = normalized(body?.email)
-    if (state.accounts[email] && typeof body?.redirectTo === "string") {
+    const destination = absoluteUrl(body?.redirectTo)
+    if (!validEmail(email) || !destination || destination.origin !== origin) {
+      return send(response, 400, { error: "INVALID_PASSWORD_RESET_REQUEST" })
+    }
+    if (state.accounts[email]) {
       const value = randomBytes(24).toString("hex")
       state.resets[value] = { email, until: Date.now() + 60 * 60_000 }
       save()
-      const link = new URL(body.redirectTo)
-      link.searchParams.set("token", value)
-      console.info(`Cambio de contraseña de ${email}: ${link.href}`)
+      destination.searchParams.set("token", value)
+      console.info(`Cambio de contraseña de ${email}: ${destination.href}`)
     }
-    return send(response, 204)
+    return send(response, 202, { ok: true })
   }
 
   if (request.method === "POST" && pathname === "/v1/session/password-reset") {
     const body = await readJson(request)
     const reset = typeof body?.token === "string" ? state.resets[body.token] : undefined
     if (!reset || reset.until < Date.now() || !validPassword(body?.newPassword)) {
-      return send(response, 400, { error: "INVALID_RESET" })
+      return send(response, 400, { error: "INVALID_PASSWORD_RESET" })
     }
     delete state.resets[body.token]
     state.accounts[reset.email].passwordHash = hash(body.newPassword)
+    // El producto vuelve a pedir el inicio de sesión.
+    for (const [value, owner] of Object.entries(state.sessions)) if (owner === reset.email) delete state.sessions[value]
     save()
-    return send(response, 204)
+    return send(response, 200, { ok: true })
   }
 
   const email = await currentEmail(request)
@@ -221,15 +249,15 @@ createServer(async (request, response) => {
 
   if (request.method === "GET" && pathname === "/v1/me") {
     return send(response, 200, {
-      user: { id: account.id, email, name: account.name },
-      email, name: account.name,
+      user: { id: account.id, email, name: account.name ?? null },
       businesses: business ? [{ id: business.id, name: business.name, role: membership.role, products: business.products }] : [],
     })
   }
 
   if (request.method === "POST" && pathname === "/v1/businesses") {
     const body = await readJson(request)
-    if (business) return send(response, 409, { error: "BUSINESS_EXISTS" })
+    // Si la cuenta ya tiene negocio, Core devuelve su membresía.
+    if (business) return send(response, 200, { id: business.id, role: membership.role })
     if (!validName(body?.name)) return send(response, 400, { error: "INVALID_BUSINESS" })
     const created = {
       id: newId("biz"), name: body.name.trim(),
@@ -242,22 +270,23 @@ createServer(async (request, response) => {
     state.businesses[created.id] = created
     account.membership = { businessId: created.id, role: "admin" }
     save()
-    return send(response, 201, { id: created.id, name: created.name })
+    return send(response, 200, { id: created.id, role: "admin" })
   }
 
   const profile = pathname.match(/^\/v1\/businesses\/([A-Za-z0-9_-]{1,120})$/)
   if (request.method === "GET" && profile) {
-    if (!business || profile[1] !== business.id) return send(response, 403, { error: "FORBIDDEN" })
+    if (!business || profile[1] !== business.id) return send(response, 404, { error: "NOT_FOUND" })
     const { id, name, category, iconName, brandColor, logoUrl } = business
     return send(response, 200, { id, name, category, iconName, brandColor, logoUrl })
   }
 
-  const activation = pathname.match(/^\/v1\/businesses\/([A-Za-z0-9_-]{1,120})\/products\/menu$/)
-  if (request.method === "PUT" && activation) {
-    if (!business || activation[1] !== business.id || membership.role !== "admin") return send(response, 403, { error: "FORBIDDEN" })
-    business.products = [...new Set([...business.products, "menu"])]
+  const activation = pathname.match(/^\/v1\/businesses\/([A-Za-z0-9_-]{1,120})\/products\/([a-z]+)$/)
+  if (request.method === "PUT" && activation && products.has(activation[2])) {
+    if (!business || activation[1] !== business.id) return send(response, 404, { error: "NOT_FOUND" })
+    if (membership.role !== "admin") return send(response, 403, { error: "FORBIDDEN" })
+    business.products = [...new Set([...business.products, activation[2]])]
     save()
-    return send(response, 204)
+    return send(response, 200, { businessId: business.id, product: activation[2], active: true })
   }
   return send(response, 404, { error: "NOT_FOUND" })
 }).listen(port, () => console.info(`Koda Core simulado en http://localhost:${port}`))

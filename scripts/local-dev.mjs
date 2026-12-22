@@ -98,6 +98,7 @@ async function startCoreMock() {
     "--env", `AMPLIFY_AUTH_URL=http://host.docker.internal:${amplifyPort}`,
     "--env", `AMPLIFY_PUBLISHABLE_KEY=${key}`,
     "--env", `AMPLIFY_ORIGIN=${new URL(endpoint).origin}`,
+    "--env", `KODA_FIDELITY_ORIGIN=${appUrl}`, "--env", `KODA_MENU_ORIGIN=${menuOrigin}`,
     "--volume", `${resolve("local/koda-core-mock")}:/app:ro`, "--volume", `${mockVolume}:/data`,
     "node:22-alpine", "node", "/app/server.mjs"])
   for (let attempt = 0; attempt < 30; attempt++) {

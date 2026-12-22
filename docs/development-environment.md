@@ -64,8 +64,12 @@ guardar el logo del alta». La subida se valida en el preview.
 en Fidelity. Con `--core-mock`, el comando levanta en Docker el contenedor
 `koda-fidelity-core-mock`, un Core simulado en `http://localhost:3100`
 (`local/koda-core-mock/`), y la app recibe `KODA_CORE_URL` con ese origen.
-El simulado imita el contrato de Core que usan Fidelity y Menu: sesión,
-`/v1/me`, alta y perfil del negocio, activación de Menu y `/v1/demo/reset`.
+El simulado imita las rutas del contrato v1 de Auth de Koda Core
+(`docs/auth-contract.md` en koda-core): sesión, cambio de contraseña, `/v1/me`,
+alta y perfil del negocio, activación de productos y `/v1/demo/reset`, con los
+mismos estados y errores. Como Core, solo acepta escrituras desde los orígenes
+de Fidelity (3000) y Menu (3001). Sin correo, el enlace para cambiar la
+contraseña aparece en `docker logs koda-fidelity-core-mock`.
 Guarda cuentas, negocios y sesiones en el volumen `koda-fidelity-core-mock-data`,
 así que se conservan entre arranques. Conoce las mismas cuentas demo que Core:
 Administrador (alias Negocio), Sellador, Cliente, Onboarding y Alta nueva, y
