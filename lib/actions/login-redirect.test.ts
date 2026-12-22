@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { signIn, getUser, memberFind, customerFind, rateLimit, redirect, intentFind, intentClaim, provision } = vi.hoisted(() => ({
+const { signIn, getUser, memberFind, customerFind, rateLimit, redirect, intentFind, intentClaim, intentSave, intentDelete, provision } = vi.hoisted(() => ({
   intentFind: vi.fn(),
   intentClaim: vi.fn(),
+  intentSave: vi.fn(),
+  intentDelete: vi.fn(),
   provision: vi.fn(),
   signIn: vi.fn(),
   getUser: vi.fn(),
@@ -19,7 +21,7 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { findUnique: memberFind },
     customerProfile: { findUnique: customerFind },
-    signupIntent: { findUnique: intentFind, updateMany: intentClaim },
+    signupIntent: { findUnique: intentFind, updateMany: intentClaim, upsert: intentSave, deleteMany: intentDelete },
   },
 }))
 vi.mock("@/lib/auth-security", () => ({
@@ -60,6 +62,24 @@ describe("login destination for a QR customer", () => {
     expect(intentFind).toHaveBeenCalledWith({ where: { email: "nueva@example.com" } })
     expect(intentClaim).toHaveBeenCalledWith({ where: { id: "intent-1", authUserId: null }, data: { authUserId: "auth-new" } })
     expect(provision).toHaveBeenCalledWith("auth-new")
+  })
+
+  it.each([
+    ["alguien del equipo", { businessId: "business-1" }, null],
+    ["un cliente", null, { id: "customer-1" }],
+  ])("cierra sin aplicar la intención pendiente de %s", async (_tipo, member, customer) => {
+    getUser.mockResolvedValue({ data: { user: { id: "auth-1", email: "ya@example.com", email_confirmed_at: "koda-core" } } })
+    intentFind.mockResolvedValue({ id: "intent-1", status: "pending", authUserId: null })
+    memberFind.mockResolvedValue(member)
+    customerFind.mockResolvedValue(customer)
+    const formData = new FormData()
+    formData.set("email", "ya@example.com")
+    formData.set("password", "fixture-password")
+
+    await login({}, formData)
+
+    expect(provision).not.toHaveBeenCalled()
+    expect(intentClaim).toHaveBeenCalledExactlyOnceWith({ where: { id: "intent-1", status: "pending" }, data: { status: "completed" } })
   })
 
   it("returns to the requested card even before a customer profile exists", async () => {
@@ -119,5 +139,47 @@ describe("signup password rules on the server", () => {
 
     await expect(signup({}, form)).resolves.toEqual({ error: "A la contraseña le falta: una letra mayúscula (a–z)" })
     expect(rateLimit).not.toHaveBeenCalled()
+  })
+})
+
+describe("registro con un correo nuevo o con cuenta", () => {
+  function form() {
+    const data = new FormData()
+    for (const [key, value] of Object.entries({ email: "Ana@example.com", password: "Clave-Segura1", confirm: "Clave-Segura1", accountType: "BUSINESS" })) data.set(key, value)
+    return data
+  }
+  beforeEach(() => {
+    vi.clearAllMocks()
+    rateLimit.mockResolvedValue(undefined)
+    intentSave.mockResolvedValue({})
+    intentDelete.mockResolvedValue({ count: 1 })
+  })
+
+  it("responde lo mismo al navegador en los dos casos y solo descarta la intención propia si la cuenta existía", async () => {
+    signIn.mockResolvedValueOnce({ created: true })
+    const nueva = await signup({}, form())
+    expect(intentDelete).not.toHaveBeenCalled()
+
+    signIn.mockResolvedValueOnce({ created: false })
+    const existente = await signup({}, form())
+    expect(nueva).toEqual({ success: true })
+    expect(existente).toEqual(nueva)
+    const { create, update } = intentSave.mock.calls[1][0]
+    expect(update).toEqual({})
+    expect(intentDelete).toHaveBeenCalledExactlyOnceWith({ where: { id: create.id, authUserId: null } })
+  })
+
+  it("conserva la intención si Core no sabe si la cuenta es nueva", async () => {
+    signIn.mockResolvedValueOnce({ created: undefined })
+    expect(await signup({}, form())).toEqual({ success: true })
+    expect(intentDelete).not.toHaveBeenCalled()
+  })
+
+  it("no delata la cuenta si falla el descarte", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
+    signIn.mockResolvedValueOnce({ created: false })
+    intentDelete.mockRejectedValueOnce(new Error("sin base"))
+    expect(await signup({}, form())).toEqual({ success: true })
+    log.mockRestore()
   })
 })

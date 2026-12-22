@@ -58,8 +58,18 @@ export async function login(_prev: AuthResult, formData: FormData): Promise<Auth
     // Core solo entrega sesión a correos verificados, así que la intención de
     // registro con ese correo pertenece a esta cuenta.
     if (intent?.status === "pending" && (intent.authUserId === user.id || (!intent.authUserId && user.email_confirmed_at))) {
-      await prisma.signupIntent.updateMany({ where: { id: intent.id, authUserId: null }, data: { authUserId: user.id } })
-      await provisionSignup(user.id)
+      // Quien ya es del equipo o cliente no está dándose de alta: aplicar la
+      // intención lo mandaría al onboarding o le crearía un perfil de cliente.
+      const [member, customer] = await Promise.all([
+        prisma.user.findUnique({ where: { authUserId: user.id }, select: { businessId: true } }),
+        prisma.customerProfile.findUnique({ where: { authUserId: user.id }, select: { id: true } }),
+      ])
+      if (member?.businessId || customer) {
+        await prisma.signupIntent.updateMany({ where: { id: intent.id, status: "pending" }, data: { status: "completed" } })
+      } else {
+        await prisma.signupIntent.updateMany({ where: { id: intent.id, authUserId: null }, data: { authUserId: user.id } })
+        await provisionSignup(user.id)
+      }
     }
   }
 
@@ -119,8 +129,11 @@ export async function signup(_prev: AuthResult, formData: FormData): Promise<Aut
     if (err instanceof RateLimitError) return { error: DEMASIADOS_INTENTOS }
     throw err
   }
+  // La intención se guarda antes de llamar a Core para que una cuenta nueva nunca
+  // pierda su tipo. `ownIntent` es la que creó esta solicitud, si no había otra.
+  const ownIntent = randomUUID()
   try {
-    await prisma.signupIntent.upsert({ where: { email: normalizedEmail }, create: { email: normalizedEmail, name, accountType: accountType as "BUSINESS" | "CUSTOMER" }, update: {} })
+    await prisma.signupIntent.upsert({ where: { email: normalizedEmail }, create: { id: ownIntent, email: normalizedEmail, name, accountType: accountType as "BUSINESS" | "CUSTOMER" }, update: {} })
   } catch (error) {
     logSignupFailure("persist_intent", requestId, error)
     return { error: `No pudimos preparar tu registro. Inténtalo de nuevo. Código de referencia: ${requestId}` }
@@ -129,7 +142,13 @@ export async function signup(_prev: AuthResult, formData: FormData): Promise<Aut
   // Core verifica el correo antes de dar sesión: el enlace regresa a /login y el
   // primer inicio de sesión aprovisiona la cuenta con la intención guardada.
   try {
-    await postCoreSession("signup", { email: normalizedEmail, password, name: name || normalizedEmail.split("@")[0] })
+    const { created } = await postCoreSession("signup", { email: normalizedEmail, password, name: name || normalizedEmail.split("@")[0] })
+    // La cuenta ya existía: Core le escribe cómo entrar y aquí no queda un alta
+    // pendiente. La respuesta al navegador es la misma en los dos casos.
+    if (created === false) {
+      await prisma.signupIntent.deleteMany({ where: { id: ownIntent, authUserId: null } })
+        .catch(error => logSignupFailure("discard_intent", requestId, error))
+    }
   } catch (error) {
     if (error instanceof CoreAuthError && error.code === "SIGNUP_DISABLED") {
       return { error: "El registro está apagado en este Core local. Usa Demos → Alta nueva." }

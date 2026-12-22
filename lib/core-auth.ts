@@ -98,6 +98,10 @@ export class CoreAuthError extends Error {
 export async function postCoreSession(path: "login" | "logout" | "signup" | "password-reset/request" | "password-reset",
   body: Record<string, unknown>, withSession = false) {
   const requestHeaders = new Headers({ "content-type": "application/json", origin: productOrigin() })
+  // Con esta credencial, Core dice al servidor si la cuenta es nueva. Ese dato no
+  // debe llegar al navegador.
+  const signupToken = process.env.KODA_FIDELITY_SIGNUP_TOKEN
+  if (path === "signup" && signupToken) requestHeaders.set("authorization", `Bearer ${signupToken}`)
   if (withSession) {
     const session = await getKodaSessionCookie()
     if (session) requestHeaders.set("cookie", session)
@@ -106,7 +110,7 @@ export async function postCoreSession(path: "login" | "logout" | "signup" | "pas
     method: "POST", headers: requestHeaders, body: JSON.stringify(body), cache: "no-store", redirect: "error",
     signal: AbortSignal.timeout(10000),
   })
-  const result: { error?: string } = await response.json().catch(() => ({}))
+  const result: { error?: string; created?: unknown } = await response.json().catch(() => ({}))
   if (!response.ok) throw new CoreAuthError(result.error, response.status)
 
   const jar = await cookies()
@@ -131,7 +135,7 @@ export async function postCoreSession(path: "login" | "logout" | "signup" | "pas
   }
   // `session` es la cookie tal como Core la emitió, para consultar /v1/me en
   // esta misma petición.
-  return { session }
+  return { session, created: typeof result.created === "boolean" ? result.created : undefined }
 }
 
 const createdBusiness = z.object({ id: z.string().regex(/^[A-Za-z0-9_-]{1,120}$/), role: z.string() })
