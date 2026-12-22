@@ -24,10 +24,9 @@ entorno de nuevo (redeploy) para que el cómputo tome el valor.
 | Variable | Qué controla | Valores | Por defecto | Aplicar un cambio |
 | --- | --- | --- | --- | --- |
 | `AMPLIFY_BACKEND_URL` | Backend de Amplify para la base de datos. Sin ella, Prisma usa `DATABASE_URL` (pruebas y scripts). | URL | ninguno | Redeploy |
-| `KODA_CORE_URL` | Origen HTTPS de Koda Core, dueño de la identidad: inicio de sesión, registro, recuperación, `/v1/me` y acceso a Menu. Sin ella no se puede iniciar sesión. En desarrollo también admite Core o su simulado en loopback por HTTP. | URL | ninguno | Build nuevo |
+| `KODA_CORE_URL` | Origen HTTPS de Koda Core, dueño de la identidad: inicio de sesión, registro, recuperación y `/v1/me`. Sin ella no se puede iniciar sesión. En desarrollo también admite Core o su simulado en loopback por HTTP. | URL | ninguno | Build nuevo |
 | `KODA_FIDELITY_DELETE_USER_TOKEN` | Credencial con la que el cierre de cuenta borra la identidad en Core (`DELETE /v1/internal/users/{subjectId}`). Secreto: solo en el gestor de secretos del entorno. Sin ella las tareas de borrado quedan fallidas y se reintentan. | texto | ninguno | Redeploy |
 | `KODA_FIDELITY_SIGNUP_TOKEN` | Credencial con la que el servidor de Fidelity sabe por Core si un registro creó una cuenta nueva. Secreto: el mismo valor en Core y Fidelity. Sin ella, un registro con un correo que ya tiene cuenta deja una intención pendiente; al entrar no se aplica si la persona ya tiene negocio o perfil de cliente en Fidelity. | 32 bytes en base64url | ninguno | Redeploy |
-| `KODA_MENU_PANEL_ORIGIN` | Origen HTTPS del panel al que lleva **Abrir Koda Menu**. | URL | sin enlace a Menú | Redeploy |
 | `NEXT_PUBLIC_BASE_URL` | Origen del sitio: canonical, Open Graph, sitemap, enlaces de alta y recuperación y logos del QR. | URL sin `/` final | `AMPLIFY_APP_URL`; en local `http://localhost:3000`. En producción, sin ninguna, el build falla. | Build nuevo |
 | `AMPLIFY_APP_URL` | Respaldo de `NEXT_PUBLIC_BASE_URL` en el servidor. La define Amplify. | URL o dominio | ninguno | Build nuevo |
 | `BUCKET_NAME`, `BUCKET_REGION` | Bucket S3 de avatares (`avatars/`) y logos (`business-logos/`). Los suministra la integración S3 de Amplify. | nombre y región | ninguno: subir o leer un archivo falla | Redeploy |

@@ -55,7 +55,7 @@ if ((process.env.AUTH_SECURITY_SECRET ?? "").length < 32) {
 }
 
 // Process env gana sobre los archivos .env de Next.
-const env = { ...process.env, NEXT_PUBLIC_BASE_URL: appUrl, KODA_CORE_URL: coreUrl, KODA_MENU_PANEL_ORIGIN: menuOrigin, PORT: "3000",
+const env = { ...process.env, NEXT_PUBLIC_BASE_URL: appUrl, KODA_CORE_URL: coreUrl, PORT: "3000",
   // El mismo valor fijo que usan Core y los simuladores en local.
   KODA_FIDELITY_SIGNUP_TOKEN: process.env.KODA_FIDELITY_SIGNUP_TOKEN || "local-koda-fidelity-signup-token-sin-valor-real" }
 
