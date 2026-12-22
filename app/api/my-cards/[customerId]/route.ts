@@ -32,9 +32,9 @@ export async function DELETE(
       include: { card: { select: { expiresAt: true, businessId: true } }, ...(isAmplifyDemo() && { profile: { select: { authUserId: true } } }) },
     })
 
-    if (!customer) throw new NotFoundError("Customer not found")
-    if (normalizeEmail(customer.email ?? "") !== normalizeEmail(user.email)) throw new NotFoundError("Customer not found")
-    if (isAmplifyDemo() && customer.profile?.authUserId !== user.id) throw new NotFoundError("Customer not found")
+    if (!customer) throw new NotFoundError("Cliente no encontrado")
+    if (normalizeEmail(customer.email ?? "") !== normalizeEmail(user.email)) throw new NotFoundError("Cliente no encontrado")
+    if (isAmplifyDemo() && customer.profile?.authUserId !== user.id) throw new NotFoundError("Cliente no encontrado")
     await assertBusinessWritable(prisma, customer.card.businessId)
     if (!isExpired(customer.card.expiresAt)) {
       throw new ValidationError("Solo puedes ocultar tarjetas vencidas")
@@ -44,7 +44,7 @@ export async function DELETE(
       where: { id: customerId, email: customer.email, card: { expiresAt: customer.card.expiresAt }, ...(isAmplifyDemo() && { profile: { authUserId: user.id } }) },
       data: { portalHiddenAt: new Date() },
     })
-    if (hidden.count !== 1) throw new NotFoundError("Customer not found")
+    if (hidden.count !== 1) throw new NotFoundError("Cliente no encontrado")
 
     return withRequestId(NextResponse.json({ success: true }), requestId)
   } catch (error) {

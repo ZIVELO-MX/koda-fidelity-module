@@ -53,7 +53,7 @@ describe("api-utils error classes", () => {
   it("ForbiddenError has correct name and default message", () => {
     const err = new ForbiddenError()
     expect(err.name).toBe("ForbiddenError")
-    expect(err.message).toBe("Forbidden")
+    expect(err.message).toBe("No tienes permiso para hacer esto")
   })
 
   it("ForbiddenError accepts custom message", () => {
@@ -101,6 +101,16 @@ describe("handleApiError", () => {
     const response = handleApiError(new OnboardingActivationRequiredError(), "request-activation")
     expect(response.status).toBe(403)
     expect(await response.json()).toMatchObject({ code: "KF-ACCOUNT-ACTIVATION", redirectTo: "/onboarding", requestId: "request-activation", retryable: false })
+  })
+
+  // Varias pantallas enseñan `error` tal cual.
+  it.each([
+    [new UnauthorizedError(), "Tu sesión terminó"],
+    [new ForbiddenError(), "No tienes permiso para hacer esto"],
+    [new RateLimitError(), "Demasiados intentos"],
+    [new Error("detalle interno"), "Ocurrió un error en el servidor"],
+  ])("responde %s en español", async (error, texto) => {
+    expect((await handleApiError(error).json()).error).toBe(texto)
   })
 
   it("returns 404 for NotFoundError", () => {

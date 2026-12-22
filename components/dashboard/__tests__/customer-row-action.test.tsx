@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
-import { render, screen, cleanup, fireEvent } from "@testing-library/react"
+import { act, render, screen, cleanup, fireEvent } from "@testing-library/react"
 import { CustomerRowAction } from "../customer-row-action"
 
 const refresh = vi.fn()
@@ -56,8 +56,39 @@ describe("CustomerRowAction", () => {
     fetchMock.mockResolvedValueOnce({ ok: false, json: async () => ({}) })
     pintar(3)
     fireEvent.click(screen.getByRole("button", { name: /sellar/i }))
-    expect(await screen.findByRole("alert")).toHaveTextContent(/no se pudo registrar/i)
+    expect(await screen.findByRole("alert")).toHaveTextContent(/no fue posible procesar la operación/i)
     expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it("dice el motivo del rechazo y lo deja a la vista hasta el siguiente intento", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      fetchMock.mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ error: "Esta tarjeta ya venció." }) })
+      pintar(3)
+      fireEvent.click(screen.getByRole("button", { name: /sellar/i }))
+      expect(await screen.findByRole("alert")).toHaveTextContent("Esta tarjeta ya venció.")
+      act(() => { vi.advanceTimersByTime(10_000) })
+      expect(screen.getByRole("alert")).toHaveTextContent("Esta tarjeta ya venció.")
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("no reactiva el botón mientras el siguiente sello sigue en camino", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ event: "stamp" }) })
+      fetchMock.mockReturnValueOnce(new Promise(() => {}))
+      pintar(3)
+      const boton = screen.getByRole("button", { name: /sellar/i })
+      fireEvent.click(boton)
+      await vi.waitFor(() => expect(boton).toBeEnabled())
+      fireEvent.click(boton)
+      act(() => { vi.advanceTimersByTime(10_000) })
+      expect(boton).toBeDisabled()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("anuncia el bono en la propia celda, sin diálogo", async () => {

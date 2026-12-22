@@ -74,20 +74,21 @@ type PageState = "loading" | "email" | "cards"
 
 function expiredMessage(stamps: number, required: number): string {
   if (stamps === 0) return "Esta tarjeta venció antes de comenzar 🤷"
-  if (stamps >= required - 1) return "¡Tan cerca y tan lejos! Solo te faltó 1 sello 😅"
+  if (stamps >= required) return "Completaste la tarjeta, pero venció antes de canjear tu recompensa"
+  if (stamps === required - 1) return "¡Tan cerca y tan lejos! Solo te faltó 1 sello 😅"
   return `¡Ups! No alcanzaste los ${required} sellos, llegaste a ${stamps} 🫠`
 }
 
 function ExpiryBadge({ expiresAt }: { expiresAt: string | null }) {
   const days = daysUntilExpiry(expiresAt)
   if (days === null) return null
-  if (days <= 0) return null // expired — handled separately
+  if (days < 0) return null // expired — handled separately
   if (days <= 1)
     return (
       // Ámbar y no rojo: vencer no es un error de quien trae la tarjeta.
       <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
         <Clock className="h-2.5 w-2.5" />
-        Vence hoy
+        {days === 0 ? "Vence hoy" : "Vence mañana"}
       </span>
     )
   if (days <= 7)
@@ -129,10 +130,10 @@ function ArchivedSection({
           {cards.map((c) => {
             const isExpanded = expandedCards.has(c.id)
             const byBusiness = !c.card.isActive
-            const badge = byBusiness ? "Archivada por el negocio" : "Archivada"
+            const badge = byBusiness ? "Archivada por el negocio" : "Dada de baja"
             const message = byBusiness
-              ? "El negocio archivó esta tarjeta. Tu progreso se conserva."
-              : "Archivaste esta tarjeta. Tu progreso se conserva."
+              ? "El negocio archivó esta tarjeta. Tu progreso se conserva, pero no se puede sellar ni canjear."
+              : "El negocio te dio de baja de esta tarjeta. Tu progreso se conserva, pero no se puede sellar ni canjear."
             return (
               <div key={c.id} className="bg-card rounded-2xl border border-border overflow-hidden opacity-80">
                 <button
@@ -163,7 +164,7 @@ function ArchivedSection({
                   <ChevronDown className={`h-5 w-5 text-muted-foreground shrink-0 transition-transform duration-300 ${isExpanded ? "rotate-180" : ""}`} />
                 </button>
                 <div className={`grid transition-all duration-300 ease-in-out ${isExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
-                  <div className="overflow-hidden">
+                  <div inert={!isExpanded} className="overflow-hidden">
                     <div className="px-4 pb-4 space-y-3">
                       <div className="bg-muted/50 rounded-xl p-3 text-center">
                         <p className="text-xs text-muted-foreground">{message}</p>
@@ -181,12 +182,8 @@ function ArchivedSection({
                         textColor={c.card.textColor}
                         themeCode={c.card.effectiveTheme?.code}
                         finishCode={c.card.effectiveFinishCode}
-                        showQR={true}
-                        qrValue={c.id}
+                        showQR={false}
                       />
-                      <p className="text-xs text-muted-foreground text-center">
-                        Muestra este código QR al negocio si deseas canjear tu recompensa
-                      </p>
                     </div>
                   </div>
                 </div>
@@ -372,11 +369,11 @@ export default function DashboardMyCardsPage() {
                           {/* Aviso de vencimiento cercano. En ámbar también el
                               último día: que una tarjeta venza no es un error de
                               quien la trae. */}
-                          {days !== null && days > 0 && days <= 7 && (
+                          {days !== null && days >= 0 && days <= 7 && (
                             <div className="px-4 py-2 text-xs font-medium flex items-center gap-1.5 bg-amber-50 text-amber-700 dark:bg-amber-950/20 dark:text-amber-400">
                               <AlertTriangle className="h-3.5 w-3.5" />
                               {days <= 1
-                                ? "Esta tarjeta vence hoy o mañana, úsala antes de que expire"
+                                ? `Esta tarjeta vence ${days === 0 ? "hoy" : "mañana"}, úsala antes de que expire`
                                 : `Esta tarjeta vence en ${days} días`}
                             </div>
                           )}

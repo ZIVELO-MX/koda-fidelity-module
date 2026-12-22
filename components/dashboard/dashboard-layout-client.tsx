@@ -35,7 +35,7 @@ interface DashboardLayoutClientProps {
   planChangeNotice: PlanChangeNotice | null
   proMonthNotice?: ProMonthNotice | null
   monthlySummaryNotice?: { month: string; label: string } | null
-  closureScheduledFor?: string
+  closureDate?: string
 }
 
 export function DashboardLayoutClient({
@@ -49,7 +49,7 @@ export function DashboardLayoutClient({
   planChangeNotice,
   proMonthNotice,
   monthlySummaryNotice = null,
-  closureScheduledFor,
+  closureDate,
 }: DashboardLayoutClientProps) {
   const router = useRouter()
   const sidebarCollapsed = useSyncExternalStore(subscribeSidebar, readSidebar, serverSidebar)
@@ -98,9 +98,9 @@ export function DashboardLayoutClient({
         } />
       }
     >
-      {closureScheduledFor ? (
+      {closureDate ? (
         <div role="status" className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-foreground">
-          Cuenta en sólo lectura hasta {new Date(closureScheduledFor).toLocaleDateString("es-MX")}. Puedes consultar, exportar o cancelar el cierre desde Configuración.
+          Cuenta en sólo lectura: el periodo de gracia termina el {closureDate}. Contacta a soporte para solicitar la cancelación del cierre.
         </div>
       ) : null}
       {children}

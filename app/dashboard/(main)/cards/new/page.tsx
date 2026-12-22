@@ -52,7 +52,8 @@ export default function CreateCardPage() {
   const [finishCode, setFinishCode] = useState("")
   const [themes, setThemes] = useState<TemaDisponible[]>([])
   const [accountPlan, setAccountPlan] = useState<"LITE" | "PRO">("LITE")
-  const [isPrimary, setIsPrimary] = useState(true)
+  // Sin definir hasta que responde el catálogo: así decide el servidor y no se cambia la principal sin querer.
+  const [isPrimary, setIsPrimary] = useState<boolean>()
   const [primaryCardId, setPrimaryCardId] = useState<string | null>(null)
   const [primaryCardName, setPrimaryCardName] = useState<string | null>(null)
   const primaryChoiceTouched = useRef(false)
@@ -84,7 +85,10 @@ export default function CreateCardPage() {
       })
       .catch(() => {})
     fetch("/api/card-themes")
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        return res.json()
+      })
       .then((data) => {
         setThemes(Array.isArray(data.themes) ? data.themes : [])
         setAccountPlan(data.plan === "PRO" ? "PRO" : "LITE")
@@ -278,7 +282,7 @@ export default function CreateCardPage() {
 
           <PrimaryCardCheckbox
             inputId="new-card-primary"
-            checked={isPrimary}
+            checked={isPrimary ?? true}
             onCheckedChange={(checked) => {
               primaryChoiceTouched.current = true
               setIsPrimary(checked)
@@ -505,7 +509,7 @@ export default function CreateCardPage() {
               className="mt-6 min-h-11 w-full"
             >
               <Check className="mr-2 h-4 w-4" />
-              {saving ? "Guardando…" : accountPlan === "LITE" && !isPrimary ? "Guardar bloqueada" : "Publicar tarjeta"}
+              {saving ? "Guardando…" : accountPlan === "LITE" && isPrimary === false ? "Guardar bloqueada" : "Publicar tarjeta"}
             </Button>
             <p className="mt-2 text-center text-xs text-muted-foreground">
               Al publicar llegas al código QR que comparten tus clientes.

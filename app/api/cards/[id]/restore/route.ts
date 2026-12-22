@@ -30,7 +30,7 @@ export async function POST(
     await withSerializableRetry(() => prisma.$transaction(async (tx) => {
       const existing = await tx.loyaltyCard.findUnique({ where: { id } })
       if (!existing || existing.businessId !== business.id) {
-        throw new NotFoundError("Loyalty card not found")
+        throw new NotFoundError("Tarjeta no encontrada")
       }
       // Antes cualquier estado pasaba a ACTIVE: restaurar un borrador del alta lo publicaba.
       if (existing.status !== "ARCHIVED") throw new ValidationError("Solo se puede restaurar una tarjeta archivada")

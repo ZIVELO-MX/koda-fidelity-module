@@ -60,7 +60,7 @@ export async function DELETE(
     })
 
     if (!customer || customer.card.businessId !== business.id) {
-      throw new NotFoundError("Customer not found")
+      throw new NotFoundError("Cliente no encontrado")
     }
 
     if (new URL(request.url).searchParams.get("permanent") === "true") {
