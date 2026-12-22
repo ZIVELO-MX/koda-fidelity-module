@@ -12,7 +12,7 @@ const cards = [
 
 async function main() {
   if (existsSync(".env.development.local")) loadEnvFile(".env.development.local")
-  const password = process.env.FID_LOCAL_DEMO_PASSWORD
+  const password = process.env.FID_LOCAL_DEMO_PASSWORD ?? ""
   if (!password) throw new Error("Configura FID_LOCAL_DEMO_PASSWORD en .env.development.local.")
 
   const state = JSON.parse(readFileSync("amplify.local.json", "utf8"))
@@ -29,7 +29,11 @@ async function main() {
     const existing = await auth.listUsers({ search: { field: "email", value: profile.email } })
     if (existing.error) throw existing.error
     let user = existing.data.users.find(candidate => candidate.email === profile.email)
-    if (!user) {
+    if (user) {
+      // Una cuenta creada antes con otra contraseña pasa a la común de las demos.
+      const updated = await auth.setUserPassword({ userId: user.id, newPassword: password })
+      if (updated.error) throw updated.error
+    } else {
       const created = await auth.createUser({ ...profile, password })
       if (created.error) throw created.error
       user = created.data.user ?? undefined

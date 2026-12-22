@@ -1,5 +1,8 @@
 // Modo local: Amplify local (backend, PostgreSQL, Auth y Mailpit en Docker),
-// el servidor de Next.js y, con --core-mock, el Koda Core simulado.
+// el servidor de Next.js y, con --core o --core-mock, Koda Core en el puerto 3100.
+// Si ya hay un Core o un simulador en el 3100 (por ejemplo, el que levantó Menu),
+// se reutiliza. Si Core no arranca o se cae, el simulado toma su lugar en el
+// mismo puerto sin reiniciar Next.
 //   pnpm local:dev              Fidelity sin Koda Core
 //   pnpm local:dev --core       Fidelity con Core compartido
 //   pnpm local:dev --core-mock  Fidelity con el Koda Core simulado
@@ -18,7 +21,10 @@ const menuOrigin = "http://localhost:3001"
 const appUrl = "http://localhost:3000"
 const coreUrl = "http://localhost:3100"
 const mockContainer = "koda-fidelity-core-mock"
+const mockVolume = "koda-fidelity-core-mock-data"
 const coreStartTimeout = 30_000
+const coreWatchInterval = 5_000
+const demoPassword = "Koda1234!"
 
 function run(command, args) {
   const result = spawnSync(command, args, { stdio: "inherit" })
@@ -34,6 +40,11 @@ if (mode === "stop") {
 
 run("docker", ["info", "--format", "{{.ServerVersion}}"])
 if (existsSync(".env.development.local")) loadEnvFile(".env.development.local")
+// Las cuentas demo usan la misma contraseña en Fidelity, Menu y Core.
+if (!process.env.FID_LOCAL_DEMO_PASSWORD) process.env.FID_LOCAL_DEMO_PASSWORD = demoPassword
+else if (process.env.FID_LOCAL_DEMO_PASSWORD !== demoPassword) {
+  console.warn("FID_LOCAL_DEMO_PASSWORD de .env.development.local reemplaza la contraseña demo común. Quítala para usar la de Menu y Core.")
+}
 if ((process.env.AUTH_SECURITY_SECRET ?? "").length < 32) {
   console.error("Define AUTH_SECURITY_SECRET (32 bytes o más) en .env.development.local; sin él no se puede iniciar sesión.")
   console.error("  printf 'AUTH_SECURITY_SECRET=%s\\n' \"$(openssl rand -hex 32)\" >> .env.development.local")
@@ -43,32 +54,57 @@ if ((process.env.AUTH_SECURITY_SECRET ?? "").length < 32) {
 // Process env gana sobre los archivos .env de Next: una cadena vacía apaga Core
 // aunque .env.local tenga KODA_CORE_URL.
 const env = { ...process.env, NEXT_PUBLIC_BASE_URL: appUrl, KODA_CORE_URL: "", KODA_MENU_PANEL_ORIGIN: sharedCore ? menuOrigin : "", PORT: "3000" }
-// El mock no valida sesiones: solo escucha en loopback.
+const coreEnabled = useSharedCore || coreMock
+if (coreEnabled) {
+  env.KODA_CORE_URL = coreUrl
+  env.KODA_LOCAL_SHARED_CORE = "true"
+  if (sharedCore && !useSharedCore) console.log("No se encontró el checkout de Koda Core. Se usará el simulado.")
+} else {
+  console.log("Koda Core desactivado. Usa --core o --core-mock para activarlo.")
+}
+
+// Responde con el modo del Core que ocupa el puerto 3100: "demo-amplify" o
+// "demo" para Core, "mock" para un simulador, o undefined si nadie responde.
+async function coreMode(timeout = 2000) {
+  try {
+    const reply = await fetch(new URL("/health", coreUrl), { signal: AbortSignal.timeout(timeout) })
+    if (!reply.ok) return undefined
+    const health = await reply.json()
+    return health.mock ? "mock" : health.mode
+  } catch {
+    return undefined
+  }
+}
+
+function amplifyStatus() {
+  const status = spawnSync("aws", ["amplifygen3", "local", "status", "--output", "json"], { encoding: "utf8" })
+  if (status.error) throw status.error
+  if (status.status !== 0) throw new Error("No se pudo consultar el estado de Amplify local")
+  const { endpoint, publishable_key: key } = JSON.parse(status.stdout).data
+  if (!endpoint || !key) throw new Error("Amplify local no devolvió la URL y la llave pública")
+  return { endpoint, key }
+}
+
+// El simulado solo escucha en loopback y guarda su estado en un volumen. Se
+// recrea en cada arranque para tomar el código y la contraseña actuales.
 async function startCoreMock() {
-  const exists = spawnSync("docker", ["container", "inspect", mockContainer], { stdio: "ignore" }).status === 0
-  if (exists) run("docker", ["start", mockContainer])
-  else run("docker", ["run", "--detach", "--name", mockContainer, "--publish", "127.0.0.1:3100:3100",
-    "--volume", `${resolve("local/koda-core-mock")}:/app:ro`, "node:22-alpine", "node", "/app/server.mjs"])
+  if (await coreMode()) return
+  const { endpoint, key } = amplifyStatus()
+  const amplifyPort = new URL(endpoint).port
+  spawnSync("docker", ["rm", "--force", mockContainer], { stdio: "ignore" })
+  run("docker", ["run", "--detach", "--name", mockContainer, "--publish", "127.0.0.1:3100:3100",
+    "--add-host", "host.docker.internal:host-gateway",
+    "--env", `KODA_LOCAL_DEMO_PASSWORD=${process.env.FID_LOCAL_DEMO_PASSWORD}`,
+    "--env", `AMPLIFY_AUTH_URL=http://host.docker.internal:${amplifyPort}`,
+    "--env", `AMPLIFY_PUBLISHABLE_KEY=${key}`,
+    "--env", `AMPLIFY_ORIGIN=${new URL(endpoint).origin}`,
+    "--volume", `${resolve("local/koda-core-mock")}:/app:ro`, "--volume", `${mockVolume}:/data`,
+    "node:22-alpine", "node", "/app/server.mjs"])
   for (let attempt = 0; attempt < 30; attempt++) {
-    try {
-      if ((await fetch(new URL("/health", coreUrl))).ok) return
-    } catch {}
+    if (await coreMode()) return
     await new Promise(done => setTimeout(done, 1000))
   }
   throw new Error("El Koda Core simulado no respondió en 30 segundos")
-}
-
-if (useSharedCore) {
-  if (!env.FID_LOCAL_DEMO_PASSWORD) throw new Error("Configura FID_LOCAL_DEMO_PASSWORD en .env.development.local")
-  env.KODA_CORE_URL = coreUrl
-  env.KODA_LOCAL_SHARED_CORE = "true"
-} else if (coreMock) {
-  if (sharedCore) console.log("No se encontró el checkout de Koda Core. Se usará el simulado.")
-  await startCoreMock()
-  env.KODA_CORE_URL = coreUrl
-  console.log(`Koda Core simulado: ${coreUrl}`)
-} else {
-  console.log("Koda Core desactivado. Usa --core-mock para activarlo.")
 }
 
 const amplify = spawn("aws", ["amplifygen3", "local", "run", "--port", "3002"], { stdio: "inherit", env })
@@ -85,14 +121,17 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
 }
 
 async function startSharedCore() {
-  // Un simulador de una ejecución anterior ocuparía el mismo puerto.
-  spawnSync("docker", ["stop", mockContainer], { stdio: "ignore" })
+  const running = await coreMode()
+  if (running === "demo-amplify") return console.log(`Koda Core ya está activo en ${coreUrl}. Se usará ese.`)
+  // Un simulador de una ejecución anterior de Fidelity ocuparía el mismo puerto;
+  // el de otra app (Menu) se respeta y se usa.
+  if (running === "mock") {
+    if (spawnSync("docker", ["stop", mockContainer], { stdio: "ignore" }).status !== 0 || await coreMode()) {
+      return console.log(`Koda Core simulado ya está activo en ${coreUrl}. Se usará ese.`)
+    }
+  }
   try {
-    const status = spawnSync("aws", ["amplifygen3", "local", "status", "--output", "json"], { encoding: "utf8" })
-    if (status.error) throw status.error
-    if (status.status !== 0) throw new Error("No se pudo consultar el estado de Amplify local")
-    const { endpoint, publishable_key: key } = JSON.parse(status.stdout).data
-    if (!endpoint || !key) throw new Error("Amplify local no devolvió la URL y la llave pública")
+    const { endpoint, key } = amplifyStatus()
     core = spawn(process.execPath, ["scripts/local-demo.mjs"], {
       cwd: coreRoot, stdio: "inherit",
       env: { ...env, KODA_AUTH_URL: endpoint, KODA_AUTH_PUBLISHABLE_KEY: key,
@@ -145,13 +184,37 @@ async function startSharedCore() {
   }
 }
 
+// Si Core deja de responder con la app abierta, el simulado toma su lugar. Al
+// cambiar, las sesiones del Core anterior dejan de valer: hay que volver a entrar.
+function watchCore() {
+  let failures = 0
+  let switching = false
+  setInterval(async () => {
+    if (switching || amplify.exitCode !== null) return
+    if (await coreMode()) {
+      failures = 0
+      return
+    }
+    if (++failures < 2) return
+    switching = true
+    console.error("Koda Core dejó de responder. Se usará el Koda Core simulado; vuelve a iniciar sesión.")
+    try {
+      if (core && core.exitCode === null && core.signalCode === null) core.kill()
+      core = undefined
+      await startCoreMock()
+      console.log(`Koda Core simulado: ${coreUrl}`)
+      failures = 0
+    } catch (error) {
+      console.error(error.message)
+    } finally {
+      switching = false
+    }
+  }, coreWatchInterval).unref()
+}
+
 // El servidor de Next.js arranca después de aplicar las migraciones, así que
 // cuando responde ya se pueden sembrar los perfiles demo.
 async function seedWhenReady() {
-  if (!process.env.FID_LOCAL_DEMO_PASSWORD) {
-    console.log("Sin FID_LOCAL_DEMO_PASSWORD en .env.development.local: no se siembran los perfiles demo.")
-    return
-  }
   let ready = false
   for (let attempt = 0; attempt < 180 && amplify.exitCode === null; attempt++) {
     try {
@@ -166,6 +229,11 @@ async function seedWhenReady() {
   const seed = spawnSync("pnpm", ["demo:seed"], { stdio: "inherit", env })
   if (seed.status !== 0) throw new Error("No se pudieron sembrar los perfiles demo")
   if (useSharedCore) await startSharedCore()
+  else if (coreMock) {
+    await startCoreMock()
+    console.log(`Koda Core simulado: ${coreUrl}`)
+  }
+  if (coreEnabled) watchCore()
 }
 void seedWhenReady().catch(error => {
   console.error(error.message)

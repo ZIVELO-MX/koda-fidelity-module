@@ -63,13 +63,26 @@ guardar el logo del alta». La subida se valida en el preview.
 **Koda Core en local.** Por defecto queda apagado: el alta crea el negocio solo
 en Fidelity. Con `--core-mock`, el comando levanta en Docker el contenedor
 `koda-fidelity-core-mock`, un Core simulado en `http://localhost:3100`
-(`local/koda-core-mock/`), y la app recibe
-`KODA_CORE_URL` con ese origen. El mock responde `GET /v1/me` y
-`GET /v1/businesses/:id` con los negocios de `businesses.json` a cualquier
-sesión de Amplify, así que solo escucha en loopback. Sirve para probar la
-vinculación en `/onboarding/koda` (el registro ya no la enlaza) y el enlace a
-Menú. No valida
-identidades ni permisos: eso solo se prueba con Core real en el preview.
+(`local/koda-core-mock/`), y la app recibe `KODA_CORE_URL` con ese origen.
+El simulado imita el contrato de Core que usan Fidelity y Menu: sesión,
+`/v1/me`, alta y perfil del negocio, activación de Menu y `/v1/demo/reset`.
+Guarda cuentas, negocios y sesiones en el volumen `koda-fidelity-core-mock-data`,
+así que se conservan entre arranques. Conoce las mismas cuentas demo que Core:
+Administrador (alias Negocio), Sellador, Cliente, Onboarding y Alta nueva, y
+reinicia Onboarding y Alta nueva igual que Core. Mientras Fidelity entre con
+Amplify Auth, también acepta esa sesión y la valida contra Amplify local. No
+valida identidades reales, así que solo escucha en loopback.
+
+**Contraseña demo.** Las cuentas demo de Fidelity, Menu y Core usan `Koda1234!`.
+La siembra la aplica también a las cuentas que ya existían. Si
+`.env.development.local` tiene otro `FID_LOCAL_DEMO_PASSWORD`, ese gana y el
+arranque lo avisa: quítalo para usar la común.
+
+**Si Core no está o se cae.** `--core` y `--core-mock` reutilizan el Core o el
+simulado que ya ocupe el puerto 3100, aunque lo haya levantado Menu. Si Core no
+responde en 30 segundos al arrancar, o deja de responder con la app abierta, el
+simulado toma su lugar en el mismo puerto sin reiniciar Next. Al cambiar hay
+que volver a iniciar sesión en Menu; Fidelity conserva su sesión de Amplify.
 
 ### Remoto
 
@@ -119,6 +132,6 @@ del administrador demo, permite simular cambios de plan y avisos del mes Pro.
 
 ### Core compartido con Menu
 
-`pnpm local:dev --core` levanta Fidelity en el puerto 3000 y Amplify en el 3002, con PostgreSQL y Mailpit locales. Después siembra las cuentas en Amplify y arranca `../koda-core` en el puerto 3100. Puedes indicar otro checkout con `KODA_CORE_CHECKOUT`. Si no encuentra Core, o si Core termina o no responde `/health` en 30 segundos, avisa y usa el simulador de Fidelity en el mismo puerto, sin reiniciar la app. El simulador sirve `demo-negocio` (Café Hola Koda) a cualquier sesión de Amplify: no distingue perfiles, así que Cliente también recibe el negocio. Acepta el reinicio de Alta nueva sin borrar nada, porque no guarda negocios. Si Core cae con la app abierta, Fidelity sigue funcionando sin el enlace a Menu hasta que reinicies `local:dev`. Cuando Core esté disponible, ejecuta `pnpm local:dev --core` en Menu (puerto 3001).
+`pnpm local:dev --core` levanta Fidelity en el puerto 3000 y Amplify en el 3002, con PostgreSQL y Mailpit locales. Después siembra las cuentas en Amplify y arranca `../koda-core` en el puerto 3100, salvo que ya haya un Core o un simulador ahí. Puedes indicar otro checkout con `KODA_CORE_CHECKOUT`. Si no encuentra Core, si Core termina o no responde `/health` en 30 segundos, o si deja de responder con la app abierta, avisa y usa el simulador de Fidelity en el mismo puerto, sin reiniciar la app (ver «Si Core no está o se cae»). Menu (puerto 3001) usa el mismo Core o simulador.
 
 Usa el mismo valor para `FID_LOCAL_DEMO_PASSWORD` y la contraseña demo de Menu. La siembra conserva las tarjetas y la suscripción del negocio de prueba al cambiar su ID a `demo-negocio`. Genera `.local/core-demo-subjects.json` como respaldo para proveedores locales que omitan el correo de la sesión.
