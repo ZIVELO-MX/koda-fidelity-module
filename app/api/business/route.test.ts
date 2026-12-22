@@ -57,6 +57,14 @@ describe("PUT /api/business", () => {
     expect(remove).toHaveBeenCalledWith("business-logos", oldPath)
   })
 
+  it("removes a replaced logo that was saved under a previous domain", async () => {
+    const oldPath = "biz1/05a111ef-6dc2-4d9d-b87a-89fd27766cc4.png"
+    const logoUrl = `https://dominio-anterior.example/logos/${oldPath}`
+    requireWritableBusinessPrincipal.mockResolvedValue({ business: { id: "biz1", logoUrl }, user: { role: "admin" } })
+    expect((await guardar({ logoUrl: null })).status).toBe(200)
+    expect(remove).toHaveBeenCalledWith("business-logos", oldPath)
+  })
+
   it("cleans up just the new upload when another session changed the logo", async () => {
     const oldPath = "biz1/05a111ef-6dc2-4d9d-b87a-89fd27766cc4.png"
     requireWritableBusinessPrincipal.mockResolvedValue({
