@@ -1,6 +1,7 @@
 "use server"
 
-import { config } from "@/lib/config"
+import { config, isEmailConfirmationRequired } from "@/lib/config"
+import { hasUsableCustomerEmail } from "@/lib/customer-session"
 import { CoreAuthError, getCoreUserForSession, postCoreSession } from "@/lib/core-auth"
 import { siteConfig } from "@/lib/site-config"
 import { prisma } from "@/lib/prisma"
@@ -15,7 +16,12 @@ import { classifyLoginError } from "@/lib/auth-errors"
 import { reglaQueFalta } from "@/lib/reglas-de-contrasena"
 import { RateLimitError, safeNextPath } from "@/lib/api-utils"
 
-export type AuthResult = { error?: string; success?: true }
+export type AuthResult = {
+  error?: string
+  success?: true
+  /** El alta debe confirmar su correo antes de iniciar sesión. */
+  confirmEmail?: boolean
+}
 
 const DEMASIADOS_INTENTOS = "Demasiados intentos. Espera unos minutos e inténtalo de nuevo."
 
@@ -55,9 +61,10 @@ export async function login(_prev: AuthResult, formData: FormData): Promise<Auth
   const { data: { user } } = await getCoreUserForSession(session)
   if (user?.email) {
     const intent = await prisma.signupIntent.findUnique({ where: { email: normalizeEmail(user.email) } })
-    // Core solo entrega sesión a correos verificados, así que la intención de
-    // registro con ese correo pertenece a esta cuenta.
-    if (intent?.status === "pending" && (intent.authUserId === user.id || (!intent.authUserId && user.email_confirmed_at))) {
+    // El directorio tiene una sola cuenta por correo, así que la intención de
+    // registro con ese correo pertenece a esta. Fuera de production se exige
+    // además que esté confirmado.
+    if (intent?.status === "pending" && (intent.authUserId === user.id || (!intent.authUserId && hasUsableCustomerEmail(user)))) {
       // Quien ya es del equipo o cliente no está dándose de alta: aplicar la
       // intención lo mandaría al onboarding o le crearía un perfil de cliente.
       const [member, customer] = await Promise.all([
@@ -139,8 +146,8 @@ export async function signup(_prev: AuthResult, formData: FormData): Promise<Aut
     return { error: `No pudimos preparar tu registro. Inténtalo de nuevo. Código de referencia: ${requestId}` }
   }
 
-  // Core verifica el correo antes de dar sesión: el enlace regresa a /login y el
-  // primer inicio de sesión aprovisiona la cuenta con la intención guardada.
+  // El primer inicio de sesión aprovisiona la cuenta con la intención guardada.
+  // Si el entorno exige confirmar el correo, el enlace regresa a /login.
   try {
     const { created } = await postCoreSession("signup", { email: normalizedEmail, password, name: name || normalizedEmail.split("@")[0] })
     // La cuenta ya existía: Core le escribe cómo entrar y aquí no queda un alta
@@ -156,7 +163,7 @@ export async function signup(_prev: AuthResult, formData: FormData): Promise<Aut
     logSignupFailure("signup_exception", requestId, error)
     return { error: `No pudimos conectar con el servicio de registro. Inténtalo de nuevo. Código de referencia: ${requestId}` }
   }
-  return { success: true }
+  return { success: true, confirmEmail: isEmailConfirmationRequired() }
 }
 
 function logSignupFailure(stage: string, requestId: string, error?: unknown) {

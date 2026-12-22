@@ -15,8 +15,13 @@
     "production": {
       "backend": {
         "auth": {
-          "appName": "Koda Fidelity Demo",
-          "emailAndPassword": { "enabled": true, "requireEmailVerification": false }
+          "appName": "Koda",
+          // La verificación es opcional: cada persona la pide en Configuración.
+          "emailAndPassword": { "enabled": true, "requireEmailVerification": false },
+          // Menu es otra app de Amplify: sin esta entrada, el directorio rechaza
+          // sus enlaces de recuperación y de alta. Los dominios de Fidelity ya
+          // son de confianza.
+          "trustedOrigins": ["https://app.menu.holakoda.com"]
         }
       }
     }

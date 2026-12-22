@@ -37,7 +37,7 @@ export async function getKodaSessionCookie() {
 }
 
 const coreMe = z.object({
-  user: z.object({ id: z.string().min(1), email: z.string().nullable(), name: z.string().nullable() }),
+  user: z.object({ id: z.string().min(1), email: z.string().nullable(), name: z.string().nullable(), emailVerified: z.boolean().optional() }),
   businesses: z.array(z.object({ id: z.string(), name: z.string(), role: z.string(), products: z.array(z.string()) })),
 })
 
@@ -45,8 +45,11 @@ export type CoreUser = {
   id: string
   email?: string
   name?: string
-  // Core solo entrega sesión a cuentas con el correo verificado.
-  email_confirmed_at: string
+  /** undefined si Core todavía no informa el estado del correo. */
+  emailVerified?: boolean
+  // Vacío solo cuando Core dice que el correo está sin verificar. En production
+  // el directorio da sesión también a esas cuentas.
+  email_confirmed_at?: string
 }
 type UserResult = { data: { user: CoreUser | null }; error: Error | null }
 
@@ -62,7 +65,8 @@ async function readUser(cookie: string | undefined): Promise<UserResult> {
     if (!response.ok) throw new Error(`Koda Core respondió ${response.status}`)
     const { user } = coreMe.parse(await response.json())
     return {
-      data: { user: { id: user.id, email: user.email ?? undefined, name: user.name ?? undefined, email_confirmed_at: coreVerified } },
+      data: { user: { id: user.id, email: user.email ?? undefined, name: user.name ?? undefined, emailVerified: user.emailVerified,
+        email_confirmed_at: user.emailVerified === false ? undefined : coreVerified } },
       error: null,
     }
   } catch (error) {
@@ -95,7 +99,7 @@ export class CoreAuthError extends Error {
  * Llama a una ruta de sesión de Core y pasa al navegador cada Set-Cookie que
  * devuelve, con sus atributos, en el dominio de Fidelity.
  */
-export async function postCoreSession(path: "login" | "logout" | "signup" | "password-reset/request" | "password-reset",
+export async function postCoreSession(path: "login" | "logout" | "signup" | "password-reset/request" | "password-reset" | "verification-email",
   body: Record<string, unknown>, withSession = false) {
   const requestHeaders = new Headers({ "content-type": "application/json", origin: productOrigin() })
   // Con esta credencial, Core dice al servidor si la cuenta es nueva. Ese dato no
@@ -145,11 +149,12 @@ const createdBusiness = z.object({ id: z.string().regex(/^[A-Za-z0-9_-]{1,120}$/
  * que ya tenía la cuenta (Core reutiliza la membresía), así que reintentar
  * conserva el ID. Fidelity guarda su negocio con ese mismo ID.
  */
-export async function createCoreBusiness(input: { name: string; category?: string; iconName?: string }) {
+export async function createCoreBusiness(input: { name: string; category?: string; iconName?: string; hasUploadedLogo?: boolean }) {
   const session = await getKodaSessionCookie()
   if (!session) throw new Error("No hay sesión Koda")
   const body = {
     name: input.name.trim().slice(0, 80),
+    ...(input.hasUploadedLogo && { hasUploadedLogo: true }),
     ...(input.category && { category: input.category.trim().slice(0, 80) }),
     // Core solo acepta íconos con letras minúsculas, números y guiones.
     ...(input.iconName && /^[a-z0-9-]{1,48}$/.test(input.iconName) && { iconName: input.iconName }),
@@ -165,6 +170,17 @@ export async function createCoreBusiness(input: { name: string; category?: strin
   const created = createdBusiness.parse(await response.json())
   if (created.role !== "admin") throw new CoreAuthError("NOT_ADMIN", 403)
   return created.id
+}
+
+export async function recordCoreLogoUpload(businessId: string) {
+  const session = await getKodaSessionCookie()
+  if (!session) throw new CoreAuthError("SIGN_IN_REQUIRED", 401)
+  const response = await fetch(new URL(`/v1/businesses/${encodeURIComponent(businessId)}/logo-upload`, core()), {
+    method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3000),
+    headers: { origin: productOrigin(), cookie: session },
+  })
+  if (!response.ok) throw new CoreAuthError(undefined, response.status)
+  return z.object({ firstUpload: z.boolean() }).parse(await response.json())
 }
 
 /**

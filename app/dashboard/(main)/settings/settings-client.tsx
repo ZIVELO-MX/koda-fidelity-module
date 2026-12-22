@@ -6,11 +6,12 @@ import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Check, Building2, Mail, Loader2, Globe } from "lucide-react"
+import { Check, Building2, Loader2, Globe } from "lucide-react"
 import { AccountClosurePanel } from "@/components/dashboard/account-closure-panel"
+import { AccountEmail, type AccountEmailData } from "@/components/dashboard/account-email"
 import type { Role } from "@prisma/client"
 
-export function SettingsClient({ role, menuLink }: { role: Role; menuLink?: string }) {
+export function SettingsClient({ role, menuLink, account }: { role: Role; menuLink?: string; account: AccountEmailData }) {
   const router = useRouter()
   const esAdmin = role === "admin"
   const [businessName, setBusinessName] = useState("")
@@ -20,7 +21,6 @@ export function SettingsClient({ role, menuLink }: { role: Role; menuLink?: stri
   const [phone, setPhone] = useState("")
   const [website, setWebsite] = useState("")
   const [instagram, setInstagram] = useState("")
-  const [email, setEmail] = useState("")
   const [saved, setSaved] = useState(false)
   // Sin rol de administrador no hay negocio que cargar, así que la pantalla
   // no nace esperando.
@@ -43,7 +43,6 @@ export function SettingsClient({ role, menuLink }: { role: Role; menuLink?: stri
         if (data.business) {
           setBusinessName(data.business.name)
           setNickname(data.business.nickname ?? "")
-          setEmail(data.business.email)
           setBusinessType(data.business.businessType ?? "")
           setAddress(data.business.address ?? "")
           setPhone(data.business.phone ?? "")
@@ -97,6 +96,8 @@ export function SettingsClient({ role, menuLink }: { role: Role; menuLink?: stri
           {esAdmin ? "Gestiona tu cuenta y configuración del negocio" : "Tu cuenta"}
         </p>
       </div>
+
+      <AccountEmail {...account} />
 
       {menuLink ? (
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5">
@@ -168,16 +169,6 @@ export function SettingsClient({ role, menuLink }: { role: Role; menuLink?: stri
           <div className="space-y-2">
             <Label htmlFor="phone">Teléfono</Label>
             <Input id="phone" placeholder="Escribe el teléfono" value={phone} onChange={(e) => setPhone(e.target.value)} />
-          </div>
-
-          {/* El correo no se edita, así que era una tarjeta entera para mostrar
-              un dato. Como fila dice lo mismo ocupando lo que le corresponde. */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/30 p-4">
-            <div className="min-w-0">
-              <p className="text-xs text-muted-foreground">Correo de la cuenta</p>
-              <p className="truncate font-medium text-foreground">{email}</p>
-            </div>
-            <Mail className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           </div>
         </div>
       </div>

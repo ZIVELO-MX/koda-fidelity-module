@@ -1,16 +1,18 @@
-export function allowedQrLogo(value: string | null, businessId: string, siteUrl: string) {
+/**
+ * La ruta local del logo propio de un negocio, o null si no lo es. El dominio
+ * con el que se guardó no importa: puede ser uno anterior de Fidelity y siempre
+ * se devuelve solo la ruta, que se sirve desde el sitio actual.
+ */
+export function allowedQrLogo(value: string | null, businessId: string) {
   if (!value) return null
   try {
-    const site = new URL(siteUrl)
-    const logo = new URL(value, site)
+    const logo = new URL(value, "https://fidelity.invalid")
     if (logo.username || logo.password || logo.search || logo.hash) return null
-    const escapedId = encodeURIComponent(businessId)
-    const publicPath = `/logos/${escapedId}/`
-    if (logo.origin === site.origin && isLogoFile(logo.pathname, publicPath)) return logo.pathname
+    const publicPath = `/logos/${encodeURIComponent(businessId)}/`
+    return isLogoFile(logo.pathname, publicPath) ? logo.pathname : null
   } catch {
     return null
   }
-  return null
 }
 
 function isLogoFile(path: string, prefix: string) {

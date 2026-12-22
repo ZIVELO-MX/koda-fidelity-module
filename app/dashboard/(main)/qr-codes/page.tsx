@@ -34,7 +34,7 @@ export default function QRCodesPage() {
       .then((data) => {
         if (!signal.aborted && data?.business) {
           const { id, logoUrl } = data.business
-          setBusinessLogo(allowedQrLogo(logoUrl, id, process.env.NEXT_PUBLIC_BASE_URL || window.location.origin))
+          setBusinessLogo(allowedQrLogo(logoUrl, id))
         }
       })
       .catch(() => {})

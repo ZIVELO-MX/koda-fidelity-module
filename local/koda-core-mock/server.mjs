@@ -78,6 +78,8 @@ for (const [email, demo] of Object.entries(demos)) {
   // Los subjects cambian si Core recrea su directorio.
   state.accounts[email].id = demo.id
   state.accounts[email].demo = true
+  // Negocio empieza sin verificar para probar el botón de Configuración.
+  state.accounts[email].emailVerified ??= email !== "admin.demo@example.com"
 }
 function save() {
   mkdirSync(dirname(stateFile), { recursive: true })
@@ -112,13 +114,14 @@ function send(response, status, body, headers = {}) {
 }
 
 const sessionPaths = new Set(["/v1/session/login", "/v1/session/logout", "/v1/session/signup",
-  "/v1/session/password-reset/request", "/v1/session/password-reset"])
+  "/v1/session/password-reset/request", "/v1/session/password-reset", "/v1/session/verification-email"])
 
 // El método que espera cada ruta, como Core: un método equivocado recibe 405
 // antes de revisar el origen o la sesión. undefined si la ruta no existe.
 function expectedMethod(pathname) {
   if (sessionPaths.has(pathname) || pathname === "/v1/businesses" || pathname === "/v1/demo/reset") return "POST"
   if (pathname === "/v1/me") return "GET"
+  if (/^\/v1\/businesses\/[A-Za-z0-9_-]{1,120}\/logo-upload$/.test(pathname)) return "POST"
   const match = pathname.match(/^\/v1\/businesses\/[A-Za-z0-9_-]{1,120}(?:\/products\/([a-z]+))?$/)
   if (!match) return undefined
   if (match[1] === undefined) return "GET"
@@ -264,6 +267,14 @@ createServer(async (request, response) => {
   const membership = account.membership
   const business = membership ? state.businesses[membership.businessId] : undefined
 
+  // Sin correo, el simulador da por abierto el enlace: al recargar ya aparece verificado.
+  if (pathname === "/v1/session/verification-email") {
+    if (account.emailVerified !== false) return send(response, 409, { error: "ALREADY_VERIFIED" })
+    account.emailVerified = true
+    save()
+    return send(response, 202, { ok: true })
+  }
+
   if (request.method === "POST" && pathname === "/v1/demo/reset") {
     if (account.demo) resetDemo(email)
     return send(response, 204)
@@ -271,7 +282,7 @@ createServer(async (request, response) => {
 
   if (request.method === "GET" && pathname === "/v1/me") {
     return send(response, 200, {
-      user: { id: account.id, email, name: account.name ?? null },
+      user: { id: account.id, email, name: account.name ?? null, emailVerified: account.emailVerified !== false },
       businesses: business ? [{ id: business.id, name: business.name, role: membership.role, products: business.products }] : [],
     })
   }
@@ -285,7 +296,7 @@ createServer(async (request, response) => {
       id: newId("biz"), name: body.name.trim(),
       category: typeof body.category === "string" ? body.category.slice(0, 80) : null,
       iconName: typeof body.iconName === "string" && body.iconName ? body.iconName.slice(0, 40) : null,
-      brandColor: "#ff6b35", products: [],
+      brandColor: "#ff6b35", products: [], hasUploadedLogo: body.hasUploadedLogo === true,
       logoUrl: typeof body.logo === "string" && body.logo.startsWith("data:image/") ? body.logo : null,
     }
     if (validName(body.ownerName)) account.name = body.ownerName.trim().slice(0, 120)
@@ -295,12 +306,21 @@ createServer(async (request, response) => {
     return send(response, 200, { id: created.id, role: "admin" })
   }
 
+  const logoUpload = pathname.match(/^\/v1\/businesses\/([A-Za-z0-9_-]{1,120})\/logo-upload$/)
+  if (request.method === "POST" && logoUpload) {
+    if (!business || logoUpload[1] !== business.id) return send(response, 404, { error: "NOT_FOUND" })
+    const firstUpload = !business.hasUploadedLogo && !business.logoUrl
+    business.hasUploadedLogo = true
+    save()
+    return send(response, 200, { firstUpload, hasUploadedLogo: true })
+  }
+
   const profile = pathname.match(/^\/v1\/businesses\/([A-Za-z0-9_-]{1,120})$/)
   if (request.method === "GET" && profile) {
     if (!business || profile[1] !== business.id) return send(response, 404, { error: "NOT_FOUND" })
     // Como Core, category e iconName se omiten cuando no tienen valor.
     const { id, name, category, iconName, brandColor, logoUrl } = business
-    return send(response, 200, { id, name, ...(category && { category }), ...(iconName && { iconName }), brandColor, logoUrl })
+    return send(response, 200, { id, name, ...(category && { category }), ...(iconName && { iconName }), brandColor, logoUrl, hasUploadedLogo: Boolean(business.hasUploadedLogo || logoUrl) })
   }
 
   const activation = pathname.match(/^\/v1\/businesses\/([A-Za-z0-9_-]{1,120})\/products\/([a-z]+)$/)
