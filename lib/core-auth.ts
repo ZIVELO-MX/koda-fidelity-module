@@ -164,6 +164,23 @@ export async function createCoreBusiness(input: { name: string; category?: strin
 }
 
 /**
+ * Activa Fidelity en el negocio de Core con la sesión de la petición. Core lo
+ * exige a un administrador y es idempotente, así que reintentar es seguro.
+ */
+export async function activateCoreFidelity(businessId: string) {
+  const session = await getKodaSessionCookie()
+  if (!session) throw new Error("No hay sesión Koda")
+  const response = await fetch(new URL(`/v1/businesses/${encodeURIComponent(businessId)}/products/fidelity`, core()), {
+    method: "PUT", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),
+    headers: { origin: productOrigin(), cookie: session },
+  })
+  if (!response.ok) {
+    const result: { error?: string } = await response.json().catch(() => ({}))
+    throw new CoreAuthError(result.error, response.status)
+  }
+}
+
+/**
  * Borra la identidad en Core al cerrar una cuenta. Core responde 204 también si
  * ya no existía. La credencial es exclusiva del worker de cierre.
  */
