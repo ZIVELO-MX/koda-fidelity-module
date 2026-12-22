@@ -37,7 +37,7 @@ export async function getKodaSessionCookie() {
 }
 
 const coreMe = z.object({
-  user: z.object({ id: z.string().min(1), email: z.string().nullable(), name: z.string().nullable() }),
+  user: z.object({ id: z.string().min(1), email: z.string().nullable(), name: z.string().nullable(), emailVerified: z.boolean().optional() }),
   businesses: z.array(z.object({ id: z.string(), name: z.string(), role: z.string(), products: z.array(z.string()) })),
 })
 
@@ -45,8 +45,11 @@ export type CoreUser = {
   id: string
   email?: string
   name?: string
-  // Core solo entrega sesión a cuentas con el correo verificado.
-  email_confirmed_at: string
+  /** undefined si Core todavía no informa el estado del correo. */
+  emailVerified?: boolean
+  // Vacío solo cuando Core dice que el correo está sin verificar. En production
+  // el directorio da sesión también a esas cuentas.
+  email_confirmed_at?: string
 }
 type UserResult = { data: { user: CoreUser | null }; error: Error | null }
 
@@ -62,7 +65,8 @@ async function readUser(cookie: string | undefined): Promise<UserResult> {
     if (!response.ok) throw new Error(`Koda Core respondió ${response.status}`)
     const { user } = coreMe.parse(await response.json())
     return {
-      data: { user: { id: user.id, email: user.email ?? undefined, name: user.name ?? undefined, email_confirmed_at: coreVerified } },
+      data: { user: { id: user.id, email: user.email ?? undefined, name: user.name ?? undefined, emailVerified: user.emailVerified,
+        email_confirmed_at: user.emailVerified === false ? undefined : coreVerified } },
       error: null,
     }
   } catch (error) {
@@ -95,7 +99,7 @@ export class CoreAuthError extends Error {
  * Llama a una ruta de sesión de Core y pasa al navegador cada Set-Cookie que
  * devuelve, con sus atributos, en el dominio de Fidelity.
  */
-export async function postCoreSession(path: "login" | "logout" | "signup" | "password-reset/request" | "password-reset",
+export async function postCoreSession(path: "login" | "logout" | "signup" | "password-reset/request" | "password-reset" | "verification-email",
   body: Record<string, unknown>, withSession = false) {
   const requestHeaders = new Headers({ "content-type": "application/json", origin: productOrigin() })
   if (withSession) {
