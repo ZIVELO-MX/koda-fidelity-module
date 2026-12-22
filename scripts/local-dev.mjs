@@ -55,7 +55,9 @@ if ((process.env.AUTH_SECURITY_SECRET ?? "").length < 32) {
 }
 
 // Process env gana sobre los archivos .env de Next.
-const env = { ...process.env, NEXT_PUBLIC_BASE_URL: appUrl, KODA_CORE_URL: coreUrl, PORT: "3000" }
+const env = { ...process.env, NEXT_PUBLIC_BASE_URL: appUrl, KODA_CORE_URL: coreUrl, PORT: "3000",
+  // El mismo valor fijo que usan Core y los simuladores en local.
+  KODA_FIDELITY_SIGNUP_TOKEN: process.env.KODA_FIDELITY_SIGNUP_TOKEN || "local-koda-fidelity-signup-token-sin-valor-real" }
 
 // Responde con el modo del Core que ocupa el puerto 3100: "demo-amplify" o
 // "demo" para Core, "mock" para un simulador, o undefined si nadie responde.
@@ -88,6 +90,7 @@ async function startCoreMock() {
   run("docker", ["run", "--detach", "--name", mockContainer, "--publish", "127.0.0.1:3100:3100",
     "--env", `KODA_LOCAL_DEMO_PASSWORD=${process.env.FID_LOCAL_DEMO_PASSWORD}`,
     "--env", `KODA_DEMO_SUBJECTS=${readFileSync(subjectsFile, "utf8")}`,
+    "--env", `KODA_FIDELITY_SIGNUP_TOKEN=${env.KODA_FIDELITY_SIGNUP_TOKEN}`,
     "--env", `KODA_FIDELITY_ORIGIN=${appUrl}`, "--env", `KODA_MENU_ORIGIN=${menuOrigin}`,
     "--volume", `${resolve("local/koda-core-mock")}:/app:ro`, "--volume", `${mockVolume}:/data`,
     "node:22-alpine", "node", "/app/server.mjs"])
@@ -146,7 +149,7 @@ async function startCore() {
     // escribe sus subjects en su checkout.
     core = spawn(process.execPath, [coreScript], {
       cwd: coreRoot, stdio: "inherit",
-      env: { ...process.env, KODA_FIDELITY_ORIGIN: appUrl, KODA_MENU_ORIGIN: menuOrigin,
+      env: { ...process.env, KODA_FIDELITY_SIGNUP_TOKEN: env.KODA_FIDELITY_SIGNUP_TOKEN, KODA_FIDELITY_ORIGIN: appUrl, KODA_MENU_ORIGIN: menuOrigin,
         KODA_LOCAL_DEMO_PASSWORD: process.env.FID_LOCAL_DEMO_PASSWORD },
     })
     await new Promise((resolve, reject) => {

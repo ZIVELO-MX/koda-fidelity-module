@@ -82,9 +82,8 @@ export function SignupForm({ isInviteOnly }: { isInviteOnly: boolean }) {
       <Card className="w-full max-w-md auth-card-enter rounded-[14px] border-border/60 shadow-[0_12px_32px_rgba(28,27,23,0.12),0_2px_4px_rgba(28,27,23,0.04)]">
         <CardHeader className="text-center">
           <CardTitle asChild>
-            <h1 className="text-2xl">¡Cuenta creada!</h1>
+            <h1 className="text-2xl">{state.confirmEmail ? "Revisa tu correo" : "Registro recibido"}</h1>
           </CardTitle>
-          <CardDescription>{state.confirmEmail ? "Revisa tu correo para confirmar tu cuenta" : "Ya puedes iniciar sesión"}</CardDescription>
         </CardHeader>
         <CardContent className="text-center space-y-4">
           <div className="mail-bounce w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
@@ -92,8 +91,8 @@ export function SignupForm({ isInviteOnly }: { isInviteOnly: boolean }) {
           </div>
           <p className="text-sm text-muted-foreground">
             {state.confirmEmail
-              ? "Te enviamos un correo de confirmación. Haz clic en el enlace para activar tu cuenta."
-              : "Entra con tu correo y contraseña. Si ya tenías una cuenta Koda, usa la contraseña de siempre."}
+              ? "Si es nuevo, te enviamos un enlace para confirmar tu cuenta; si ya tenías una, te enviamos cómo entrar."
+              : "Si tu correo es nuevo, ya puedes iniciar sesión; si ya tenías una cuenta, te enviamos cómo entrar."}
           </p>
         </CardContent>
         <CardFooter className="justify-center text-sm text-muted-foreground">
