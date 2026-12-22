@@ -77,6 +77,14 @@ export async function getCoreUser(request?: Request) {
   return request ? readUser(sessionCookieFrom(request.headers.get("cookie"))) : currentUser()
 }
 
+/**
+ * El usuario de una sesión que Core acaba de emitir. En la misma petición, la
+ * cookie nueva solo está en la respuesta, no en las cabeceras de entrada.
+ */
+export async function getCoreUserForSession(cookie: string | undefined) {
+  return readUser(cookie)
+}
+
 export class CoreAuthError extends Error {
   constructor(readonly code: string | undefined, readonly status: number) {
     super("Koda Core rechazó la operación")
@@ -102,7 +110,7 @@ export async function postCoreSession(path: "login" | "logout" | "signup" | "pas
   if (!response.ok) throw new CoreAuthError(result.error, response.status)
 
   const jar = await cookies()
-  let session = false
+  let session: string | undefined
   for (const line of response.headers.getSetCookie()) {
     const [pair, ...attributes] = line.split(";").map(part => part.trim())
     const index = pair.indexOf("=")
@@ -119,9 +127,40 @@ export async function postCoreSession(path: "login" | "logout" | "signup" | "pas
       sameSite: sameSite === "strict" || sameSite === "none" ? sameSite : "lax",
       maxAge: seconds === undefined ? undefined : Number(seconds),
     })
-    session ||= Boolean(value) && seconds !== "0"
+    if (value && seconds !== "0") session ??= pair
   }
+  // `session` es la cookie tal como Core la emitió, para consultar /v1/me en
+  // esta misma petición.
   return { session }
+}
+
+const createdBusiness = z.object({ id: z.string().regex(/^[A-Za-z0-9_-]{1,120}$/), role: z.string() })
+
+/**
+ * Crea el negocio del alta en Core con la sesión de la petición, o devuelve el
+ * que ya tenía la cuenta (Core reutiliza la membresía), así que reintentar
+ * conserva el ID. Fidelity guarda su negocio con ese mismo ID.
+ */
+export async function createCoreBusiness(input: { name: string; category?: string; iconName?: string }) {
+  const session = await getKodaSessionCookie()
+  if (!session) throw new Error("No hay sesión Koda")
+  const body = {
+    name: input.name.trim().slice(0, 80),
+    ...(input.category && { category: input.category.trim().slice(0, 80) }),
+    // Core solo acepta íconos con letras minúsculas, números y guiones.
+    ...(input.iconName && /^[a-z0-9-]{1,48}$/.test(input.iconName) && { iconName: input.iconName }),
+  }
+  const response = await fetch(new URL("/v1/businesses", core()), {
+    method: "POST", body: JSON.stringify(body), cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),
+    headers: { "content-type": "application/json", origin: productOrigin(), cookie: session },
+  })
+  if (!response.ok) {
+    const result: { error?: string } = await response.json().catch(() => ({}))
+    throw new CoreAuthError(result.error, response.status)
+  }
+  const created = createdBusiness.parse(await response.json())
+  if (created.role !== "admin") throw new CoreAuthError("NOT_ADMIN", 403)
+  return created.id
 }
 
 /**

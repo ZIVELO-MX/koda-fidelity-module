@@ -4,6 +4,7 @@ import { resolveFinish, resolveTheme } from "@/lib/card-themes"
 import { activateManualSubscription } from "@/lib/account-lifecycle"
 import { normalizeBusinessLogo, uploadBusinessLogo } from "@/lib/business-logo-storage"
 import { isAmplifyDemo, isOnboardingSelfActivationEnabled } from "@/lib/config"
+import { createCoreBusiness } from "@/lib/core-auth"
 
 type Db = PrismaClient
 const categories = ["Café", "Restaurante", "Retail", "Belleza", "Salud y bienestar", "Servicios profesionales", "Entretenimiento", "Otro"]
@@ -162,12 +163,18 @@ export async function advanceOnboarding(db: Db, authUserId: string, action: stri
     const logo = !linkedBusiness && typeof businessDraft.logo === "string" && businessDraft.logo ? await normalizeBusinessLogo(businessDraft.logo) : null
     const stampsRequired = Number(cardDraft.stampsRequired)
     if (!Number.isInteger(stampsRequired) || stampsRequired < 1 || stampsRequired > 100) throw new ValidationError("La tarjeta debe tener entre 1 y 100 sellos")
+    // Koda Core es dueño de los negocios: el alta lo crea primero en Core y
+    // Fidelity guarda el suyo con el mismo ID. Si la transacción falla, Core
+    // devuelve el mismo negocio al reintentar.
+    const coreBusinessId = linkedBusiness || user.businessId
+      ? undefined
+      : await createCoreBusiness({ name, category: category?.name, iconName })
     const created = await db.$transaction(async (tx) => {
       const claimed = await tx.onboardingProgress.updateMany({ where: { id: progress.id, draftVersion }, data: { draftVersion: { increment: 1 } } })
       if (claimed.count !== 1) throw new ConflictError("El borrador cambió; recarga el onboarding")
       const business = linkedBusiness ?? (user.businessId
         ? await tx.business.update({ where: { id: user.businessId }, data: { name, categoryId: category?.id, iconName } })
-        : await tx.business.create({ data: { name, categoryId: category?.id, email: user.email, iconName } }))
+        : await tx.business.create({ data: { id: coreBusinessId, name, categoryId: category?.id, email: user.email, iconName } }))
       if (!user.businessId) await tx.user.update({ where: { id: user.id }, data: { businessId: business.id } })
       // Onboarding grants temporary Pro access for configuration. The card
       // remains a draft until support activates the account.

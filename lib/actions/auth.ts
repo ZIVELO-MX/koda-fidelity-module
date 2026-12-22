@@ -1,13 +1,12 @@
 "use server"
 
 import { config } from "@/lib/config"
-import { CoreAuthError, postCoreSession } from "@/lib/core-auth"
+import { CoreAuthError, getCoreUserForSession, postCoreSession } from "@/lib/core-auth"
 import { siteConfig } from "@/lib/site-config"
 import { prisma } from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { resolveEntryDestination } from "@/lib/entry-destination"
-import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { enforceRateLimit, normalizeEmail } from "@/lib/auth-security"
 import { provisionSignup } from "@/lib/signup-provisioning"
 import { cookies, headers } from "next/headers"
@@ -27,6 +26,7 @@ export async function login(_prev: AuthResult, formData: FormData): Promise<Auth
   if (!email || !password) return { error: "Correo y contraseña requeridos" }
 
   const requestId = randomUUID()
+  let session: string | undefined
   try {
     const requestHeaders = await headers()
     await enforceRateLimit("login-identity", normalizeEmail(email), 10, 15 * 60 * 1000)
@@ -34,6 +34,7 @@ export async function login(_prev: AuthResult, formData: FormData): Promise<Auth
     // En local, Core reinicia Onboarding y Alta nueva al iniciar su sesión.
     const signedIn = await postCoreSession("login", { email: normalizeEmail(email), password })
     if (!signedIn.session) throw new Error("Koda Core no devolvió una sesión")
+    session = signedIn.session
   } catch (err) {
     const kind = classifyLoginError(err)
     if (kind === "invalid_credentials") {
@@ -50,7 +51,8 @@ export async function login(_prev: AuthResult, formData: FormData): Promise<Auth
     return { error: `No fue posible iniciar sesión temporalmente. Código de referencia: ${requestId}` }
   }
 
-  const { data: { user } } = await getCurrentAuthUser()
+  // La sesión recién emitida todavía no viene en la petición: se consulta con ella.
+  const { data: { user } } = await getCoreUserForSession(session)
   if (user?.email) {
     const intent = await prisma.signupIntent.findUnique({ where: { email: normalizeEmail(user.email) } })
     // Core solo entrega sesión a correos verificados, así que la intención de
