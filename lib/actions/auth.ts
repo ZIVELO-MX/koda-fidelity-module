@@ -1,7 +1,7 @@
 "use server"
 
-import { config, isAmplifyDemo } from "@/lib/config"
-import { postAmplifyAuth } from "@/lib/amplify-auth"
+import { config } from "@/lib/config"
+import { CoreAuthError, postCoreSession } from "@/lib/core-auth"
 import { siteConfig } from "@/lib/site-config"
 import { prisma } from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
@@ -10,10 +10,8 @@ import { resolveEntryDestination } from "@/lib/entry-destination"
 import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { enforceRateLimit, normalizeEmail } from "@/lib/auth-security"
 import { provisionSignup } from "@/lib/signup-provisioning"
-import { headers } from "next/headers"
+import { cookies, headers } from "next/headers"
 import { randomUUID } from "node:crypto"
-import { resetCoreDemoProfile } from "@/lib/core-menu-link"
-import { localDemoProfiles } from "@/lib/local-demo-profiles"
 import { classifyLoginError } from "@/lib/auth-errors"
 import { reglaQueFalta } from "@/lib/reglas-de-contrasena"
 import { RateLimitError, safeNextPath } from "@/lib/api-utils"
@@ -33,9 +31,9 @@ export async function login(_prev: AuthResult, formData: FormData): Promise<Auth
     const requestHeaders = await headers()
     await enforceRateLimit("login-identity", normalizeEmail(email), 10, 15 * 60 * 1000)
     await enforceRateLimit("login-ip", requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown", 30, 15 * 60 * 1000)
-    const signedIn = await postAmplifyAuth("sign-in/email", { email: normalizeEmail(email), password })
-    if (!signedIn.session) throw new Error("Amplify Auth no devolvió una sesión")
-    if (normalizeEmail(email) === localDemoProfiles.alta.email) await resetCoreDemoProfile()
+    // En local, Core reinicia Onboarding y Alta nueva al iniciar su sesión.
+    const signedIn = await postCoreSession("login", { email: normalizeEmail(email), password })
+    if (!signedIn.session) throw new Error("Koda Core no devolvió una sesión")
   } catch (err) {
     const kind = classifyLoginError(err)
     if (kind === "invalid_credentials") {
@@ -55,7 +53,9 @@ export async function login(_prev: AuthResult, formData: FormData): Promise<Auth
   const { data: { user } } = await getCurrentAuthUser()
   if (user?.email) {
     const intent = await prisma.signupIntent.findUnique({ where: { email: normalizeEmail(user.email) } })
-    if (intent?.status === "pending" && (intent.authUserId === user.id || (!isAmplifyDemo() && !intent.authUserId && user.email_confirmed_at))) {
+    // Core solo entrega sesión a correos verificados, así que la intención de
+    // registro con ese correo pertenece a esta cuenta.
+    if (intent?.status === "pending" && (intent.authUserId === user.id || (!intent.authUserId && user.email_confirmed_at))) {
       await prisma.signupIntent.updateMany({ where: { id: intent.id, authUserId: null }, data: { authUserId: user.id } })
       await provisionSignup(user.id)
     }
@@ -80,7 +80,7 @@ export async function updatePassword(_prev: AuthResult, formData: FormData): Pro
   const token = formData.get("recoveryToken")
   if (typeof token !== "string" || !token) return { error: "Solicita un enlace para restablecer tu contraseña." }
   try {
-    await postAmplifyAuth("reset-password", { token, newPassword: password })
+    await postCoreSession("password-reset", { token, newPassword: password })
   } catch {
     return { error: "El enlace no se pudo usar. Solicita uno nuevo." }
   }
@@ -124,29 +124,18 @@ export async function signup(_prev: AuthResult, formData: FormData): Promise<Aut
     return { error: `No pudimos preparar tu registro. Inténtalo de nuevo. Código de referencia: ${requestId}` }
   }
 
-  const destination = safeNextPath(next, accountType === "CUSTOMER" ? "/dashboard/my-cards" : "/onboarding")
-  let user: { id: string } | null
+  // Core verifica el correo antes de dar sesión: el enlace regresa a /login y el
+  // primer inicio de sesión aprovisiona la cuenta con la intención guardada.
   try {
-    const callback = new URL("/login", siteConfig.url)
-    callback.searchParams.set("next", destination)
-    const result = await postAmplifyAuth("sign-up/email", {
-      email: normalizedEmail, password, name: name || normalizedEmail.split("@")[0], callbackURL: callback.href,
-    })
-    if (!result.session) return { success: true }
-    user = result.user ?? null
+    await postCoreSession("signup", { email: normalizedEmail, password, name: name || normalizedEmail.split("@")[0] })
   } catch (error) {
+    if (error instanceof CoreAuthError && error.code === "SIGNUP_DISABLED") {
+      return { error: "El registro está apagado en este Core local. Usa Demos → Alta nueva." }
+    }
     logSignupFailure("signup_exception", requestId, error)
     return { error: `No pudimos conectar con el servicio de registro. Inténtalo de nuevo. Código de referencia: ${requestId}` }
   }
-
-  if (!user) {
-    logSignupFailure("signup_missing_user", requestId)
-    return { error: `No pudimos crear tu cuenta por un problema temporal. Inténtalo de nuevo. Código de referencia: ${requestId}` }
-  }
-  await prisma.signupIntent.update({ where: { email: normalizedEmail }, data: { authUserId: user.id } })
-  await provisionSignup(user.id)
-  revalidatePath("/")
-  redirect(destination)
+  return { success: true }
 }
 
 function logSignupFailure(stage: string, requestId: string, error?: unknown) {
@@ -171,7 +160,7 @@ export async function sendPasswordReset(_prev: AuthResult, formData: FormData): 
     // El destino dice a qué viene, para que la pantalla no le pida un apodo a
     // quien solo va a cambiar su contraseña.
     const recovery = new URL("/dashboard/update-password?reason=recovery", siteConfig.url)
-    await postAmplifyAuth("request-password-reset", { email: normalizeEmail(email), redirectTo: recovery.href })
+    await postCoreSession("password-reset/request", { email: normalizeEmail(email), redirectTo: recovery.href })
     return { success: true }
   } catch (err) {
     if (err instanceof RateLimitError) return { error: DEMASIADOS_INTENTOS }
@@ -184,7 +173,12 @@ export async function sendPasswordReset(_prev: AuthResult, formData: FormData): 
 }
 
 export async function logout() {
-  await postAmplifyAuth("sign-out", {}, true)
+  await postCoreSession("logout", {}, true).catch(error => {
+    // La cookie local se borra aunque Core no responda.
+    console.error("[logout] Koda Core no cerró la sesión", { status: error instanceof CoreAuthError ? error.status : undefined })
+  })
+  const jar = await cookies()
+  for (const name of ["__Host-amplifygen3.session_token", "__Secure-amplifygen3.session_token", "amplifygen3.session_token"]) jar.delete(name)
   revalidatePath("/login")
   redirect("/login")
 }

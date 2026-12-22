@@ -23,11 +23,10 @@ entorno de nuevo (redeploy) para que el cómputo tome el valor.
 
 | Variable | Qué controla | Valores | Por defecto | Aplicar un cambio |
 | --- | --- | --- | --- | --- |
-| `AMPLIFY_BACKEND_URL` | Backend de Amplify para Auth y base de datos. Sin ella, Prisma usa `DATABASE_URL` (pruebas y scripts) y Auth falla al usarse. | URL | ninguno | Redeploy |
-| `AMPLIFY_BACKEND_PUBLISHABLE_KEY` | Clave pública de Amplify Auth. | texto | ninguno | Redeploy |
-| `KODA_CORE_URL` | Origen HTTPS de Core. Habilita la entrada con cuenta Koda en el registro abierto. En desarrollo también admite el Core simulado en loopback por HTTP (`pnpm local:dev --core-mock`). | URL | sin vínculo a Core | Build nuevo |
+| `AMPLIFY_BACKEND_URL` | Backend de Amplify para la base de datos. Sin ella, Prisma usa `DATABASE_URL` (pruebas y scripts). | URL | ninguno | Redeploy |
+| `KODA_CORE_URL` | Origen HTTPS de Koda Core, dueño de la identidad: inicio de sesión, registro, recuperación, `/v1/me` y acceso a Menu. Sin ella no se puede iniciar sesión. En desarrollo también admite Core o su simulado en loopback por HTTP. | URL | ninguno | Build nuevo |
+| `KODA_FIDELITY_DELETE_USER_TOKEN` | Credencial con la que el cierre de cuenta borra la identidad en Core (`DELETE /v1/internal/users/{subjectId}`). Secreto: solo en el gestor de secretos del entorno. Sin ella las tareas de borrado quedan fallidas y se reintentan. | texto | ninguno | Redeploy |
 | `KODA_MENU_PANEL_ORIGIN` | Origen HTTPS del panel al que lleva **Abrir Koda Menu**. | URL | sin enlace a Menú | Redeploy |
-| `KODA_IDENTITY_BACKEND_URL`, `KODA_IDENTITY_PUBLISHABLE_KEY` | Directorio alternativo de Amplify Auth. Se configuran juntos. Producción conserva el directorio de Fidelity. | URL y clave pública | directorio de Fidelity | Redeploy |
 | `NEXT_PUBLIC_BASE_URL` | Origen del sitio: canonical, Open Graph, sitemap, enlaces de alta y recuperación y logos del QR. | URL sin `/` final | `AMPLIFY_APP_URL`; en local `http://localhost:3000`. En producción, sin ninguna, el build falla. | Build nuevo |
 | `AMPLIFY_APP_URL` | Respaldo de `NEXT_PUBLIC_BASE_URL` en el servidor. La define Amplify. | URL o dominio | ninguno | Build nuevo |
 | `BUCKET_NAME`, `BUCKET_REGION` | Bucket S3 de avatares (`avatars/`) y logos (`business-logos/`). Los suministra la integración S3 de Amplify. | nombre y región | ninguno: subir o leer un archivo falla | Redeploy |

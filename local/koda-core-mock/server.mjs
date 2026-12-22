@@ -9,8 +9,10 @@
 // `/v1/demo/reset`. Debe coincidir con el simulador de Menu, porque el primero
 // que ocupa el puerto 3100 sirve a las dos apps.
 //
-// Mientras Fidelity inicie sesión con Amplify Auth, el simulador también acepta
-// esa cookie y la valida contra Amplify local (AMPLIFY_AUTH_URL).
+// Los IDs de las cuentas demo son los subjects de Core (KODA_DEMO_SUBJECTS, el
+// contenido de .local/core-demo-subjects.json de koda-core) para que Fidelity y
+// Menu reconozcan a los mismos usuarios al pasar de Core al simulador. Sin Core,
+// usa los de demo-subjects.json, que también siembra Fidelity.
 import { createServer } from "node:http"
 import { createHash, randomBytes } from "node:crypto"
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs"
@@ -19,9 +21,8 @@ import { dirname } from "node:path"
 const port = Number(process.env.PORT ?? 3100)
 const demoPassword = process.env.KODA_LOCAL_DEMO_PASSWORD || "Koda1234!"
 const stateFile = process.env.STATE_FILE ?? "/data/state.json"
-const amplifyAuthUrl = process.env.AMPLIFY_AUTH_URL || undefined
-const amplifyKey = process.env.AMPLIFY_PUBLISHABLE_KEY ?? ""
-const amplifyOrigin = process.env.AMPLIFY_ORIGIN ?? "http://localhost:3002"
+const subjects = JSON.parse(process.env.KODA_DEMO_SUBJECTS
+  || readFileSync(new URL("./demo-subjects.json", import.meta.url), "utf8"))
 const cookieName = "amplifygen3.session_token"
 // Igual que el Core local independiente: los POST de sesión, las escrituras de
 // negocio y el reinicio demo se aceptan desde los orígenes de Fidelity y Menu o
@@ -50,11 +51,11 @@ const demoBusinesses = {
   "demo-onboarding": { id: "demo-onboarding", name: "Negocio Nuevo", category: null, iconName: null, brandColor: "#ff6b35", logoUrl: null, products: ["fidelity"] },
 }
 const demos = {
-  "admin.demo@example.com": { id: "local-demo-owner", name: "Administración Demo", membership: { businessId: "demo-negocio", role: "admin" } },
-  "sellador.demo@example.com": { id: "local-demo-member", name: "Sellador Demo", membership: { businessId: "demo-negocio", role: "member" } },
-  "cliente.demo@example.com": { id: "local-demo-customer", name: "Cliente Demo", membership: null },
-  "onboarding.demo@example.com": { id: "local-demo-onboarding", name: "Onboarding Demo", membership: { businessId: "demo-onboarding", role: "admin" } },
-  "alta.demo@example.com": { id: "local-demo-signup", name: "Alta Demo", membership: null },
+  "admin.demo@example.com": { id: subjects["admin.demo@example.com"], name: "Administración Demo", membership: { businessId: "demo-negocio", role: "admin" } },
+  "sellador.demo@example.com": { id: subjects["sellador.demo@example.com"], name: "Sellador Demo", membership: { businessId: "demo-negocio", role: "member" } },
+  "cliente.demo@example.com": { id: subjects["cliente.demo@example.com"], name: "Cliente Demo", membership: null },
+  "onboarding.demo@example.com": { id: subjects["onboarding.demo@example.com"], name: "Onboarding Demo", membership: { businessId: "demo-onboarding", role: "admin" } },
+  "alta.demo@example.com": { id: subjects["alta.demo@example.com"], name: "Alta Demo", membership: null },
 }
 // Menu llama Negocio al administrador; es la misma cuenta.
 const aliases = { "negocio.demo@example.com": "admin.demo@example.com" }
@@ -70,7 +71,10 @@ function load() {
 const state = load()
 for (const [id, business] of Object.entries(demoBusinesses)) state.businesses[id] ??= structuredClone(business)
 for (const [email, demo] of Object.entries(demos)) {
+  if (!demo.id) throw new Error(`Falta el subject de ${email}`)
   state.accounts[email] ??= { ...structuredClone(demo), passwordHash: null }
+  // Los subjects cambian si Core recrea su directorio.
+  state.accounts[email].id = demo.id
   state.accounts[email].demo = true
 }
 function save() {
@@ -124,38 +128,10 @@ function startSession(response, email) {
   return send(response, 200, { ok: true }, { "Set-Cookie": `${cookieName}=${value}; Path=/; HttpOnly; SameSite=Lax` })
 }
 
-// Sesiones de Amplify Auth (Fidelity todavía entra con Amplify): se validan una
-// vez contra Amplify local y se recuerdan unos minutos.
-const amplifySessions = new Map()
-async function amplifyEmail(token) {
-  if (!amplifyAuthUrl) return undefined
-  const cached = amplifySessions.get(token)
-  if (cached && cached.until > Date.now()) return cached.email
-  try {
-    const reply = await fetch(new URL("/auth/get-session", amplifyAuthUrl), {
-      headers: { cookie: `${cookieName}=${encodeURIComponent(token)}`, apikey: amplifyKey, origin: amplifyOrigin },
-      signal: AbortSignal.timeout(3000),
-    })
-    const email = reply.ok ? (await reply.json())?.user?.email?.toLowerCase() : undefined
-    if (!email) return undefined
-    amplifySessions.set(token, { email, until: Date.now() + 5 * 60_000 })
-    return email
-  } catch {
-    return undefined
-  }
-}
-
-async function currentEmail(request) {
+function currentEmail(request) {
   const token = sessionToken(request)
   if (!token) return undefined
-  const email = state.sessions[token] ?? canonical(await amplifyEmail(token) ?? "")
-  if (!email) return undefined
-  // Una cuenta de Amplify que el simulador no conocía entra sin negocio.
-  if (!state.accounts[email]) {
-    state.accounts[email] = { id: newId("user"), name: email.split("@")[0], passwordHash: null, membership: null }
-    save()
-  }
-  return email
+  return state.sessions[token]
 }
 
 const validEmail = value => typeof value === "string" && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
@@ -246,7 +222,7 @@ createServer(async (request, response) => {
     return send(response, 200, { ok: true })
   }
 
-  const email = await currentEmail(request)
+  const email = currentEmail(request)
   const account = email && state.accounts[email]
   if (!account) return send(response, 401, { error: "SIGN_IN_REQUIRED" })
   const membership = account.membership

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { getKodaSessionCookie } from "@/lib/amplify-auth"
+import { getKodaSessionCookie } from "@/lib/core-auth"
 
 const request = vi.hoisted(() => ({ cookie: "" }))
 vi.mock("next/headers", () => ({

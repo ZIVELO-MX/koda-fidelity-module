@@ -9,7 +9,7 @@ const { signIn, getUser, memberFind, customerFind, rateLimit, redirect } = vi.ho
   redirect: vi.fn(),
 }))
 
-vi.mock("@/lib/amplify-auth", () => ({ postAmplifyAuth: signIn }))
+vi.mock("@/lib/core-auth", () => ({ postCoreSession: signIn, CoreAuthError: class CoreAuthError extends Error {} }))
 vi.mock("@/lib/config", () => ({ isAmplifyDemo: () => false, config: { isInviteOnly: false } }))
 vi.mock("@/lib/prisma", () => ({
   prisma: {

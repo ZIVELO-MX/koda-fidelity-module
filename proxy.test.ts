@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { NextRequest } from "next/server"
 
 const { getUser } = vi.hoisted(() => ({ getUser: vi.fn() }))
-vi.mock("@/lib/amplify-auth", () => ({ getAmplifyUser: getUser }))
+vi.mock("@/lib/core-auth", () => ({ getCoreUser: getUser }))
 
 import { proxy } from "./proxy"
 
