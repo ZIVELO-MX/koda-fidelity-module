@@ -22,11 +22,37 @@ function irAlPasoDos(query: string) {
 describe("Tipo de cuenta en el registro", () => {
   afterEach(cleanup)
 
-  it("el alta que viene del QR de una tarjeta solo ofrece la cuenta de cliente", () => {
-    irAlPasoDos("accountType=CUSTOMER&next=/join/card-1")
+  it("el alta que viene del QR pide solo la contraseña, una vez y sin elegir tipo de cuenta", async () => {
+    vi.mocked(signup).mockResolvedValue({ success: true, confirmEmail: false })
+    params.current = new URLSearchParams("accountType=CUSTOMER&next=/join/card-1&name=Ana&email=ana@test.invalid")
+    render(<SignupForm isInviteOnly={false} />)
 
-    expect(screen.getByRole("radio", { name: /soy un cliente/i })).toBeChecked()
-    expect(screen.queryByRole("radio", { name: /soy un negocio/i })).not.toBeInTheDocument()
+    expect(screen.getByText("ana@test.invalid")).toBeInTheDocument()
+    expect(screen.queryByLabelText("Confirmar contraseña")).not.toBeInTheDocument()
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument()
+    const enviar = screen.getByRole("button", { name: "Obtener mi tarjeta" })
+    expect(enviar).toBeDisabled()
+    fireEvent.change(screen.getByLabelText("Contraseña"), { target: { value: "Clave-Segura1" } })
+    fireEvent.click(enviar)
+
+    await screen.findByRole("heading", { name: "Registro recibido" })
+    expect(Object.fromEntries(vi.mocked(signup).mock.lastCall![1])).toEqual({
+      accountType: "CUSTOMER", next: "/join/card-1", name: "Ana", email: "ana@test.invalid", password: "Clave-Segura1", confirm: "Clave-Segura1",
+    })
+  })
+
+  it.each(["&email=ana@test.invalid", "&name=Ana"])("pide los datos que falten en el enlace del QR (%s)", (datos) => {
+    params.current = new URLSearchParams(`accountType=CUSTOMER&next=/join/card-1${datos}`)
+    render(<SignupForm isInviteOnly={false} />)
+    expect(screen.getByLabelText("Tu nombre")).toBeInTheDocument()
+    expect(screen.getByLabelText("Correo electrónico")).toBeInTheDocument()
+  })
+
+  it("deja corregir el correo antes de crear la cuenta", () => {
+    params.current = new URLSearchParams("accountType=CUSTOMER&next=/join/card-1&name=Ana&email=ana@test.invalid")
+    render(<SignupForm isInviteOnly={false} />)
+    fireEvent.click(screen.getByRole("button", { name: "Cambiar" }))
+    expect(screen.getByLabelText("Correo electrónico")).toHaveValue("ana@test.invalid")
   })
 
   it("el registro normal sigue ofreciendo las dos opciones", () => {

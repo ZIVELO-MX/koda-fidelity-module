@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Check, Lock, Mail, Store, UserRound } from "lucide-react"
+import { Check, Eye, EyeOff, Lock, Mail, Store, UserRound } from "lucide-react"
 import { PasswordRequirements } from "@/components/auth/password-requirements"
+import { esAltaDesdeQr } from "@/lib/alta-estados"
 import { cumpleLasReglas } from "@/lib/reglas-de-contrasena"
 import { cn } from "@/lib/utils"
 
@@ -36,6 +37,12 @@ export function SignupForm({ isInviteOnly }: { isInviteOnly: boolean }) {
   if (loginEmail) loginParams.set("email", loginEmail)
   const loginQuery = loginParams.toString()
   const loginHref = loginQuery ? `/login?${loginQuery}` : "/login"
+
+  // Quien escaneó el QR ya dio su nombre y correo: solo le falta la contraseña.
+  const desdeQr = esAltaDesdeQr(searchParams.get("accountType"), nextPath)
+  const [name, setName] = useState(searchParams.get("name") ?? "")
+  const [editarDatos, setEditarDatos] = useState(!name.trim() || !email.includes("@"))
+  const [showPassword, setShowPassword] = useState(false)
 
   if (isInviteOnly) {
     return (
@@ -98,6 +105,91 @@ export function SignupForm({ isInviteOnly }: { isInviteOnly: boolean }) {
         <CardFooter className="justify-center text-sm text-muted-foreground">
           <Link href={loginHref} className="inline-flex min-h-11 items-center font-medium text-primary hover:underline">
             Ir a iniciar sesión
+          </Link>
+        </CardFooter>
+      </Card>
+    )
+  }
+
+  if (desdeQr) {
+    return (
+      <Card className="w-full max-w-md auth-card-enter rounded-[14px] border-border/60 shadow-[0_12px_32px_rgba(28,27,23,0.12),0_2px_4px_rgba(28,27,23,0.04)]">
+        <CardHeader className="text-center">
+          <CardTitle asChild>
+            <h1 className="text-2xl">Crea tu contraseña</h1>
+          </CardTitle>
+          <CardDescription>Con ella guardas tu tarjeta y tus sellos.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form action={formAction} className="space-y-4">
+            {state.error && (
+              <div role="alert" className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                {state.error}
+              </div>
+            )}
+            <input type="hidden" name="accountType" value="CUSTOMER" />
+            <input type="hidden" name="next" value={nextPath ?? ""} />
+            <input type="hidden" name="confirm" value={password} />
+
+            {editarDatos ? <>
+              <div className="space-y-2">
+                <Label htmlFor="name">Tu nombre</Label>
+                <Input id="name" name="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Escribe tu nombre" autoComplete="name" required maxLength={120} className="h-11" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="email">Correo electrónico</Label>
+                <Input id="email" name="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Escribe tu correo" autoComplete="username" required className="h-11" />
+              </div>
+            </> : (
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-muted px-4 py-2">
+                <div className="min-w-0">
+                  <p className="text-xs text-muted-foreground">Tu cuenta será</p>
+                  <p className="break-all text-sm font-medium">{email}</p>
+                </div>
+                <button type="button" onClick={() => setEditarDatos(true)} className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-primary hover:underline">
+                  Cambiar
+                </button>
+                <input type="hidden" name="name" value={name} />
+                {/* Con el correo en el formulario, el celular guarda la contraseña con su cuenta. */}
+                <input className="sr-only" type="email" name="email" value={email} autoComplete="username" tabIndex={-1} aria-hidden="true" readOnly />
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <Label htmlFor="password">Contraseña</Label>
+              <div className="relative">
+                <Input
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Crea una contraseña"
+                  required
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  className={cn("h-11 pr-12", allRequirementsMet && "border-primary")}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center text-muted-foreground hover:text-foreground"
+                  aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              <PasswordRequirements password={password} />
+            </div>
+
+            <Button type="submit" className="min-h-11 w-full" disabled={pending || !allRequirementsMet}>
+              {pending ? "Preparando tu tarjeta..." : "Obtener mi tarjeta"}
+            </Button>
+          </form>
+        </CardContent>
+        <CardFooter className="justify-center text-sm text-muted-foreground">
+          ¿Ya tienes cuenta?{" "}
+          <Link href={loginHref} className="ml-1 inline-flex min-h-11 items-center font-medium text-primary hover:underline">
+            Iniciar sesión
           </Link>
         </CardFooter>
       </Card>

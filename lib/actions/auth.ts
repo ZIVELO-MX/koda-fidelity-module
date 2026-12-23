@@ -13,6 +13,7 @@ import { provisionSignup } from "@/lib/signup-provisioning"
 import { cookies, headers } from "next/headers"
 import { randomUUID } from "node:crypto"
 import { classifyLoginError } from "@/lib/auth-errors"
+import { esAltaDesdeQr } from "@/lib/alta-estados"
 import { reglaQueFalta } from "@/lib/reglas-de-contrasena"
 import { RateLimitError, safeNextPath } from "@/lib/api-utils"
 
@@ -57,6 +58,13 @@ export async function login(_prev: AuthResult, formData: FormData): Promise<Auth
     return { error: `No fue posible iniciar sesión temporalmente. Código de referencia: ${requestId}` }
   }
 
+  const path = await destinoDeSesion(session, String(formData.get("next") ?? ""))
+  revalidatePath("/")
+  redirect(path)
+}
+
+/** Aplica el alta pendiente de la sesión que Core acaba de emitir y dice a dónde entra. */
+async function destinoDeSesion(session: string, requestedPath: string) {
   // La sesión recién emitida todavía no viene en la petición: se consulta con ella.
   const { data: { user } } = await getCoreUserForSession(session)
   if (user?.email) {
@@ -81,11 +89,9 @@ export async function login(_prev: AuthResult, formData: FormData): Promise<Auth
   }
 
   const destination = user ? await resolveEntryDestination(user.id) : { path: "/", required: false }
-  const next = safeNextPath(String(formData.get("next") ?? ""), destination.path)
+  const next = safeNextPath(requestedPath, destination.path)
   const connectKoda = next === "/onboarding/koda" && destination.path === "/onboarding"
-  if (destination.required && !connectKoda) redirect(destination.path)
-  revalidatePath("/")
-  redirect(next)
+  return destination.required && !connectKoda ? destination.path : next
 }
 
 export async function updatePassword(_prev: AuthResult, formData: FormData): Promise<AuthResult> {
@@ -128,10 +134,13 @@ export async function signup(_prev: AuthResult, formData: FormData): Promise<Aut
   const requestId = randomUUID()
   const normalizedEmail = normalizeEmail(email)
   const requestHeaders = await headers()
+  const desdeQr = esAltaDesdeQr(accountType, next)
   // Fuera de un try, el límite reventaba la acción y se veía una pantalla de error.
   try {
     await enforceRateLimit("signup-identity", normalizedEmail, 3, 60 * 60 * 1000)
-    await enforceRateLimit("signup-ip", requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown", 5, 60 * 60 * 1000)
+    // Los clientes de un local comparten el wifi, y con él la IP: con el límite
+    // de los negocios, el sexto registro de la hora se quedaba sin tarjeta.
+    await enforceRateLimit(desdeQr ? "signup-qr-ip" : "signup-ip", requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown", desdeQr ? 60 : 5, 60 * 60 * 1000)
   } catch (err) {
     if (err instanceof RateLimitError) return { error: DEMASIADOS_INTENTOS }
     throw err
@@ -163,7 +172,33 @@ export async function signup(_prev: AuthResult, formData: FormData): Promise<Aut
     logSignupFailure("signup_exception", requestId, error)
     return { error: `No pudimos conectar con el servicio de registro. Inténtalo de nuevo. Código de referencia: ${requestId}` }
   }
+  if (desdeQr && !isEmailConfirmationRequired()) {
+    const path = await entrarTrasElAlta(normalizedEmail, password, next, requestId)
+    if (path) {
+      revalidatePath("/")
+      redirect(path)
+    }
+  }
   return { success: true, confirmEmail: isEmailConfirmationRequired() }
+}
+
+/**
+ * Abre la sesión de quien se registró desde el QR, para que no escriba otra vez
+ * su contraseña. Si no se puede -- por ejemplo, el correo ya tenía cuenta con
+ * otra contraseña -- no dice por qué: queda la pantalla de «Registro recibido».
+ */
+async function entrarTrasElAlta(email: string, password: string, next: string, requestId: string) {
+  try {
+    // Con un correo que ya tenía cuenta esto es un intento de acceso, y cuenta como tal.
+    await enforceRateLimit("login-identity", email, 10, 15 * 60 * 1000)
+    const { session } = await postCoreSession("login", { email, password })
+    return session ? await destinoDeSesion(session, next) : null
+  } catch (error) {
+    if (!(error instanceof RateLimitError) && classifyLoginError(error) !== "invalid_credentials") {
+      logSignupFailure("auto_login", requestId, error)
+    }
+    return null
+  }
 }
 
 function logSignupFailure(stage: string, requestId: string, error?: unknown) {
