@@ -4,7 +4,7 @@ import { AccountReadOnlyError, ConflictError, ForbiddenError, NotFoundError, Val
 import { primaryReplacement, requireCardChangeConfirmation } from "@/lib/card-change-confirmation"
 import { isAmplifyDemo, isAutomaticProExpiryEnabled } from "@/lib/config"
 import { avatarBucket, removeAvatar } from "@/lib/avatar-storage"
-import { deleteCoreUser } from "@/lib/core-auth"
+import { closeCoreUser, retireCoreFidelity } from "@/lib/core-auth"
 
 type QueryDb = PrismaClient | Prisma.TransactionClient
 
@@ -476,13 +476,13 @@ async function prepareExecution(db: PrismaClient, closureId: string, businessId:
   return execution
 }
 
-async function runCleanupTask(db: PrismaClient, task: { id: string; kind: "BUSINESS_AVATAR" | "AUTH_USER"; subjectId: string; bucket: string | null; storagePath: string | null }) {
+async function runCleanupTask(db: PrismaClient, businessId: string, task: { id: string; kind: "BUSINESS_AVATAR" | "AUTH_USER"; subjectId: string; bucket: string | null; storagePath: string | null }) {
   try {
     if (task.kind === "BUSINESS_AVATAR") {
       await removeAvatar(task.bucket!, task.storagePath!)
     } else {
-      // Core borra la identidad y sus sesiones; responde 204 también si ya no existía.
-      await deleteCoreUser(task.subjectId)
+      // La cuenta Koda se comparte entre productos: Core decide si la borra o la conserva.
+      await closeCoreUser(task.subjectId, businessId)
     }
     await db.accountClosureCleanupTask.update({ where: { id: task.id }, data: { status: "COMPLETED", attempts: { increment: 1 }, completedAt: new Date(), lastError: null } })
     return true
@@ -517,9 +517,17 @@ export async function executeDueClosure(db: PrismaClient, businessId: string, no
   try {
     const execution = await prepareExecution(db, closure.id, closure.businessId, now)
     const tasks = await db.accountClosureCleanupTask.findMany({ where: { executionId: execution.id, status: { not: "COMPLETED" } } })
-    const results = await Promise.all(tasks.map((task) => runCleanupTask(db, task)))
+    const results = await Promise.all(tasks.map((task) => runCleanupTask(db, closure.businessId, task)))
     if (results.some((result) => !result)) throw new Error("Una o más tareas de limpieza fallaron")
+    // Al final: Core necesita ver qué productos usa el negocio para decidir sobre cada cuenta.
+    await retireCoreFidelity(closure.businessId)
     await db.$transaction(async (tx) => {
+      // Sin esto, quien vuelve a registrarse encontraría su alta anterior y no podría entrar.
+      const members = await tx.user.findMany({ where: { businessId: closure.businessId }, select: { email: true, authUserId: true } })
+      await tx.signupIntent.deleteMany({ where: { OR: [
+        { email: { in: members.map((member) => member.email) } },
+        { authUserId: { in: members.flatMap((member) => member.authUserId ? [member.authUserId] : []) } },
+      ] } })
       await tx.stampLog.updateMany({ where: { businessId: closure.businessId }, data: { businessId: null, cardId: null, customerId: null, cycleId: null } })
       await tx.business.delete({ where: { id: closure.businessId } })
       await tx.accountClosureExecution.update({ where: { id: execution.id }, data: { status: "COMPLETED", completedAt: now, leaseUntil: null, lastError: null } })

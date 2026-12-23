@@ -6,6 +6,9 @@ import { activateManualSubscription, cancelClosure, configurePrimaryCard, create
 import { latestPlanChangeNotice } from "@/lib/plan-change-notice"
 import { advanceOnboarding, ensureCategories, getOnboarding, saveDraft } from "../onboarding-service"
 
+// El CI no tiene Core: aquí se prueba la base de Fidelity.
+vi.mock("@/lib/core-auth", () => ({ closeCoreUser: vi.fn(), retireCoreFidelity: vi.fn() }))
+
 const integration = describe.skipIf(process.env.CI !== "true")
 
 integration("account lifecycle PostgreSQL integration", () => {

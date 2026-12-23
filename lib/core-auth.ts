@@ -111,8 +111,8 @@ export async function postCoreSession(path: "login" | "logout" | "signup" | "pas
     const ip = clientIp(await headers())
     if (ip) requestHeaders.set("x-koda-client-ip", ip)
   }
-  // Con esta credencial, Core dice al servidor si la cuenta es nueva. Ese dato no
-  // debe llegar al navegador.
+  // Con esta credencial, Core dice al servidor si la cuenta es nueva y cuál es su
+  // ID. Esos datos no deben llegar al navegador.
   const signupToken = process.env.KODA_FIDELITY_SIGNUP_TOKEN
   if (path === "signup" && signupToken) requestHeaders.set("authorization", `Bearer ${signupToken}`)
   if (withSession) {
@@ -123,7 +123,7 @@ export async function postCoreSession(path: "login" | "logout" | "signup" | "pas
     method: "POST", headers: requestHeaders, body: JSON.stringify(body), cache: "no-store", redirect: "error",
     signal: AbortSignal.timeout(10000),
   })
-  const result: { error?: string; created?: unknown } = await response.json().catch(() => ({}))
+  const result: { error?: string; created?: unknown; userId?: unknown } = await response.json().catch(() => ({}))
   if (!response.ok) throw new CoreAuthError(result.error, response.status)
 
   const jar = await cookies()
@@ -148,7 +148,7 @@ export async function postCoreSession(path: "login" | "logout" | "signup" | "pas
   }
   // `session` es la cookie tal como Core la emitió, para consultar /v1/me en
   // esta misma petición.
-  return { session, created: typeof result.created === "boolean" ? result.created : undefined }
+  return { session, newUserId: result.created === true && typeof result.userId === "string" && result.userId ? result.userId : undefined }
 }
 
 const createdBusiness = z.object({ id: z.string().regex(/^[A-Za-z0-9_-]{1,120}$/), role: z.string() })
@@ -209,16 +209,25 @@ export async function activateCoreFidelity(businessId: string) {
   }
 }
 
-/**
- * Borra la identidad en Core al cerrar una cuenta. Core responde 204 también si
- * ya no existía. La credencial es exclusiva del worker de cierre.
- */
-export async function deleteCoreUser(subjectId: string) {
+async function requestCoreClosure(path: string) {
   const token = process.env.KODA_FIDELITY_DELETE_USER_TOKEN
   if (!token) throw new Error("Falta KODA_FIDELITY_DELETE_USER_TOKEN")
-  const response = await fetch(new URL(`/v1/internal/users/${encodeURIComponent(subjectId)}`, core()), {
+  const response = await fetch(new URL(path, core()), {
     method: "DELETE", headers: { authorization: `Bearer ${token}` }, cache: "no-store", redirect: "error",
     signal: AbortSignal.timeout(10000),
   })
-  if (response.status !== 204) throw new Error(`Koda Core no borró la identidad (${response.status})`)
+  if (!response.ok) throw new Error(`Koda Core no completó el cierre (${response.status})`)
+}
+
+/**
+ * Pide a Core cerrar la cuenta de una persona del negocio. Core decide si borra
+ * la identidad o la conserva porque la usa otro producto. Repetirlo es seguro.
+ */
+export async function closeCoreUser(subjectId: string, businessId: string) {
+  await requestCoreClosure(`/v1/internal/users/${encodeURIComponent(subjectId)}?business=${encodeURIComponent(businessId)}`)
+}
+
+/** Retira Fidelity del negocio en Core, después de cerrar a sus personas. */
+export async function retireCoreFidelity(businessId: string) {
+  await requestCoreClosure(`/v1/internal/businesses/${encodeURIComponent(businessId)}/products/fidelity`)
 }
