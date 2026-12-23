@@ -132,7 +132,7 @@ export async function queryAdminAccount(db: FidelityAdminReadClient, rawEmail: s
   }
   const daysOnPlan = planSince ? Math.max(0, Math.floor((now.getTime() - planSince.getTime()) / 86_400_000)) : null
   const effectivePlan = subscription?.status === "ACTIVE"
-    ? resolveEffectiveEntitlements(subscription, now).plan
+    ? resolveEffectiveEntitlements(subscription).plan
     : "INACTIVO"
   const cardCounts = { ACTIVE: 0, DRAFT: 0, LOCKED_BY_PLAN: 0, ARCHIVED: 0 }
   for (const group of cardGroups) cardCounts[group.status] = group._count._all

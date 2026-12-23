@@ -70,7 +70,8 @@ describe("aviso de fin del mes Pro", () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date("2026-12-06T05:00:00Z"))
-    vi.stubEnv("AMPLIFY_ENVIRONMENT_NAME", "staging")
+    // production fue el entorno que ocultaba el aviso con la baja automática.
+    vi.stubEnv("AMPLIFY_ENVIRONMENT_NAME", "production")
     findUser.mockResolvedValue({ businessId: "biz-1", role: "admin" })
     findSubscription.mockResolvedValue(trial)
   })
@@ -101,15 +102,13 @@ describe("aviso de fin del mes Pro", () => {
   })
 
   it.each([
-    ["a un sellador", "sellador", trial, "staging"],
-    ["con Pro pagado", "admin", { ...trial, plan: "PRO" }, "staging"],
-    ["tras aplicar el cambio a Lite sin acceso Pro", "admin", { ...trial, proAccessGranted: false }, "staging"],
-    ["sin fecha de fin", "admin", { ...trial, proTrialEndsAt: null }, "staging"],
-    ["sin suscripción activa", "admin", null, "staging"],
-    ["con vencimiento automático", "admin", trial, "production"],
-  ])("oculta el aviso %s", async (_case, role, subscription, environment) => {
+    ["a un sellador", "sellador", trial],
+    ["con Pro pagado", "admin", { ...trial, plan: "PRO" }],
+    ["tras aplicar el cambio a Lite sin acceso Pro", "admin", { ...trial, proAccessGranted: false }],
+    ["sin fecha de fin", "admin", { ...trial, proTrialEndsAt: null }],
+    ["sin suscripción activa", "admin", null],
+  ])("oculta el aviso %s", async (_case, role, subscription) => {
     vi.setSystemTime(new Date("2026-12-10T12:00:00Z"))
-    vi.stubEnv("AMPLIFY_ENVIRONMENT_NAME", environment)
     findUser.mockResolvedValue({ businessId: "biz-1", role })
     findSubscription.mockResolvedValue(subscription)
 

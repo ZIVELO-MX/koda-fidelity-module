@@ -9,7 +9,7 @@ import { prisma } from "@/lib/prisma"
 import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { LoyaltyProgramCard } from "@/components/dashboard/loyalty-program-card"
 import { daysUntilExpiry, formatExpiryDate, isExpired } from "@/lib/card-utils"
-import { resolveEffectiveEntitlements, syncExpiredEntitlements } from "@/lib/account-lifecycle"
+import { resolveEffectiveEntitlements } from "@/lib/account-lifecycle"
 import { PrimaryCardConfigurator } from "@/components/dashboard/primary-card-configurator"
 import type { Prisma } from "@prisma/client"
 
@@ -40,7 +40,6 @@ export default async function CardsPage({
     include: { users: { where: { authUserId: user.id }, select: { role: true }, take: 1 } },
   })
   if (!business) redirect("/login")
-  await syncExpiredEntitlements(prisma, business.id)
 
   const where: Prisma.LoyaltyCardWhereInput = {
     businessId: business.id,

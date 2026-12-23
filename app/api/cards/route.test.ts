@@ -1,14 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { NextRequest } from "next/server"
 
-const { transaction, findCards, groupStampLogs, getBusinessFromSession, requireWritableBusinessPrincipal, requireActivatedBusiness, syncExpiredEntitlements, persistPrimaryCardPreference, resolveTheme } = vi.hoisted(() => ({
+const { transaction, findCards, groupStampLogs, getBusinessFromSession, requireWritableBusinessPrincipal, requireActivatedBusiness, persistPrimaryCardPreference, resolveTheme } = vi.hoisted(() => ({
   transaction: vi.fn(),
   findCards: vi.fn(),
   groupStampLogs: vi.fn(),
   getBusinessFromSession: vi.fn(),
   requireWritableBusinessPrincipal: vi.fn(),
   requireActivatedBusiness: vi.fn(),
-  syncExpiredEntitlements: vi.fn(),
   persistPrimaryCardPreference: vi.fn(),
   resolveTheme: vi.fn(),
 }))
@@ -22,7 +21,6 @@ vi.mock("@/lib/api-utils", async () => ({
 }))
 vi.mock("@/lib/account-lifecycle", async () => ({
   ...(await vi.importActual<typeof import("@/lib/account-lifecycle")>("@/lib/account-lifecycle")),
-  syncExpiredEntitlements,
   persistPrimaryCardPreference,
 }))
 vi.mock("@/lib/card-themes", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/card-themes")>(), resolveTheme }))
@@ -73,7 +71,6 @@ describe("POST /api/cards primary selection", () => {
     vi.clearAllMocks()
     requireWritableBusinessPrincipal.mockResolvedValue(principal)
     requireActivatedBusiness.mockResolvedValue(undefined)
-    syncExpiredEntitlements.mockResolvedValue({ plan: "LITE" })
     resolveTheme.mockResolvedValue({ selectedThemeId: null, effectiveThemeId: null, themeLocked: false })
   })
 

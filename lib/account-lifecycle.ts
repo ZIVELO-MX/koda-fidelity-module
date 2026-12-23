@@ -2,7 +2,7 @@ import { withSerializableRetry } from "@/lib/serializable-retry"
 import { Prisma, PrismaClient, Subscription, SubscriptionPlan } from "@prisma/client"
 import { AccountReadOnlyError, ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/api-utils"
 import { primaryReplacement, requireCardChangeConfirmation } from "@/lib/card-change-confirmation"
-import { isAmplifyDemo, isAutomaticProExpiryEnabled } from "@/lib/config"
+import { isAmplifyDemo } from "@/lib/config"
 import { avatarBucket, removeAvatar } from "@/lib/avatar-storage"
 import { deleteCoreUser } from "@/lib/core-auth"
 
@@ -97,8 +97,8 @@ export async function activateManualSubscription(db: QueryDb, input: ManualSubsc
       : lastSubscription?.liteCardId ?? onboardingProgress?.firstCardId ?? null
     await tx.subscription.updateMany({ where: { businessId: input.businessId, status: "ACTIVE" }, data: { status: "CANCELED" } })
     const subscription = await tx.subscription.create({ data: { businessId: input.businessId, plan, billingInterval, amountMinor: input.amountMinor ?? 0, currency: "MXN", activatedAt, periodStart, periodEnd, externalReference: input.externalReference, proAccessGranted, proTrialEndsAt, liteCardId: preferredCardId } })
-    const effective = resolveEffectiveEntitlements(subscription, activatedAt)
-    const previousPlan = previousSubscription ? resolveEffectiveEntitlements(previousSubscription, activatedAt).plan : null
+    const effective = resolveEffectiveEntitlements(subscription)
+    const previousPlan = previousSubscription ? resolveEffectiveEntitlements(previousSubscription).plan : null
     const entitledCards = await applyEntitlements(tx, input.businessId, effective.plan, {
       preferProTheme: previousPlan === "PRO" && effective.plan === "LITE",
       preferredCardId,
@@ -311,84 +311,20 @@ export async function persistPrimaryCardPreference(
   return []
 }
 
-export function resolveEffectiveEntitlements(subscription: Pick<Subscription, "plan" | "proAccessGranted" | "proTrialEndsAt"> | null, now = new Date()) {
+export function resolveEffectiveEntitlements(subscription: Pick<Subscription, "plan" | "proAccessGranted" | "proTrialEndsAt"> | null) {
   if (!subscription) return { plan: SubscriptionPlan.LITE, trial: false }
-  const trial = subscription.plan === SubscriptionPlan.LITE
-    && subscription.proAccessGranted
-    && (!isAutomaticProExpiryEnabled() || Boolean(subscription.proTrialEndsAt && subscription.proTrialEndsAt > now))
+  // proTrialEndsAt solo marca la fecha: el mes Pro sigue hasta que soporte aplica la baja manual.
+  const trial = subscription.plan === SubscriptionPlan.LITE && subscription.proAccessGranted
   return {
     plan: subscription.plan === SubscriptionPlan.PRO || trial ? SubscriptionPlan.PRO : SubscriptionPlan.LITE,
     trial,
   }
 }
 
-export async function getEntitlements(db: QueryDb, businessId: string, now = new Date()) {
+export async function getEntitlements(db: QueryDb, businessId: string) {
   const subscription = await db.subscription.findFirst({ where: { businessId, status: "ACTIVE" }, orderBy: { createdAt: "desc" } })
-  const effective = resolveEffectiveEntitlements(subscription, now)
+  const effective = resolveEffectiveEntitlements(subscription)
   return { ...effective, billingInterval: subscription?.billingInterval ?? null, subscription }
-}
-
-export async function syncExpiredEntitlements(db: PrismaClient, businessId: string, now = new Date()) {
-  const entitlements = await getEntitlements(db, businessId, now)
-  if (!isAutomaticProExpiryEnabled()) return entitlements
-
-  const subscription = entitlements.subscription
-  const expiredTrial = subscription?.plan === SubscriptionPlan.LITE
-    && subscription.proAccessGranted
-    && (!subscription.proTrialEndsAt || subscription.proTrialEndsAt <= now)
-  if (!subscription || !expiredTrial) return entitlements
-
-  return db.$transaction(async (tx) => {
-    const claimed = await tx.subscription.updateMany({
-      where: {
-        id: subscription.id,
-        status: "ACTIVE",
-        plan: SubscriptionPlan.LITE,
-        proAccessGranted: true,
-        OR: [{ proTrialEndsAt: { lte: now } }, { proTrialEndsAt: null }],
-      },
-      data: { proAccessGranted: false },
-    })
-    if (claimed.count !== 1) return getEntitlements(tx, businessId, now)
-
-    const entitledCards = await applyEntitlements(tx, businessId, SubscriptionPlan.LITE, { preferProTheme: true, preferredCardId: subscription.liteCardId, preserveDrafts: true })
-    const updatedSubscription = await tx.subscription.update({
-      where: { id: subscription.id },
-      data: { liteCardId: entitledCards[0]?.id ?? null },
-    })
-    const primaryCard = entitledCards[0]
-    await tx.billingAuditEvent.upsert({
-      where: { idempotencyKey: `trial-expired:${subscription.id}` },
-      create: {
-        businessId,
-        action: "expire_pro_trial",
-        operator: "system",
-        idempotencyKey: `trial-expired:${subscription.id}`,
-        metadata: { previousPlan: "PRO", effectivePlan: "LITE", ...(primaryCard?.liteDesignFallback && { liteFallbackCardName: primaryCard.name }), proTrialEndsAt: subscription.proTrialEndsAt?.toISOString() ?? null, expiredAt: now.toISOString() },
-      },
-      update: {},
-    })
-    const effective = resolveEffectiveEntitlements(updatedSubscription, now)
-    return { ...effective, billingInterval: updatedSubscription.billingInterval, subscription: updatedSubscription }
-  })
-}
-
-export async function syncExpiredEntitlementsBatch(db: PrismaClient, now = new Date(), take = 25) {
-  if (!isAutomaticProExpiryEnabled()) return 0
-
-  const candidates = await db.subscription.findMany({
-    where: {
-      status: "ACTIVE",
-      plan: SubscriptionPlan.LITE,
-      proAccessGranted: true,
-      OR: [{ proTrialEndsAt: { lte: now } }, { proTrialEndsAt: null }],
-    },
-    select: { businessId: true },
-    orderBy: { activatedAt: "asc" },
-    take,
-  })
-  for (const candidate of candidates) await syncExpiredEntitlements(db, candidate.businessId, now)
-  return candidates.length
 }
 
 export async function createCustomerProfile(db: PrismaClient, input: { authUserId: string; email: string; name: string; avatarPath?: string | null }) {

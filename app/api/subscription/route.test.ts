@@ -11,7 +11,6 @@ vi.mock("@/lib/account-lifecycle", () => ({
   assertBusinessWritable: vi.fn(),
   activateManualSubscription: vi.fn(),
   getEntitlements: vi.fn(),
-  syncExpiredEntitlements: vi.fn(),
 }))
 
 import { GET, POST } from "./route"

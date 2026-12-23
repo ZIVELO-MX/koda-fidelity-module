@@ -4,8 +4,8 @@ import { motivoNoDisponible } from "@/lib/alta-estados"
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { cuerpoJson, ForbiddenError, getBusinessFromSession, handleApiError, NotFoundError, requestIdFrom, requireActivatedBusiness, requireRole, requireWritableBusinessPrincipal, ValidationError, withRequestId } from "@/lib/api-utils"
-import { getEntitlements, persistPrimaryCardPreference, resolveEffectiveEntitlements, resolvePrimaryCard, syncExpiredEntitlements } from "@/lib/account-lifecycle"
-import { isAutomaticProExpiryEnabled, isEmailConfirmationRequired } from "@/lib/config"
+import { getEntitlements, persistPrimaryCardPreference, resolveEffectiveEntitlements, resolvePrimaryCard } from "@/lib/account-lifecycle"
+import { isEmailConfirmationRequired } from "@/lib/config"
 import { resolveFinish, resolveTheme } from "@/lib/card-themes"
 import { validarCamposDeTarjeta } from "@/lib/campos-de-tarjeta"
 
@@ -206,12 +206,6 @@ export async function GET(
   try {
     const { id } = await params
 
-    if (isAutomaticProExpiryEnabled()) {
-      const owner = await prisma.loyaltyCard.findUnique({ where: { id }, select: { businessId: true, status: true } })
-      if (!owner || owner.status === "DRAFT") throw new NotFoundError("Loyalty card not found")
-      await syncExpiredEntitlements(prisma, owner.businessId)
-    }
-
     const card = await prisma.loyaltyCard.findUnique({
       where: { id },
       include: {
@@ -279,7 +273,6 @@ export async function PUT(
     const { id } = await params
 
     const body = await cuerpoJson(request)
-    await syncExpiredEntitlements(prisma, business.id)
 
     const card = await withSerializableRetry(() => prisma.$transaction(async tx => {
       const existing = await tx.loyaltyCard.findUnique({

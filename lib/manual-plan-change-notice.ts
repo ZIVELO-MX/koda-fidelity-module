@@ -22,7 +22,7 @@ export async function previewManualPlanChangeNotice(db: ReadDb, businessId: stri
   })
   if (!current) throw new NotFoundError("El negocio no tiene una suscripción activa")
 
-  const effectivePlan = resolveEffectiveEntitlements(current, now).plan as AccountPlan
+  const effectivePlan = resolveEffectiveEntitlements(current).plan as AccountPlan
   let source: { id: string; metadata: unknown } | null = null
   let previousPlan: AccountPlan | null = null
 
@@ -44,8 +44,8 @@ export async function previewManualPlanChangeNotice(db: ReadDb, businessId: stri
     for (let index = currentIndex; index >= 0 && index < history.length - 1; index++) {
       const newer = history[index]
       const older = history[index + 1]
-      const to = resolveEffectiveEntitlements(newer, newer.createdAt).plan as AccountPlan
-      const from = resolveEffectiveEntitlements(older, newer.createdAt).plan as AccountPlan
+      const to = resolveEffectiveEntitlements(newer).plan as AccountPlan
+      const from = resolveEffectiveEntitlements(older).plan as AccountPlan
       if (to !== effectivePlan) break
       if (from === to) continue
 

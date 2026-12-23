@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { getBusinessFromSession, handleApiError, requestIdFrom, requireRole, withRequestId } from "@/lib/api-utils"
-import { resolvePrimaryCard, syncExpiredEntitlements } from "@/lib/account-lifecycle"
+import { getEntitlements, resolvePrimaryCard } from "@/lib/account-lifecycle"
 import { listActiveThemes } from "@/lib/card-themes"
 
 /**
@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
     requireRole(user, "admin")
     const [themes, entitlements] = await Promise.all([
       listActiveThemes(prisma),
-      syncExpiredEntitlements(prisma, business.id),
+      getEntitlements(prisma, business.id),
     ])
     const primaryCard = await resolvePrimaryCard(
       prisma,

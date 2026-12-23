@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma"
 import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { EditCardForm } from "@/components/dashboard/edit-card-form"
 import { expiryInputValue } from "@/lib/card-utils"
-import { resolvePrimaryCard, syncExpiredEntitlements } from "@/lib/account-lifecycle"
+import { getEntitlements, resolvePrimaryCard } from "@/lib/account-lifecycle"
 
 export default async function EditCardPage({
   params,
@@ -34,7 +34,7 @@ export default async function EditCardPage({
     redirect("/dashboard/forbidden")
   }
 
-  const entitlements = await syncExpiredEntitlements(prisma, userRecord.business.id)
+  const entitlements = await getEntitlements(prisma, userRecord.business.id)
   const [card, primaryCard] = await Promise.all([
     prisma.loyaltyCard.findUnique({
       where: { id },

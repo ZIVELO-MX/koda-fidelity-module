@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   findUser: vi.fn(),
   findCard: vi.fn(),
   resolvePrimaryCard: vi.fn(),
-  syncExpiredEntitlements: vi.fn(),
+  getEntitlements: vi.fn(),
   redirect: vi.fn((path: string) => { throw new Error(`redirect:${path}`) }),
 }))
 
@@ -19,7 +19,7 @@ vi.mock("@/lib/prisma", () => ({
 }))
 vi.mock("@/lib/account-lifecycle", () => ({
   resolvePrimaryCard: mocks.resolvePrimaryCard,
-  syncExpiredEntitlements: mocks.syncExpiredEntitlements,
+  getEntitlements: mocks.getEntitlements,
 }))
 vi.mock("@/components/dashboard/edit-card-form", () => ({
   EditCardForm: ({ cardId }: { cardId: string }) => <div data-testid="edit-card-form" data-card-id={cardId} />,
@@ -59,7 +59,7 @@ describe("página de edición de tarjeta", () => {
     })
     mocks.findCard.mockResolvedValue(card("LOCKED_BY_PLAN"))
     mocks.resolvePrimaryCard.mockResolvedValue({ id: "card-1", name: "Tarjeta de prueba" })
-    mocks.syncExpiredEntitlements.mockResolvedValue({ plan: "LITE", subscription: { liteCardId: "card-1" } })
+    mocks.getEntitlements.mockResolvedValue({ plan: "LITE", subscription: { liteCardId: "card-1" } })
   })
 
   it("permite editar una tarjeta bloqueada por el plan", async () => {

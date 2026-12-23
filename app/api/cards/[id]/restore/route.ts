@@ -2,7 +2,7 @@ import { withSerializableRetry } from "@/lib/serializable-retry"
 import { primaryReplacement, requireCardChangeConfirmation } from "@/lib/card-change-confirmation"
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { applyEntitlements, getEntitlements, syncExpiredEntitlements } from "@/lib/account-lifecycle"
+import { applyEntitlements, getEntitlements } from "@/lib/account-lifecycle"
 import { requireWritableBusinessPrincipal, handleApiError, ForbiddenError, NotFoundError, requireRole, requestIdFrom, ValidationError, withRequestId } from "@/lib/api-utils"
 
 /**
@@ -24,8 +24,6 @@ export async function POST(
     const { business, user } = await requireWritableBusinessPrincipal()
     requireRole(user, "admin")
     const { id } = await params
-
-    await syncExpiredEntitlements(prisma, business.id)
 
     await withSerializableRetry(() => prisma.$transaction(async (tx) => {
       const existing = await tx.loyaltyCard.findUnique({ where: { id } })

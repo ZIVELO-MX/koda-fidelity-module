@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma"
 import { cuerpoJson, getAccountPrincipal, handleApiError, requestIdFrom, ValidationError, withRequestId } from "@/lib/api-utils"
 import { advanceSchema, onboardingDraftSchema } from "@/lib/onboarding-contracts"
 import { advanceOnboarding, ensureCategories, getOnboarding, saveDraft } from "@/lib/onboarding-service"
-import { assertBusinessWritable, syncExpiredEntitlements } from "@/lib/account-lifecycle"
+import { assertBusinessWritable, getEntitlements } from "@/lib/account-lifecycle"
 import { listActiveThemes } from "@/lib/card-themes"
 import type { AccountContext } from "@/lib/fidelity-contracts"
 
@@ -61,7 +61,7 @@ async function liveContext(onboarding: Awaited<ReturnType<typeof getOnboarding>>
   const [categories, themes, entitlements] = await Promise.all([
     prisma.businessCategory.findMany({ where: { isActive: true }, orderBy: { name: "asc" } }),
     listActiveThemes(prisma),
-    business ? syncExpiredEntitlements(prisma, business.id) : null,
+    business ? getEntitlements(prisma, business.id) : null,
   ])
   const accountContext: AccountContext = {
     user: { id: onboarding.id, email: onboarding.email, name: onboarding.name, role: onboarding.role },

@@ -1,12 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { NextRequest } from "next/server"
 
-const { transaction, findCard, requireWritableBusinessPrincipal, requireActivatedBusiness, syncExpiredEntitlements, persistPrimaryCardPreference } = vi.hoisted(() => ({
+const { transaction, findCard, requireWritableBusinessPrincipal, requireActivatedBusiness, persistPrimaryCardPreference } = vi.hoisted(() => ({
   transaction: vi.fn(),
   findCard: vi.fn(),
   requireWritableBusinessPrincipal: vi.fn(),
   requireActivatedBusiness: vi.fn(),
-  syncExpiredEntitlements: vi.fn(),
   persistPrimaryCardPreference: vi.fn(),
 }))
 
@@ -18,7 +17,6 @@ vi.mock("@/lib/api-utils", async () => ({
 }))
 vi.mock("@/lib/account-lifecycle", async () => ({
   ...(await vi.importActual<typeof import("@/lib/account-lifecycle")>("@/lib/account-lifecycle")),
-  syncExpiredEntitlements,
   persistPrimaryCardPreference,
 }))
 
@@ -78,7 +76,6 @@ describe("PUT /api/cards/{id} primary selection", () => {
     vi.clearAllMocks()
     requireWritableBusinessPrincipal.mockResolvedValue(principal)
     requireActivatedBusiness.mockResolvedValue(undefined)
-    syncExpiredEntitlements.mockResolvedValue(undefined)
     findCard.mockResolvedValue(existingCard)
   })
 
