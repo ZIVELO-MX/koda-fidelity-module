@@ -19,8 +19,10 @@ export const ORIGENES = [
   { valor: "REFERRAL", etiqueta: "Un conocido me lo recomendó" },
   { valor: "SOCIAL", etiqueta: "Lo vi en redes sociales" },
   { valor: "SEARCH", etiqueta: "Lo busqué en internet" },
-  { valor: "KODA_POS", etiqueta: "Ya uso Koda POS" },
+  // Hasta el 22 de diciembre de 2026 decía «Ya uso Koda POS».
+  { valor: "KODA_POS", etiqueta: "Soy usuario del ecosistema Koda" },
   { valor: "EVENT", etiqueta: "Lo conocí en un evento" },
+  { valor: "SALES_TEAM", etiqueta: "El equipo de ventas hace buen trabajo" },
   { valor: "OTHER", etiqueta: "Otro" },
 ] as const
 

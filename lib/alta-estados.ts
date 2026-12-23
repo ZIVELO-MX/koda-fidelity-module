@@ -55,3 +55,8 @@ const MENSAJES = {
 export function mensajeDeAlta(motivo: MotivoAlta) {
   return MENSAJES[motivo]
 }
+
+/** El alta de cliente que viene del QR de una tarjeta: vuelve a ella con la sesión abierta. */
+export function esAltaDesdeQr(accountType: unknown, next: string | null | undefined) {
+  return accountType === "CUSTOMER" && /^\/join\/[A-Za-z0-9_-]+$/.test(next ?? "")
+}

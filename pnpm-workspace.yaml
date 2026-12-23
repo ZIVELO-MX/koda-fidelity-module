@@ -22,6 +22,8 @@ overrides:
   swagger-jsdoc>glob: '14.0.6'
   minimatch@11: '11.0.10'
   effect@3: '3.22.1'
+  # @aws-amplifygen3/auth-js fija la 1.7.7. Quitar cuando dependa de la 1.7.16 o posterior.
+  better-auth@1: '1.7.16'
   # Fuera de la línea mayor: el parche solo existe en la 8. @prisma/config solo
   # fusiona su propia configuración, y Prisma 7 ya depende de la 8.
   '@prisma/config>deepmerge-ts': '8.0.2'

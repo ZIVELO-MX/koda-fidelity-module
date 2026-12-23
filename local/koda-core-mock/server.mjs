@@ -20,6 +20,8 @@ import { dirname } from "node:path"
 
 const port = Number(process.env.PORT ?? 3100)
 const demoPassword = process.env.KODA_LOCAL_DEMO_PASSWORD || "Koda1234!"
+const signupToken = process.env.KODA_FIDELITY_SIGNUP_TOKEN || "local-koda-fidelity-signup-token-sin-valor-real"
+const menuOrigin = process.env.KODA_MENU_ORIGIN ?? "http://localhost:3001"
 const stateFile = process.env.STATE_FILE ?? "/data/state.json"
 const subjects = JSON.parse(process.env.KODA_DEMO_SUBJECTS
   || readFileSync(new URL("./demo-subjects.json", import.meta.url), "utf8"))
@@ -76,6 +78,8 @@ for (const [email, demo] of Object.entries(demos)) {
   // Los subjects cambian si Core recrea su directorio.
   state.accounts[email].id = demo.id
   state.accounts[email].demo = true
+  // Negocio empieza sin verificar para probar el botón de Configuración.
+  state.accounts[email].emailVerified ??= email !== "admin.demo@example.com"
 }
 function save() {
   mkdirSync(dirname(stateFile), { recursive: true })
@@ -110,7 +114,7 @@ function send(response, status, body, headers = {}) {
 }
 
 const sessionPaths = new Set(["/v1/session/login", "/v1/session/logout", "/v1/session/signup",
-  "/v1/session/password-reset/request", "/v1/session/password-reset"])
+  "/v1/session/password-reset/request", "/v1/session/password-reset", "/v1/session/verification-email"])
 
 // El método que espera cada ruta, como Core: un método equivocado recibe 405
 // antes de revisar el origen o la sesión. undefined si la ruta no existe.
@@ -183,13 +187,23 @@ createServer(async (request, response) => {
   if (request.method === "POST" && pathname === "/v1/session/signup") {
     const body = await readJson(request)
     const email = normalized(body?.email)
-    if (!validName(body?.name) || !validEmail(email) || !validPassword(body?.password) || state.accounts[email]) {
+    if (!validName(body?.name) || !validEmail(email) || !validPassword(body?.password)) {
       return send(response, 400, { error: "INVALID_SIGNUP" })
+    }
+    // Como Core, la respuesta no revela si la cuenta existe. Solo el servidor de
+    // Fidelity, con su credencial, recibe `created`.
+    const created = !state.accounts[email]
+    const trusted = Boolean(signupToken) && request.headers.authorization === `Bearer ${signupToken}`
+    const reply = { ok: true, ...(trusted && { created }) }
+    if (!created) {
+      const recovery = origin === menuOrigin ? "/forgot-password" : "/login?recover=true"
+      console.info(`Ya tienes una cuenta de Koda con ${email}: ${origin}/login · ${origin}${recovery}`)
+      return send(response, 202, reply)
     }
     // Sin correo, la verificación se da por hecha.
     state.accounts[email] = { id: newId("user"), name: body.name.trim(), passwordHash: hash(body.password), membership: null }
     save()
-    return send(response, 202, { ok: true })
+    return send(response, 202, reply)
   }
 
   if (request.method === "POST" && pathname === "/v1/session/login") {
@@ -253,6 +267,14 @@ createServer(async (request, response) => {
   const membership = account.membership
   const business = membership ? state.businesses[membership.businessId] : undefined
 
+  // Sin correo, el simulador da por abierto el enlace: al recargar ya aparece verificado.
+  if (pathname === "/v1/session/verification-email") {
+    if (account.emailVerified !== false) return send(response, 409, { error: "ALREADY_VERIFIED" })
+    account.emailVerified = true
+    save()
+    return send(response, 202, { ok: true })
+  }
+
   if (request.method === "POST" && pathname === "/v1/demo/reset") {
     if (account.demo) resetDemo(email)
     return send(response, 204)
@@ -260,7 +282,7 @@ createServer(async (request, response) => {
 
   if (request.method === "GET" && pathname === "/v1/me") {
     return send(response, 200, {
-      user: { id: account.id, email, name: account.name ?? null },
+      user: { id: account.id, email, name: account.name ?? null, emailVerified: account.emailVerified !== false },
       businesses: business ? [{ id: business.id, name: business.name, role: membership.role, products: business.products }] : [],
     })
   }

@@ -5,7 +5,9 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Check, Gift, ImageIcon, Loader2, Shapes } from "lucide-react"
+import {
+  Blocks, CalendarDays, Check, Ellipsis, Gift, Handshake, ImageIcon, Loader2, Search, Shapes, Share2, Users, type LucideIcon,
+} from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -40,6 +42,16 @@ import { type Fallo } from "@/lib/fallos-de-api"
 import { cn } from "@/lib/utils"
 
 const SELLOS_POR_DEFECTO = 10
+
+const ICONO_DEL_ORIGEN: Record<AcquisitionSource, LucideIcon> = {
+  REFERRAL: Users,
+  SOCIAL: Share2,
+  SEARCH: Search,
+  KODA_POS: Blocks,
+  EVENT: CalendarDays,
+  SALES_TEAM: Handshake,
+  OTHER: Ellipsis,
+}
 const PESOS = new Intl.NumberFormat("es-MX")
 
 const INTRO = [
@@ -387,7 +399,7 @@ export function Alta({ allowPlanSelectionWhileAwaitingActivation = false, autoAc
 
   if (cargando) {
     return (
-      <div className="landing flex min-h-screen items-center justify-center bg-background forced-light">
+      <div className="landing flex min-h-screen items-center justify-center bg-canvas forced-light">
         <p className="flex items-center gap-3 text-sm text-muted-foreground">
           <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
           Recuperando tu alta…
@@ -398,7 +410,7 @@ export function Alta({ allowPlanSelectionWhileAwaitingActivation = false, autoAc
 
   if (!estado) {
     return (
-      <div className="landing flex min-h-screen items-center justify-center bg-background p-6 forced-light">
+      <div className="landing flex min-h-screen items-center justify-center bg-canvas p-6 forced-light">
         <div className="max-w-sm space-y-4 text-center">
           <p role="alert" className="text-foreground">
             No pudimos recuperar tu alta. Revisa el aviso para ver el detalle.
@@ -414,7 +426,7 @@ export function Alta({ allowPlanSelectionWhileAwaitingActivation = false, autoAc
   // Una cuenta ya activa no vuelve al alta por accidente.
   if (estado.status === "ACTIVE") {
     return (
-      <div className="landing flex min-h-screen items-center justify-center bg-background p-6 forced-light">
+      <div className="landing flex min-h-screen items-center justify-center bg-canvas p-6 forced-light">
         <div className="max-w-md space-y-4 text-center">
           <h1 className="text-2xl font-bold text-foreground">Tu alta ya está terminada</h1>
           <p className="text-muted-foreground">
@@ -433,7 +445,7 @@ export function Alta({ allowPlanSelectionWhileAwaitingActivation = false, autoAc
   const enPaywall = paso === "PAYWALL" || estado.status === "AWAITING_PAYMENT"
 
   return (
-    <div className={cn("landing min-h-screen forced-light", paso === "CARD" ? "bg-muted/40" : "bg-background")}>
+    <div className="landing min-h-screen bg-canvas forced-light">
       <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-4 py-8 sm:px-6 lg:px-8">
         <header className="space-y-5">
           {estado.modo === "mock" && (
@@ -1008,36 +1020,40 @@ function Origen({
   onElegir: (origen: AcquisitionSource) => void
 }) {
   return (
-    <div className="mx-auto w-full max-w-md space-y-6">
-      <div className="space-y-2 text-center">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          ¿Cómo llegaste a Koda Fidelity?
+    <section aria-labelledby="titulo-origen" className="mx-auto w-full max-w-md space-y-6">
+      <header className="space-y-2 text-center">
+        <h1 id="titulo-origen" className="text-3xl font-bold tracking-tight text-foreground">
+          ¿Cómo nos conociste?
         </h1>
         <p className="text-muted-foreground">
-          Nos sirve para saber dónde encontrarnos con más negocios como el tuyo. Puedes saltarla.
+          Tu respuesta nos ayuda a saber cómo llegan otros negocios a Koda Fidelity.
         </p>
-      </div>
+      </header>
 
-      <div className="space-y-2">
-        {ORIGENES.map((origen) => (
-          <button
-            key={origen.valor}
-            type="button"
-            aria-pressed={elegido === origen.valor}
-            onClick={() => onElegir(origen.valor)}
-            className={cn(
-              "flex min-h-11 w-full items-center justify-between rounded-xl border px-4 text-left text-sm transition-colors",
-              elegido === origen.valor
-                ? "border-primary bg-primary/5 text-foreground"
-                : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground",
-            )}
-          >
-            {origen.etiqueta}
-            {elegido === origen.valor && <Check className="h-4 w-4 text-primary" aria-hidden="true" />}
-          </button>
-        ))}
+      <div role="group" aria-labelledby="titulo-origen" className="space-y-2">
+        {ORIGENES.map(({ valor, etiqueta }) => {
+          const Icono = ICONO_DEL_ORIGEN[valor]
+          return (
+            <Button
+              key={valor}
+              type="button"
+              variant="outline"
+              size="touch"
+              aria-pressed={elegido === valor}
+              onClick={() => onElegir(valor)}
+              className={cn(
+                "w-full justify-start gap-3 rounded-xl text-left",
+                elegido === valor && "border-primary bg-accent text-accent-foreground",
+              )}
+            >
+              <Icono className="text-primary" aria-hidden="true" />
+              {etiqueta}
+              {elegido === valor && <Check className="ml-auto" aria-hidden="true" />}
+            </Button>
+          )
+        })}
       </div>
-    </div>
+    </section>
   )
 }
 

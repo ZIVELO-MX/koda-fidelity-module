@@ -14,7 +14,7 @@ entorno de nuevo (redeploy) para que el cómputo tome el valor.
 
 | Variable | Qué controla | Valores | Por defecto | Aplicar un cambio |
 | --- | --- | --- | --- | --- |
-| `AMPLIFY_ENVIRONMENT_NAME` | Con `production`, la app es la demo estable: no repite la comprobación del correo, que ya exige el directorio de cuentas al iniciar sesión (`requireEmailVerification` en `amplify.jsonc`), y las tarjetas de cliente se vinculan a la identidad de la sesión. En otros entornos se exige correo confirmado. La demo aún ejecuta una baja automática, una brecha frente a la [regla de baja manual](sdd/1.3.0-amplify.md#baja-manual-del-mes-pro). La define Amplify por entorno. | `production` o el nombre de otro entorno | sin valor: se comporta como fuera de la demo | Redeploy |
+| `AMPLIFY_ENVIRONMENT_NAME` | Con `production`, la app es la demo estable: el alta no exige confirmar el correo, que se puede verificar después en Configuración, y las tarjetas de cliente se vinculan a la identidad de la sesión. En otros entornos se exige correo confirmado. La demo aún ejecuta una baja automática, una brecha frente a la [regla de baja manual](sdd/1.3.0-amplify.md#baja-manual-del-mes-pro). La define Amplify por entorno. | `production` o el nombre de otro entorno | sin valor: se comporta como fuera de la demo | Redeploy |
 | `FID_REQUIRE_MANUAL_ACTIVATION` | Con `true`, elegir plan en el alta crea una solicitud y soporte la activa. Con otro valor, el negocio activa Lite o Pro solo. | `true` / otro | se activa solo | Reiniciar; en Amplify, redeploy |
 | `INVITE_ONLY` | Con `true`, cierra el registro: `/signup` muestra el aviso de beta privado y la acción de registro lo rechaza. | `true` / otro | registro abierto | Build nuevo: `/signup` se prerenderiza |
 | `TEAM_MEMBER_LIMIT` | Lugares del equipo por negocio. Equipo muestra «n / límite» y «Límite alcanzado» al llegar al tope. | entero | `3` | Reiniciar; en Amplify, redeploy |
@@ -24,9 +24,10 @@ entorno de nuevo (redeploy) para que el cómputo tome el valor.
 | Variable | Qué controla | Valores | Por defecto | Aplicar un cambio |
 | --- | --- | --- | --- | --- |
 | `AMPLIFY_BACKEND_URL` | Backend de Amplify para la base de datos. Sin ella, Prisma usa `DATABASE_URL` (pruebas y scripts). | URL | ninguno | Redeploy |
-| `KODA_CORE_URL` | Origen HTTPS de Koda Core, dueño de la identidad: inicio de sesión, registro, recuperación, `/v1/me` y acceso a Menu. Sin ella no se puede iniciar sesión. En desarrollo también admite Core o su simulado en loopback por HTTP. | URL | ninguno | Build nuevo |
+| `KODA_CORE_URL` | Origen HTTPS de Koda Core, dueño de la identidad: inicio de sesión, registro, recuperación y `/v1/me`. Sin ella no se puede iniciar sesión. En desarrollo también admite Core o su simulado en loopback por HTTP. | URL | ninguno | Build nuevo |
 | `KODA_FIDELITY_DELETE_USER_TOKEN` | Credencial con la que el cierre de cuenta borra la identidad en Core (`DELETE /v1/internal/users/{subjectId}`). Secreto: solo en el gestor de secretos del entorno. Sin ella las tareas de borrado quedan fallidas y se reintentan. | texto | ninguno | Redeploy |
-| `KODA_MENU_PANEL_ORIGIN` | Origen HTTPS del panel al que lleva **Abrir Koda Menu**. | URL | sin enlace a Menú | Redeploy |
+| `KODA_FIDELITY_SIGNUP_TOKEN` | Credencial con la que el servidor de Fidelity sabe por Core si un registro creó una cuenta nueva. Secreto: el mismo valor en Core y Fidelity. Sin ella, un registro con un correo que ya tiene cuenta deja una intención pendiente; al entrar no se aplica si la persona ya tiene negocio o perfil de cliente en Fidelity. | 32 bytes en base64url | ninguno | Redeploy |
+| `KODA_FIDELITY_APP_TOKEN` | Clave con la que el servidor de Fidelity se identifica ante Core en las rutas de sesión y le informa la IP de la persona. Secreto: el mismo valor en Core y Fidelity, distinto del de Menu. Core cuenta los intentos y responde 429. | 32 bytes en base64url | ninguno: Core no recibe la IP | Redeploy |
 | `NEXT_PUBLIC_BASE_URL` | Origen del sitio: canonical, Open Graph, sitemap, enlaces de alta y recuperación y logos del QR. | URL sin `/` final | `AMPLIFY_APP_URL`; en local `http://localhost:3000`. En producción, sin ninguna, el build falla. | Build nuevo |
 | `AMPLIFY_APP_URL` | Respaldo de `NEXT_PUBLIC_BASE_URL` en el servidor. La define Amplify. | URL o dominio | ninguno | Build nuevo |
 | `BUCKET_NAME`, `BUCKET_REGION` | Bucket S3 de avatares (`avatars/`) y logos (`business-logos/`). Los suministra la integración S3 de Amplify. | nombre y región | ninguno: subir o leer un archivo falla | Redeploy |
@@ -36,7 +37,6 @@ entorno de nuevo (redeploy) para que el cómputo tome el valor.
 
 | Variable | Qué protege | Valores | Por defecto | Aplicar un cambio |
 | --- | --- | --- | --- | --- |
-| `AUTH_SECURITY_SECRET` | HMAC de los límites de intentos de acceso y registro. | 32 bytes o más | ninguno: login y registro fallan | Redeploy |
 | `CRON_SECRET` | `POST /api/cron/subscription-entitlements` y `/api/cron/monthly-summaries`. | texto largo aleatorio | ninguno: los cron responden 401 | Redeploy |
 | `BILLING_INTERNAL_SECRET` | `POST /api/subscription` y `/api/subscription/plan-change-notice`, que usan `scripts/fidelity-admin.ts`. | texto largo aleatorio | ninguno: responden 401 | Redeploy |
 | `ACCOUNT_CLOSURE_INTERNAL_SECRET` | Cierre manual de cuentas por soporte en `/api/account/closure`. | texto largo aleatorio | ninguno: responde 401 | Redeploy |

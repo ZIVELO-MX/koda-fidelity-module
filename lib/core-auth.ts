@@ -1,6 +1,7 @@
 import { cache } from "react"
 import { cookies, headers } from "next/headers"
 import { z } from "zod"
+import { clientIp } from "@/lib/client-ip"
 import { coreOrigin } from "@/lib/core-origin"
 import { siteConfig } from "@/lib/site-config"
 
@@ -42,7 +43,7 @@ export async function getKodaSessionCookie() {
 }
 
 const coreMe = z.object({
-  user: z.object({ id: z.string().min(1), email: z.string().nullable(), name: z.string().nullable() }),
+  user: z.object({ id: z.string().min(1), email: z.string().nullable(), name: z.string().nullable(), emailVerified: z.boolean().optional() }),
   businesses: z.array(z.object({ id: z.string(), name: z.string(), role: z.string(), products: z.array(z.string()) })),
 })
 
@@ -50,8 +51,11 @@ export type CoreUser = {
   id: string
   email?: string
   name?: string
-  // Core solo entrega sesión a cuentas con el correo verificado.
-  email_confirmed_at: string
+  /** undefined si Core todavía no informa el estado del correo. */
+  emailVerified?: boolean
+  // Vacío solo cuando Core dice que el correo está sin verificar. En production
+  // el directorio da sesión también a esas cuentas.
+  email_confirmed_at?: string
 }
 type UserResult = { data: { user: CoreUser | null }; error: Error | null }
 
@@ -67,7 +71,8 @@ async function readUser(cookie: string | undefined): Promise<UserResult> {
     if (!response.ok) throw new Error(`Koda Core respondió ${response.status}`)
     const { user } = coreMe.parse(await response.json())
     return {
-      data: { user: { id: user.id, email: user.email ?? undefined, name: user.name ?? undefined, email_confirmed_at: coreVerified } },
+      data: { user: { id: user.id, email: user.email ?? undefined, name: user.name ?? undefined, emailVerified: user.emailVerified,
+        email_confirmed_at: user.emailVerified === false ? undefined : coreVerified } },
       error: null,
     }
   } catch (error) {
@@ -100,9 +105,21 @@ export class CoreAuthError extends Error {
  * Llama a una ruta de sesión de Core y pasa al navegador cada Set-Cookie que
  * devuelve, con sus atributos, en el dominio de Fidelity.
  */
-export async function postCoreSession(path: "login" | "logout" | "signup" | "password-reset/request" | "password-reset",
+export async function postCoreSession(path: "login" | "logout" | "signup" | "password-reset/request" | "password-reset" | "verification-email",
   body: Record<string, unknown>, withSession = false) {
   const requestHeaders = new Headers({ "content-type": "application/json", origin: productOrigin() })
+  // Core cuenta los intentos de todos los productos. La clave prueba que llama el
+  // servidor de Fidelity; sin ella Core no usa la IP de la persona.
+  const appToken = process.env.KODA_FIDELITY_APP_TOKEN
+  if (appToken) {
+    requestHeaders.set("x-api-key", appToken)
+    const ip = clientIp(await headers())
+    if (ip) requestHeaders.set("x-koda-client-ip", ip)
+  }
+  // Con esta credencial, Core dice al servidor si la cuenta es nueva. Ese dato no
+  // debe llegar al navegador.
+  const signupToken = process.env.KODA_FIDELITY_SIGNUP_TOKEN
+  if (path === "signup" && signupToken) requestHeaders.set("authorization", `Bearer ${signupToken}`)
   if (withSession) {
     const session = await getKodaSessionCookie()
     if (session) requestHeaders.set("cookie", session)
@@ -111,7 +128,7 @@ export async function postCoreSession(path: "login" | "logout" | "signup" | "pas
     method: "POST", headers: requestHeaders, body: JSON.stringify(body), cache: "no-store", redirect: "error",
     signal: AbortSignal.timeout(10000),
   })
-  const result: { error?: string } = await response.json().catch(() => ({}))
+  const result: { error?: string; created?: unknown } = await response.json().catch(() => ({}))
   if (!response.ok) throw new CoreAuthError(result.error, response.status)
 
   const jar = await cookies()
@@ -138,7 +155,7 @@ export async function postCoreSession(path: "login" | "logout" | "signup" | "pas
   }
   // `session` es la cookie tal como Core la emitió, para consultar /v1/me en
   // esta misma petición.
-  return { session }
+  return { session, created: typeof result.created === "boolean" ? result.created : undefined }
 }
 
 const createdBusiness = z.object({ id: z.string().regex(/^[A-Za-z0-9_-]{1,120}$/), role: z.string() })
