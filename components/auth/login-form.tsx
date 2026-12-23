@@ -21,7 +21,6 @@ export function LoginForm({ isInviteOnly = false }: { isInviteOnly?: boolean } =
     searchParams.get("recover") === "true" ? "recover" : "email"
   )
   const [email, setEmail] = useState(emailParam)
-  const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [showPassword, setShowPassword] = useState(false)
   const [loginRequested, setLoginRequested] = useState(false)
@@ -185,9 +184,8 @@ export function LoginForm({ isInviteOnly = false }: { isInviteOnly?: boolean } =
                 <Button
                   type="submit"
                   className="min-h-11 w-full bg-primary text-white transition-transform hover:bg-primary/90 active:scale-[0.97]"
-                  disabled={pending}
                 >
-                  {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Continuar"}
+                  Continuar
                 </Button>
               </form>
             </div>

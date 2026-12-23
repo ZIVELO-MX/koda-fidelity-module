@@ -2,7 +2,6 @@
 
 import { useId, type ReactNode } from "react"
 import { ChevronDown, type LucideIcon } from "lucide-react"
-import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Switch } from "./switch"
 import { cn } from "@/lib/utils"

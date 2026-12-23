@@ -35,7 +35,7 @@ export function addCalendarMonths(date: Date, months: number) {
   return result
 }
 
-export function addGraceDays(date: Date, days = 30) {
+function addGraceDays(date: Date, days = 30) {
   return new Date(date.getTime() + days * 24 * 60 * 60 * 1000)
 }
 

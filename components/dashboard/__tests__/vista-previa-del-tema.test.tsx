@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest"
-import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react"
+import { render, screen, cleanup, fireEvent, waitFor, act } from "@testing-library/react"
 import { EditCardForm } from "../edit-card-form"
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }))
@@ -78,5 +78,29 @@ describe("Editar una tarjeta con plan Lite", () => {
     const putCall = vi.mocked(fetch).mock.calls.find(([url, init]) => url === "/api/cards/c1" && init?.method === "PUT")
     expect(JSON.parse(String(putCall?.[1]?.body))).toMatchObject({ isPrimary: true })
     expect(JSON.parse(String(putCall?.[1]?.body))).not.toHaveProperty("finishCode")
+  })
+
+  // Con un 500 del catálogo se leía `primaryCardId` del cuerpo de error, se
+  // desmarcaba la principal y guardar mandaba `isPrimary: false`.
+  it("keeps the primary choice when the theme catalog fails to load", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === "/api/card-themes") {
+        return new Response(JSON.stringify({ error: "Internal server error", code: "KF-SYS-001" }), { status: 500 })
+      }
+      if (String(input) === "/api/cards/c1" && init?.method === "PUT") {
+        return new Response(JSON.stringify({ card: { id: "c1" } }), { status: 200 })
+      }
+      throw new Error(`Unexpected fetch: ${String(input)}`)
+    }))
+    render(<EditCardForm cardId="c1" businessName="Café Aurora" initialName="Club" initialReward="Un café" initialColor="#c2410c" initialStampsRequired={10} initialIsPrimary initialPrimaryCardName="Club" />)
+
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/card-themes"))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    expect(screen.getByRole("checkbox", { name: "Marcar como tarjeta principal" })).toBeChecked()
+    fireEvent.click(screen.getByRole("button", { name: /guardar cambios/i }))
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard/cards/c1"))
+    const putCall = vi.mocked(fetch).mock.calls.find(([url, init]) => url === "/api/cards/c1" && init?.method === "PUT")
+    expect(JSON.parse(String(putCall?.[1]?.body))).toMatchObject({ isPrimary: true })
   })
 })

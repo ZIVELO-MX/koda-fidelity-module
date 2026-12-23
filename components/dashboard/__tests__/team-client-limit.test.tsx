@@ -20,7 +20,6 @@ const BASE_PROPS = {
 }
 
 const hasText = (text: string | RegExp) => screen.queryAllByText(text).length > 0
-const lacksText = (text: string | RegExp) => screen.queryAllByText(text).length === 0
 
 describe("TeamClient — member limit UI", () => {
   afterEach(() => cleanup())

@@ -17,7 +17,7 @@ function planAtEvent(event: PlanChangeEvent): AccountPlan | null {
   return plan
 }
 
-export function planChangeForEvent(events: PlanChangeEvent[], eventId: string, expectedPlan?: AccountPlan) {
+function planChangeForEvent(events: PlanChangeEvent[], eventId: string, expectedPlan?: AccountPlan) {
   const index = events.findIndex((event) => event.id === eventId)
   if (index < 0) return null
   const event = events[index]

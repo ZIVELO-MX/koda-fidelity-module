@@ -11,7 +11,7 @@
  * estado; esto solo lee, guarda y pide avanzar.
  */
 export type OnboardingStep = "INTRO" | "BUSINESS" | "CARD" | "CARD_READY" | "ACQUISITION" | "PAYWALL"
-export type OnboardingStatus = "IN_PROGRESS" | "AWAITING_PAYMENT" | "ACTIVE"
+type OnboardingStatus = "IN_PROGRESS" | "AWAITING_PAYMENT" | "ACTIVE"
 export type BillingInterval = "MONTHLY" | "ANNUAL"
 
 /** Los valores que acepta el contrato. No son texto libre. */
@@ -30,9 +30,9 @@ export type AcquisitionSource = (typeof ORIGENES)[number]["valor"]
 
 /** Las opciones de sellos del diseño. Ni un campo libre ni un número al azar. */
 
-export type Categoria = { id: string; name: string }
+type Categoria = { id: string; name: string }
 
-export type Tema = { id: string; code: string; plan: "LITE" | "PRO" }
+type Tema = { id: string; code: string; plan: "LITE" | "PRO" }
 
 /**
  * De dónde sale el estado. `mock` es el onboarding temporal de development: no
@@ -40,7 +40,7 @@ export type Tema = { id: string; code: string; plan: "LITE" | "PRO" }
  * porque probar sobre datos que no se guardan y no saberlo es peor que no
  * poder probar.
  */
-export type ModoDelAlta = "live" | "mock"
+type ModoDelAlta = "live" | "mock"
 
 export type BorradorDeNegocio = { ownerName?: string; name?: string; categoryId?: string; iconName?: string; logo?: string; hasUploadedLogo?: boolean }
 export type BorradorDeTarjeta = {

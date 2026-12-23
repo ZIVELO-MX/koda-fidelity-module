@@ -18,13 +18,13 @@ import {
 } from "@/components/ui/alert-dialog"
 import { logout } from "@/lib/actions/auth"
 
-export interface NavItem {
+interface NavItem {
   name: string
   href: string
   icon: LucideIcon
 }
 
-export interface NavGroup {
+interface NavGroup {
   label: string
   items: NavItem[]
 }

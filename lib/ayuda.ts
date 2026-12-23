@@ -7,7 +7,7 @@
  * la pantalla en la que estás.
  */
 
-export type Pregunta = {
+type Pregunta = {
   pregunta: string
   respuesta: string
 }

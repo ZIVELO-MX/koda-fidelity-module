@@ -12,7 +12,7 @@ import { expect, type Page } from "@playwright/test"
  * con un `boundingBox` por elemento era una ida y vuelta por control, y en una
  * pantalla con cincuenta se notaba.
  */
-export const MINIMO = { enlace: 44, control: 40 } as const
+const MINIMO = { enlace: 44, control: 40 } as const
 
 export type Destino = {
   tipo: "enlace" | "control"

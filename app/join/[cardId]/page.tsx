@@ -277,8 +277,6 @@ export default function JoinCardPage() {
   }
 
   if (step === "ready" && customer && cardInfo) {
-    const joinUrl = `${window.location.origin}/join/${cardId}`
-
     return (
       <div className="min-h-screen bg-background forced-light flex flex-col">
         <header className="border-b border-border bg-card">

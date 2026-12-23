@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest"
-import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react"
+import { render, screen, cleanup, fireEvent } from "@testing-library/react"
 import { TeamClient } from "../../../app/dashboard/(main)/team/team-client"
 import type { Role } from "@prisma/client"
 

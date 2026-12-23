@@ -54,10 +54,10 @@ export type Estadisticas = {
   topCards: { id: string; name: string; brandColor?: string; iconName?: string | null; stamps: number; redemptions: number; lastActivityAt: string | null }[]
 }
 
-export type ClienteFrecuente = { name: string; cards: string; visits: number }
+type ClienteFrecuente = { name: string; cards: string; visits: number }
 
 /** MET-07: `daysAway` son los días desde su última visita; `missing`, los sellos que le faltan hoy. */
-export type PorRecuperar = { name: string; card: string; daysAway: number; missing: number }
+type PorRecuperar = { name: string; card: string; daysAway: number; missing: number }
 
 /** MET-04: días hasta volver cuando faltaban 1 o 2 sellos (`near`) frente a 3 o más (`rest`). */
 export type EfectoDelPremio = { near: Mediana; rest: Mediana; visible: boolean }

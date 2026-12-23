@@ -1,5 +1,5 @@
 import { Prisma, PrismaClient, ThemePlan } from "@prisma/client"
-import { CARD_ICON_PATTERN_CODE, esAcabadoPro } from "@/lib/temas-de-tarjeta"
+import { esAcabadoPro } from "@/lib/temas-de-tarjeta"
 import { NotFoundError, ProThemeRequiresProError, ValidationError } from "@/lib/api-utils"
 
 export async function listActiveThemes(db: PrismaClient | Prisma.TransactionClient) {
