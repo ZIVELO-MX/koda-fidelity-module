@@ -40,15 +40,8 @@ pnpm local:dev --core-mock  # Fidelity con el Koda Core simulado
 pnpm local:stop             # detiene Amplify y el simulado, y conserva los datos
 ```
 
-`pnpm local:dev` necesita Docker, la AWS CLI con Amplify Gen 3 y
-`AUTH_SECURITY_SECRET` (32 bytes o más) en `.env.development.local`; sin él no
-se puede iniciar sesión:
-
-```bash
-printf 'AUTH_SECURITY_SECRET=%s\n' "$(openssl rand -hex 32)" >> .env.development.local
-```
-
-Después, el comando arranca
+`pnpm local:dev` necesita Docker y la AWS CLI con Amplify Gen 3. El comando
+arranca
 `aws amplifygen3 local run`, que levanta en Docker el backend (gateway y
 PostgreSQL) y Mailpit, aplica `migrations/` y abre Next.js en
 http://localhost:3000. Cuando la app responde, arranca Koda Core y siembra los

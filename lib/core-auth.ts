@@ -1,6 +1,7 @@
 import { cache } from "react"
 import { cookies, headers } from "next/headers"
 import { z } from "zod"
+import { clientIp } from "@/lib/client-ip"
 import { coreOrigin } from "@/lib/core-origin"
 import { siteConfig } from "@/lib/site-config"
 
@@ -102,6 +103,14 @@ export class CoreAuthError extends Error {
 export async function postCoreSession(path: "login" | "logout" | "signup" | "password-reset/request" | "password-reset" | "verification-email",
   body: Record<string, unknown>, withSession = false) {
   const requestHeaders = new Headers({ "content-type": "application/json", origin: productOrigin() })
+  // Core cuenta los intentos de todos los productos. La clave prueba que llama el
+  // servidor de Fidelity; sin ella Core no usa la IP de la persona.
+  const appToken = process.env.KODA_FIDELITY_APP_TOKEN
+  if (appToken) {
+    requestHeaders.set("x-api-key", appToken)
+    const ip = clientIp(await headers())
+    if (ip) requestHeaders.set("x-koda-client-ip", ip)
+  }
   // Con esta credencial, Core dice al servidor si la cuenta es nueva. Ese dato no
   // debe llegar al navegador.
   const signupToken = process.env.KODA_FIDELITY_SIGNUP_TOKEN

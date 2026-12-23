@@ -1,7 +1,5 @@
 "use server"
 
-import { RateLimitError } from "@/lib/api-utils"
-import { enforceRateLimit } from "@/lib/auth-security"
 import { CoreAuthError, postCoreSession } from "@/lib/core-auth"
 import { getCurrentAuthUser } from "@/lib/current-auth-user"
 
@@ -12,11 +10,9 @@ export async function sendVerificationEmail(): Promise<VerifyEmailResult> {
   const { data: { user } } = await getCurrentAuthUser()
   if (!user) return "error"
   try {
-    await enforceRateLimit("verify-email", user.id, 3, 15 * 60 * 1000)
     await postCoreSession("verification-email", {}, true)
     return "sent"
   } catch (error) {
-    if (error instanceof RateLimitError) return "retry"
     if (error instanceof CoreAuthError) {
       if (error.code === "ALREADY_VERIFIED") return "verified"
       if (error.code === "TRY_LATER") return "retry"

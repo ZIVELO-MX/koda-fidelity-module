@@ -48,11 +48,6 @@ if (!process.env.FID_LOCAL_DEMO_PASSWORD) process.env.FID_LOCAL_DEMO_PASSWORD = 
 else if (process.env.FID_LOCAL_DEMO_PASSWORD !== demoPassword) {
   console.warn("FID_LOCAL_DEMO_PASSWORD de .env.development.local reemplaza la contraseña demo común. Quítala para usar la de Menu y Core.")
 }
-if ((process.env.AUTH_SECURITY_SECRET ?? "").length < 32) {
-  console.error("Define AUTH_SECURITY_SECRET (32 bytes o más) en .env.development.local; sin él no se puede iniciar sesión.")
-  console.error("  printf 'AUTH_SECURITY_SECRET=%s\\n' \"$(openssl rand -hex 32)\" >> .env.development.local")
-  process.exit(1)
-}
 
 // Process env gana sobre los archivos .env de Next.
 const env = { ...process.env, NEXT_PUBLIC_BASE_URL: appUrl, KODA_CORE_URL: coreUrl, PORT: "3000",
