@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const confirmacion = vi.hoisted(() => ({ exigida: true }))
-const { signIn, getUser, memberFind, customerFind, rateLimit, redirect, intentFind, intentClaim, intentSave, intentDelete, provision } = vi.hoisted(() => ({
+const { signIn, getUser, memberFind, customerFind, redirect, intentFind, intentClaim, intentSave, intentDelete, provision } = vi.hoisted(() => ({
   intentFind: vi.fn(),
   intentClaim: vi.fn(),
   intentSave: vi.fn(),
@@ -11,7 +11,6 @@ const { signIn, getUser, memberFind, customerFind, rateLimit, redirect, intentFi
   getUser: vi.fn(),
   memberFind: vi.fn(),
   customerFind: vi.fn(),
-  rateLimit: vi.fn(),
   redirect: vi.fn(),
 }))
 
@@ -26,18 +25,16 @@ vi.mock("@/lib/prisma", () => ({
   },
 }))
 vi.mock("@/lib/auth-security", () => ({
-  enforceRateLimit: rateLimit,
   normalizeEmail: (email: string) => email.toLowerCase(),
 }))
 vi.mock("@/lib/api-utils", () => ({
-  RateLimitError: class RateLimitError extends Error {},
   safeNextPath: (path: string, fallback: string) => path.startsWith("/") && !path.startsWith("//") ? path : fallback,
 }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }))
 vi.mock("next/navigation", () => ({ redirect }))
 
-import { login, signup } from "./auth"
+import { login, sendPasswordReset, signup, updatePassword } from "./auth"
 
 describe("login destination for a QR customer", () => {
   beforeEach(() => {
@@ -46,7 +43,6 @@ describe("login destination for a QR customer", () => {
     getUser.mockResolvedValue({ data: { user: { id: "auth-user-1" } } })
     memberFind.mockResolvedValue(null)
     customerFind.mockResolvedValue(null)
-    rateLimit.mockResolvedValue(undefined)
     intentFind.mockResolvedValue(null)
   })
 
@@ -155,7 +151,7 @@ describe("signup password rules on the server", () => {
     for (const [key, value] of Object.entries({ email: "nuevo@example.com", password: "aaaaaaaa", confirm: "aaaaaaaa", accountType: "BUSINESS" })) form.set(key, value)
 
     await expect(signup({}, form)).resolves.toEqual({ error: "A la contraseña le falta: una letra mayúscula (a–z)" })
-    expect(rateLimit).not.toHaveBeenCalled()
+    expect(signIn).not.toHaveBeenCalled()
   })
 })
 
@@ -168,7 +164,6 @@ describe("registro con un correo nuevo o con cuenta", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     confirmacion.exigida = true
-    rateLimit.mockResolvedValue(undefined)
     intentSave.mockResolvedValue({})
     intentDelete.mockResolvedValue({ count: 1 })
   })
@@ -213,7 +208,6 @@ describe("alta de cliente desde el QR", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     confirmacion.exigida = false
-    rateLimit.mockResolvedValue(undefined)
     intentSave.mockResolvedValue({})
     intentDelete.mockResolvedValue({ count: 1 })
     memberFind.mockResolvedValue(null)
@@ -255,14 +249,50 @@ describe("alta de cliente desde el QR", () => {
   })
 
   it.each([
-    ["el QR de una tarjeta", {}, "signup-qr-ip", 60],
-    ["un negocio", { accountType: "BUSINESS", next: "" }, "signup-ip", 5],
-    ["un cliente sin tarjeta", { next: "/dashboard/my-cards" }, "signup-ip", 5],
-    ["un destino externo", { next: "//evil.com/join/card-1" }, "signup-ip", 5],
-  ])("limita por red el alta de %s", async (_origen, extra, scope, limite) => {
+    ["el QR de una tarjeta", {}, 2],
+    ["un negocio", { accountType: "BUSINESS", next: "" }, 1],
+    ["un cliente sin tarjeta", { next: "/dashboard/my-cards" }, 1],
+    ["un destino externo", { next: "//evil.com/join/card-1" }, 1],
+  ])("solo entra solo quien viene de una tarjeta: %s", async (_origen, extra, llamadas) => {
     signIn.mockResolvedValueOnce({ created: true }).mockResolvedValue({ session: "s=1" })
     await signup({}, form(extra))
-    expect(rateLimit).toHaveBeenCalledWith(scope, "unknown", limite, 60 * 60 * 1000)
-    expect(signIn).toHaveBeenCalledTimes(scope === "signup-qr-ip" ? 2 : 1)
+    expect(signIn).toHaveBeenCalledTimes(llamadas)
+  })
+})
+
+describe("límite de intentos de Core", () => {
+  const limite = () => Object.assign(new Error("rechazada"), { code: "TRY_LATER", status: 429 })
+  const espera = { error: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo." }
+  function form(extra: Record<string, string> = {}) {
+    const data = new FormData()
+    for (const [key, value] of Object.entries({ email: "ana@example.com", password: "Clave-Segura1", confirm: "Clave-Segura1", accountType: "BUSINESS", recoveryToken: "token", ...extra })) data.set(key, value)
+    return data
+  }
+  beforeEach(() => {
+    vi.clearAllMocks()
+    confirmacion.exigida = false
+    intentSave.mockResolvedValue({})
+    intentDelete.mockResolvedValue({ count: 1 })
+  })
+
+  it.each([["el acceso", login], ["la recuperación", sendPasswordReset], ["la contraseña nueva", updatePassword]])("pide esperar en %s", async (_paso, action) => {
+    signIn.mockRejectedValueOnce(limite())
+    expect(await action({}, form())).toEqual(espera)
+    expect(signIn).toHaveBeenCalledOnce()
+  })
+
+  it("pide esperar en el registro y no deja un alta pendiente", async () => {
+    signIn.mockRejectedValueOnce(limite())
+    expect(await signup({}, form())).toEqual(espera)
+    const { create } = intentSave.mock.calls[0][0]
+    expect(intentDelete).toHaveBeenCalledExactlyOnceWith({ where: { id: create.id, authUserId: null } })
+  })
+
+  it("si se alcanza al entrar tras el QR, la cuenta queda creada", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
+    signIn.mockResolvedValueOnce({ created: true }).mockRejectedValueOnce(limite())
+    expect(await signup({}, form({ accountType: "CUSTOMER", name: "Ana", next: "/join/card-1" }))).toEqual({ success: true, confirmEmail: false })
+    expect(log).not.toHaveBeenCalled()
+    log.mockRestore()
   })
 })

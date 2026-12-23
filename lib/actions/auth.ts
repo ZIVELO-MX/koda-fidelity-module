@@ -8,14 +8,14 @@ import { prisma } from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { resolveEntryDestination } from "@/lib/entry-destination"
-import { enforceRateLimit, normalizeEmail } from "@/lib/auth-security"
+import { normalizeEmail } from "@/lib/auth-security"
 import { provisionSignup } from "@/lib/signup-provisioning"
-import { cookies, headers } from "next/headers"
+import { cookies } from "next/headers"
 import { randomUUID } from "node:crypto"
 import { classifyLoginError } from "@/lib/auth-errors"
 import { esAltaDesdeQr } from "@/lib/alta-estados"
 import { reglaQueFalta } from "@/lib/reglas-de-contrasena"
-import { RateLimitError, safeNextPath } from "@/lib/api-utils"
+import { safeNextPath } from "@/lib/api-utils"
 
 export type AuthResult = {
   error?: string
@@ -35,9 +35,6 @@ export async function login(_prev: AuthResult, formData: FormData): Promise<Auth
   const requestId = randomUUID()
   let session: string | undefined
   try {
-    const requestHeaders = await headers()
-    await enforceRateLimit("login-identity", normalizeEmail(email), 10, 15 * 60 * 1000)
-    await enforceRateLimit("login-ip", requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown", 30, 15 * 60 * 1000)
     // En local, Core reinicia Onboarding y Alta nueva al iniciar su sesión.
     const signedIn = await postCoreSession("login", { email: normalizeEmail(email), password })
     if (!signedIn.session) throw new Error("Koda Core no devolvió una sesión")
@@ -106,7 +103,8 @@ export async function updatePassword(_prev: AuthResult, formData: FormData): Pro
   if (typeof token !== "string" || !token) return { error: "Solicita un enlace para restablecer tu contraseña." }
   try {
     await postCoreSession("password-reset", { token, newPassword: password })
-  } catch {
+  } catch (error) {
+    if (classifyLoginError(error) === "rate_limited") return { error: DEMASIADOS_INTENTOS }
     return { error: "El enlace no se pudo usar. Solicita uno nuevo." }
   }
   redirect("/login")
@@ -133,18 +131,7 @@ export async function signup(_prev: AuthResult, formData: FormData): Promise<Aut
 
   const requestId = randomUUID()
   const normalizedEmail = normalizeEmail(email)
-  const requestHeaders = await headers()
   const desdeQr = esAltaDesdeQr(accountType, next)
-  // Fuera de un try, el límite reventaba la acción y se veía una pantalla de error.
-  try {
-    await enforceRateLimit("signup-identity", normalizedEmail, 3, 60 * 60 * 1000)
-    // Los clientes de un local comparten el wifi, y con él la IP: con el límite
-    // de los negocios, el sexto registro de la hora se quedaba sin tarjeta.
-    await enforceRateLimit(desdeQr ? "signup-qr-ip" : "signup-ip", requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown", desdeQr ? 60 : 5, 60 * 60 * 1000)
-  } catch (err) {
-    if (err instanceof RateLimitError) return { error: DEMASIADOS_INTENTOS }
-    throw err
-  }
   // La intención se guarda antes de llamar a Core para que una cuenta nueva nunca
   // pierda su tipo. `ownIntent` es la que creó esta solicitud, si no había otra.
   const ownIntent = randomUUID()
@@ -169,6 +156,12 @@ export async function signup(_prev: AuthResult, formData: FormData): Promise<Aut
     if (error instanceof CoreAuthError && error.code === "SIGNUP_DISABLED") {
       return { error: "El registro está apagado en este Core local. Usa Demos → Alta nueva." }
     }
+    if (classifyLoginError(error) === "rate_limited") {
+      // Core no llegó a registrar la cuenta: no queda un alta pendiente.
+      await prisma.signupIntent.deleteMany({ where: { id: ownIntent, authUserId: null } })
+        .catch(error => logSignupFailure("discard_intent", requestId, error))
+      return { error: DEMASIADOS_INTENTOS }
+    }
     logSignupFailure("signup_exception", requestId, error)
     return { error: `No pudimos conectar con el servicio de registro. Inténtalo de nuevo. Código de referencia: ${requestId}` }
   }
@@ -189,12 +182,11 @@ export async function signup(_prev: AuthResult, formData: FormData): Promise<Aut
  */
 async function entrarTrasElAlta(email: string, password: string, next: string, requestId: string) {
   try {
-    // Con un correo que ya tenía cuenta esto es un intento de acceso, y cuenta como tal.
-    await enforceRateLimit("login-identity", email, 10, 15 * 60 * 1000)
+    // Con un correo que ya tenía cuenta esto es un intento de acceso, y Core lo cuenta como tal.
     const { session } = await postCoreSession("login", { email, password })
     return session ? await destinoDeSesion(session, next) : null
   } catch (error) {
-    if (!(error instanceof RateLimitError) && classifyLoginError(error) !== "invalid_credentials") {
+    if (!["rate_limited", "invalid_credentials"].includes(classifyLoginError(error))) {
       logSignupFailure("auto_login", requestId, error)
     }
     return null
@@ -217,16 +209,13 @@ export async function sendPasswordReset(_prev: AuthResult, formData: FormData): 
   if (!email || !email.includes("@")) return { error: "Ingresa un correo electrónico válido" }
 
   try {
-    const requestHeaders = await headers()
-    await enforceRateLimit("password-reset", normalizeEmail(email), 3, 15 * 60 * 1000)
-    await enforceRateLimit("password-reset-ip", requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown", 20, 15 * 60 * 1000)
     // El destino dice a qué viene, para que la pantalla no le pida un apodo a
     // quien solo va a cambiar su contraseña.
     const recovery = new URL("/dashboard/update-password?reason=recovery", siteConfig.url)
     await postCoreSession("password-reset/request", { email: normalizeEmail(email), redirectTo: recovery.href })
     return { success: true }
   } catch (err) {
-    if (err instanceof RateLimitError) return { error: DEMASIADOS_INTENTOS }
+    if (classifyLoginError(err) === "rate_limited") return { error: DEMASIADOS_INTENTOS }
     console.error("[sendPasswordReset] Error", {
       requestId: randomUUID(),
       errorName: err instanceof Error ? err.name : "UnknownError",
