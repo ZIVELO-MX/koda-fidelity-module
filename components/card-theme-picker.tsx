@@ -3,24 +3,10 @@
 import { Check, Shapes } from "lucide-react"
 import { useId } from "react"
 import { PatronDeIconos } from "@/components/patron-de-iconos"
+import { suggestedColors } from "@/lib/qr-patterns"
 import { CARD_ICON_PATTERN_CODE, esAcabadoPro, iconosDelTema, nombreDeTema, pielDeTarjeta, type ColorDeTexto } from "@/lib/temas-de-tarjeta"
 
 type Option = { id: string; code: string | null; plan: string }
-const suggestedColors: Readonly<Partial<Record<string, string>>> = {
-  barberia: "#1e3a5f",
-  cafeteria: "#704226",
-  farmacia: "#0f6562",
-  futbol: "#216247",
-  gimnasio: "#4b3b74",
-  hamburguesas: "#8a451b",
-  heladeria: "#943d71",
-  panaderia: "#8b5519",
-  pizzeria: "#8a3826",
-  "salon-belleza": "#774382",
-  sushi: "#a1283a",
-  taqueria: "#4b642b",
-  veterinaria: "#17647c",
-}
 
 const brandOption: Option = { id: "", code: null, plan: "LITE" }
 

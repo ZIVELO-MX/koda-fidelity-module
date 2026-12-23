@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 import { listActiveThemes, resolveFinish, resolveTheme } from "../card-themes"
+import { ICONOS_POR_GIRO, NOMBRES_DE_TEMA, suggestedColors } from "../qr-patterns"
+import { iconosDelTema, nombreDeTema } from "../temas-de-tarjeta"
 
 function dbWith(theme: unknown) {
   return { loyaltyTheme: { findFirst: vi.fn().mockResolvedValue(theme) } } as never
@@ -35,6 +37,22 @@ describe("card theme contract", () => {
     const findFirst = vi.fn().mockResolvedValue({ id: "theme-pro", code: "pro", plan: "PRO", isActive: true })
     await expect(resolveTheme({ loyaltyTheme: { findFirst } } as never, "pro", "LITE")).rejects.toThrow("no puede guardarse con el plan Lite")
     expect(findFirst).toHaveBeenCalledTimes(1)
+  })
+})
+
+// Un ícono sin registrar se filtra en silencio y el patrón sale con menos.
+describe("icon patterns", () => {
+  it("gives every catalog pattern a name, a sample color and four registered icons", () => {
+    expect(Object.keys(NOMBRES_DE_TEMA)).toEqual(Object.keys(ICONOS_POR_GIRO))
+    for (const code of Object.keys(ICONOS_POR_GIRO)) {
+      expect(iconosDelTema(code), code).toHaveLength(4)
+      expect(suggestedColors[code], code).toMatch(/^#[0-9a-f]{6}$/)
+    }
+  })
+
+  it("includes the seasonal Christmas pattern", () => {
+    expect(nombreDeTema("navidad")).toBe("Navidad")
+    expect(iconosDelTema("navidad")).toHaveLength(4)
   })
 })
 
