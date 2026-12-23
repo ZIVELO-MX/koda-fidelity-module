@@ -348,7 +348,7 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
           <DialogHeader>
             <DialogTitle>Permisos por rol</DialogTitle>
             <DialogDescription>
-              Que puede hacer cada persona segun el rol que le asignes.
+              Qué puede hacer cada persona según el rol que le asignes.
             </DialogDescription>
           </DialogHeader>
           <ComparacionDeRoles />

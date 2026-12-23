@@ -62,6 +62,18 @@ describe("addMonths — calendar arithmetic", () => {
   })
 })
 
+describe("fin de mes", () => {
+  it.each([
+    ["2026-01-31T12:00:00", () => addMonths(1), "2026-02-28"],
+    ["2026-08-31T12:00:00", () => addMonths(3), "2026-11-30"],
+    ["2026-08-31T12:00:00", () => addMonths(6), "2027-02-28"],
+    ["2028-02-29T12:00:00", () => addYears(1), "2029-02-28"],
+  ])("desde %s se queda en el último día del mes", (hoy, calcular, esperado) => {
+    vi.setSystemTime(new Date(hoy))
+    expect(toDateInputValue(calcular())).toBe(esperado)
+  })
+})
+
 describe("addYears", () => {
   it("adds 1 year: June 5 2026 → June 5 2027", () => {
     expect(toDateInputValue(addYears(1))).toBe("2027-06-05")

@@ -100,7 +100,7 @@ export async function PUT(request: NextRequest) {
     const body = await cuerpoJson(request)
 
     if (body.name !== undefined && (!body.name || typeof body.name !== "string" || !body.name.trim())) {
-      throw new ValidationError("Business name is required")
+      throw new ValidationError("Escribe el nombre del negocio")
     }
     // Los valores antiguos se pueden conservar al editar otros campos.
     if (body.brandColor !== undefined && body.brandColor !== business.brandColor &&

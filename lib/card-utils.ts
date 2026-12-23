@@ -40,14 +40,15 @@ export function addDays(days: number): Date {
 
 export function addMonths(months: number): Date {
   const d = new Date()
+  const dia = d.getDate()
   d.setMonth(d.getMonth() + months)
+  // Si el mes no tiene ese día, `setMonth` salta al siguiente: 31 ene + 1 mes daba 3 mar.
+  if (d.getDate() !== dia) d.setDate(0)
   return d
 }
 
 export function addYears(years: number): Date {
-  const d = new Date()
-  d.setFullYear(d.getFullYear() + years)
-  return d
+  return addMonths(years * 12)
 }
 
 /** Returns YYYY-MM-DD using LOCAL date components (avoids UTC timezone shift). */
@@ -98,8 +99,7 @@ export function getRarityLabel(probability: number): string {
 export function getRarityDescription(probability: number): string {
   if (probability === 0) return "Ningún cliente obtendrá este bonus"
   if (probability === 100) return "Todos los clientes obtendrán este bonus"
-  const denominator = Math.round(100 / probability)
-  return `1 de cada ${denominator} clientes obtendrá este bonus`
+  return `${probability} de cada 100 clientes ${probability === 1 ? "obtendrá" : "obtendrán"} este bonus`
 }
 
 export function getRarityRange(probability: number): string {

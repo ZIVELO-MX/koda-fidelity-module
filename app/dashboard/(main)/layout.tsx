@@ -99,7 +99,7 @@ export default async function DashboardLayout({
         planChangeNotice={planChangeNotice}
         monthlySummaryNotice={monthlySummaryNotice}
         proMonthNotice={proMonthNotice}
-        closureScheduledFor={closure?.scheduledFor.toISOString()}
+        closureDate={closure ? new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeZone: business.timezone }).format(closure.scheduledFor) : undefined}
       >
         {children}
         {demos?.admin.email === user.email && <LocalDemoEventsMenu />}

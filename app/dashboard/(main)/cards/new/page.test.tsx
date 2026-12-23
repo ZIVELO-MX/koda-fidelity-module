@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { PropsWithChildren } from "react"
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }))
@@ -69,5 +69,23 @@ describe("CreateCardPage primary card selection", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard/cards"))
     const postCall = vi.mocked(fetch).mock.calls.find(([url, init]) => url === "/api/cards" && init?.method === "POST")
     expect(JSON.parse(String(postCall?.[1]?.body))).toMatchObject({ name: "Tarjeta nueva", isPrimary: false, brandColor: "#315e86" })
+  })
+
+  it("leaves the primary choice to the server when the catalog fails to load", async () => {
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      if (String(input) === "/api/business") return jsonResponse({ business: { name: "Café Aurora" } }) as Response
+      if (String(input) === "/api/card-themes") return jsonResponse({ error: "Ocurrió un error en el servidor" }, 500) as Response
+      return jsonResponse({ card: { id: "new-card", status: "ACTIVE" } }, 201) as Response
+    })
+    render(<CreateCardPage />)
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/card-themes"))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    fireEvent.change(screen.getByLabelText("Recompensa"), { target: { value: "Café gratis" } })
+    fireEvent.change(screen.getByLabelText("¿Cómo se llama la tarjeta?"), { target: { value: "Tarjeta nueva" } })
+    fireEvent.click(screen.getByRole("button", { name: "Publicar tarjeta" }))
+
+    await waitFor(() => expect(push).toHaveBeenCalled())
+    const postCall = vi.mocked(fetch).mock.calls.find(([url]) => url === "/api/cards")
+    expect(JSON.parse(String(postCall?.[1]?.body))).not.toHaveProperty("isPrimary")
   })
 })

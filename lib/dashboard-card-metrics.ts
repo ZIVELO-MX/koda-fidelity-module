@@ -1,3 +1,4 @@
+import { fechaLocal } from "@/lib/dia-local"
 import { prisma } from "@/lib/prisma"
 
 export function summarizeActiveCardCustomers(businessId: string) {
@@ -19,6 +20,7 @@ export function findNearRewardPreview(businessId: string) {
     LEFT JOIN "LoyaltyCycle" cycle ON cycle.id = member."currentCycleId"
     LEFT JOIN "CardConfiguration" configuration ON configuration.id = cycle."configurationId"
     WHERE card."businessId" = ${businessId} AND card."isActive" AND member."isActive"
+      AND (card."expiresAt" IS NULL OR card."expiresAt"::date >= ${fechaLocal()}::date)
       AND member.stamps = COALESCE(configuration."stampsRequired", card."stampsRequired") - 1
     ORDER BY card."createdAt" DESC, card.id, member.name, member.id
     LIMIT ${nearRewardPreviewLimit}

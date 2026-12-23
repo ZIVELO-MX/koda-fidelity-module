@@ -24,6 +24,9 @@ describe.skipIf(process.env.CI !== "true")("métricas de clientes por tarjeta", 
       const archived = await prisma.loyaltyCard.create({
         data: { businessId: business.id, name: "Archivada", reward: "Café", stampsRequired: 5, isActive: false, status: "ARCHIVED" },
       })
+      const expired = await prisma.loyaltyCard.create({
+        data: { businessId: business.id, name: "Vencida", createdAt: new Date("2026-01-03"), reward: "Café", stampsRequired: 5, isActive: true, expiresAt: new Date("2020-01-01") },
+      })
       const external = await prisma.loyaltyCard.create({
         data: { businessId: other.id, name: "Ajena", reward: "Café", stampsRequired: 5, isActive: true },
       })
@@ -32,6 +35,7 @@ describe.skipIf(process.env.CI !== "true")("métricas de clientes por tarjeta", 
         ...Array.from({ length: legacyCount }, (_, index) => ({ cardId: first.id, name: `Cliente ${index}`, stamps: 4 })),
         { cardId: first.id, name: "Inactivo", stamps: 4, isActive: false },
         { cardId: archived.id, name: "Archivado", stamps: 4 },
+        { cardId: expired.id, name: "Vencido", stamps: 4 },
         { cardId: external.id, name: "Ajeno", stamps: 4 },
       ] })
       const member = await prisma.customer.create({
@@ -46,7 +50,7 @@ describe.skipIf(process.env.CI !== "true")("métricas de clientes por tarjeta", 
       await prisma.customer.update({ where: { id: member.id }, data: { currentCycleId: cycle.id } })
 
       const totals = await summarizeActiveCardCustomers(business.id)
-      expect(totals).toHaveLength(2)
+      expect(totals).toHaveLength(3)
       expect(totals).toEqual(expect.arrayContaining([
         { cardId: first.id, _count: { _all: legacyCount }, _sum: { stamps: legacyCount * 4 } },
         { cardId: second.id, _count: { _all: 1 }, _sum: { stamps: 2 } },

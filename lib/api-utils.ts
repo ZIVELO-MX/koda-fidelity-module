@@ -49,7 +49,7 @@ export class AccountReadOnlyError extends Error {
 
 export class ForbiddenError extends Error {
   /** `code` deja a la pantalla distinguir un rechazo concreto de la falta de permisos. */
-  constructor(message = "Forbidden", readonly code = "KF-ACCESS-001") {
+  constructor(message = "No tienes permiso para hacer esto", readonly code = "KF-ACCESS-001") {
     super(message)
     this.name = "ForbiddenError"
   }
@@ -186,7 +186,7 @@ export function safeNextPath(value: string | null | undefined, fallback: string)
 
 export function requireRole(user: Pick<SessionBusiness["user"], "role">, ...allowed: Role[]) {
   if (!allowed.includes(user.role)) {
-    throw new ForbiddenError(`Role ${user.role} is not allowed to perform this action`)
+    throw new ForbiddenError(`Tu rol (${user.role}) no tiene permiso para hacer esto`)
   }
 }
 
@@ -243,7 +243,7 @@ export function handleApiError(error: unknown, requestId: string = randomUUID())
     return NextResponse.json({ error: error.message, code: "KF-ACCOUNT-READONLY", action, requestId, retryable: false }, { status: 423, headers: { "x-request-id": requestId } })
   }
   if (error instanceof UnauthorizedError) {
-    return NextResponse.json({ error: error.message, code: "KF-AUTH-001", action: "Inicia sesión de nuevo.", requestId, retryable: false }, { status: 401, headers: { "x-request-id": requestId } })
+    return NextResponse.json({ error: "Tu sesión terminó", code: "KF-AUTH-001", action: "Inicia sesión de nuevo.", requestId, retryable: false }, { status: 401, headers: { "x-request-id": requestId } })
   }
   if (error instanceof ForbiddenError) {
     return NextResponse.json({ error: error.message, code: error.code, action: "Solicita permisos a un administrador.", requestId, retryable: false }, { status: 403, headers: { "x-request-id": requestId } })
@@ -255,7 +255,7 @@ export function handleApiError(error: unknown, requestId: string = randomUUID())
     return NextResponse.json({ error: error.message, code: "KF-REQUEST-001", action: "Corrige los datos enviados.", requestId, retryable: false }, { status: 400, headers: { "x-request-id": requestId } })
   }
   if (error instanceof RateLimitError) {
-    return NextResponse.json({ error: "Too many requests", code: "KF-RATE-001", action: "Espera unos minutos e inténtalo de nuevo.", requestId, retryable: true }, { status: 429, headers: { "x-request-id": requestId } })
+    return NextResponse.json({ error: "Demasiados intentos", code: "KF-RATE-001", action: "Espera unos minutos e inténtalo de nuevo.", requestId, retryable: true }, { status: 429, headers: { "x-request-id": requestId } })
   }
   if (error instanceof CardChangeConfirmationError) {
     return NextResponse.json({ error: error.message, code: "KF-CARD-CONFIRMATION", confirmation: error.confirmation, action: "Confirma el cambio para continuar.", requestId, retryable: false }, { status: 409, headers: { "x-request-id": requestId } })
@@ -264,5 +264,5 @@ export function handleApiError(error: unknown, requestId: string = randomUUID())
     return NextResponse.json({ error: error.message, code: "KF-REQUEST-001", action: "Recarga los datos e inténtalo de nuevo.", requestId, retryable: true }, { status: 409, headers: { "x-request-id": requestId } })
   }
   console.error("API Error", { requestId, errorName: error instanceof Error ? error.name : "UnknownError" })
-  return NextResponse.json({ error: "Internal server error", code: "KF-SYS-001", action: "Inténtalo de nuevo más tarde.", requestId, retryable: true }, { status: 500, headers: { "x-request-id": requestId } })
+  return NextResponse.json({ error: "Ocurrió un error en el servidor", code: "KF-SYS-001", action: "Inténtalo de nuevo más tarde.", requestId, retryable: true }, { status: 500, headers: { "x-request-id": requestId } })
 }

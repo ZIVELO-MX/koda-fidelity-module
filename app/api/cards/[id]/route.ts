@@ -226,10 +226,10 @@ export async function GET(
     })
 
     if (!card) {
-      throw new NotFoundError("Loyalty card not found")
+      throw new NotFoundError("Tarjeta no encontrada")
     }
     if (card.status === "DRAFT") {
-      throw new NotFoundError("Loyalty card not found")
+      throw new NotFoundError("Tarjeta no encontrada")
     }
 
     const reason = motivoNoDisponible(card)
@@ -287,20 +287,20 @@ export async function PUT(
         include: { milestoneRewards: { select: { id: true } } },
       })
       if (!existing || existing.businessId !== business.id) {
-        throw new NotFoundError("Loyalty card not found")
+        throw new NotFoundError("Tarjeta no encontrada")
       }
 
       validarCamposDeTarjeta(body, existing.brandColor)
 
       if (body.name !== undefined && (!body.name || typeof body.name !== "string" || !body.name.trim())) {
-        throw new ValidationError("Card name is required")
+        throw new ValidationError("Escribe el nombre de la tarjeta")
       }
       if (body.reward !== undefined && (!body.reward || typeof body.reward !== "string" || !body.reward.trim())) {
-        throw new ValidationError("Reward is required")
+        throw new ValidationError("Escribe la recompensa")
       }
       if (body.stampsRequired !== undefined) {
         const s = Number(body.stampsRequired)
-        if (!Number.isInteger(s) || s < 1 || s > 100) throw new ValidationError("Required stamps must be between 1 and 100")
+        if (!Number.isInteger(s) || s < 1 || s > 100) throw new ValidationError("Los sellos para la recompensa deben ser entre 1 y 100")
       }
       if (body.textColor !== undefined && !["AUTO", "DARK", "LIGHT"].includes(String(body.textColor))) {
         throw new ValidationError("textColor must be AUTO, DARK, or LIGHT")
@@ -345,19 +345,19 @@ export async function PUT(
         }
         for (const m of body.milestoneRewards) {
           if (m.stampNumber < 1 || m.stampNumber > stampsRequired) {
-            throw new ValidationError(`stampNumber ${m.stampNumber} is out of range (1-${stampsRequired})`)
+            throw new ValidationError(`El sello ${m.stampNumber} está fuera de la tarjeta (1 a ${stampsRequired})`)
           }
           if (!m.label || typeof m.label !== "string" || !m.label.trim()) {
-            throw new ValidationError("Each milestone must have a label")
+            throw new ValidationError("Escribe el nombre de cada sorpresa")
           }
           if (typeof m.probability !== "number" || m.probability < 0 || m.probability > 100) {
-            throw new ValidationError("probability must be between 0 and 100")
+            throw new ValidationError("La probabilidad debe estar entre 0 y 100")
           }
         }
         const seen = new Set<number>()
         for (const m of body.milestoneRewards) {
           if (seen.has(m.stampNumber)) {
-            throw new ValidationError(`Duplicate stampNumber: ${m.stampNumber}`)
+            throw new ValidationError(`Hay dos sorpresas en el sello ${m.stampNumber}`)
           }
           seen.add(m.stampNumber)
         }
@@ -378,7 +378,7 @@ export async function PUT(
               where: { id: m.id, cardId: id },
               data: { stampNumber: m.stampNumber, label: m.label.trim(), iconName: m.iconName || null, probability: m.probability },
             })
-            if (updated.count !== 1) throw new NotFoundError("Milestone not found")
+            if (updated.count !== 1) throw new NotFoundError("Sorpresa no encontrada")
           } else {
             await tx.milestoneReward.create({
               data: { cardId: id, stampNumber: m.stampNumber, label: m.label.trim(), iconName: m.iconName || null, probability: m.probability },
@@ -456,7 +456,7 @@ export async function DELETE(
 
     const existing = await prisma.loyaltyCard.findUnique({ where: { id } })
     if (!existing || existing.businessId !== business.id) {
-      throw new NotFoundError("Loyalty card not found")
+      throw new NotFoundError("Tarjeta no encontrada")
     }
 
     const permanent = new URL(request.url).searchParams.get("permanent") === "true"

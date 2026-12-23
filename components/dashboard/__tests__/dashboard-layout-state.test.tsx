@@ -53,6 +53,11 @@ describe("Preferencia persistida del sidebar", () => {
     expect(screen.getByRole("button", { name: "Expandir" })).toBeVisible()
   })
 
+  it("con el cierre programado remite a soporte, que es quien puede cancelarlo", () => {
+    render(<DashboardLayoutClient {...props} closureDate="30 de noviembre de 2026">Contenido</DashboardLayoutClient>)
+    expect(screen.getByText(/termina el 30 de noviembre de 2026\. Contacta a soporte para solicitar la cancelación del cierre\./)).toBeInTheDocument()
+  })
+
   it("pasa el aviso de cambio de plan al sidebar", () => {
     render(<DashboardLayoutClient {...props} planChangeNotice={{ eventId: "event-42", from: "PRO", to: "LITE" }}>Contenido</DashboardLayoutClient>)
     expect(screen.getByTestId("notice-event")).toHaveTextContent("event-42")

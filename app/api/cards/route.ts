@@ -183,15 +183,15 @@ export async function POST(request: NextRequest) {
     }
 
     if (!body.name || typeof body.name !== "string" || !body.name.trim()) {
-      throw new ValidationError("Card name is required")
+      throw new ValidationError("Escribe el nombre de la tarjeta")
     }
     if (!body.reward || typeof body.reward !== "string" || !body.reward.trim()) {
-      throw new ValidationError("Reward is required")
+      throw new ValidationError("Escribe la recompensa")
     }
 
     const stampsRequired = typeof body.stampsRequired === "number" ? body.stampsRequired : 10
     if (stampsRequired < 1 || stampsRequired > 100) {
-      throw new ValidationError("Required stamps must be between 1 and 100")
+      throw new ValidationError("Los sellos para la recompensa deben ser entre 1 y 100")
     }
 
     if (body.milestoneRewards !== undefined) {
@@ -200,19 +200,19 @@ export async function POST(request: NextRequest) {
       }
       for (const m of body.milestoneRewards) {
         if (m.stampNumber < 1 || m.stampNumber > stampsRequired) {
-          throw new ValidationError(`stampNumber ${m.stampNumber} is out of range (1-${stampsRequired})`)
+          throw new ValidationError(`El sello ${m.stampNumber} está fuera de la tarjeta (1 a ${stampsRequired})`)
         }
         if (!m.label || typeof m.label !== "string" || !m.label.trim()) {
-          throw new ValidationError("Each milestone must have a label")
+          throw new ValidationError("Escribe el nombre de cada sorpresa")
         }
         if (typeof m.probability !== "number" || m.probability < 0 || m.probability > 100) {
-          throw new ValidationError("probability must be between 0 and 100")
+          throw new ValidationError("La probabilidad debe estar entre 0 y 100")
         }
       }
       const seen = new Set<number>()
       for (const m of body.milestoneRewards) {
         if (seen.has(m.stampNumber)) {
-          throw new ValidationError(`Duplicate stampNumber: ${m.stampNumber}`)
+          throw new ValidationError(`Hay dos sorpresas en el sello ${m.stampNumber}`)
         }
         seen.add(m.stampNumber)
       }
