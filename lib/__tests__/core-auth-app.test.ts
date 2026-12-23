@@ -14,7 +14,7 @@ describe("la clave de Fidelity y la IP que recibe Core", () => {
     send.mockReset().mockImplementation(async () => Response.json({ ok: true }))
     vi.stubGlobal("fetch", send)
     vi.stubEnv("KODA_CORE_URL", "https://core.example.test")
-    request.headers = { "x-forwarded-for": "203.0.113.9, 192.0.2.1" }
+    request.headers = { "cloudfront-viewer-address": "192.0.2.1:50062", "x-forwarded-for": "203.0.113.9, 192.0.2.1, 10.0.0.1, 198.51.100.4" }
   })
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -22,7 +22,7 @@ describe("la clave de Fidelity y la IP que recibe Core", () => {
   })
   const sent = () => new Headers(send.mock.calls[0][1].headers)
 
-  it("manda la clave y la IP que agregó CloudFront, no la que escribió el navegador", async () => {
+  it("manda la clave y la IP que informa CloudFront, no la que escribió el navegador", async () => {
     vi.stubEnv("KODA_FIDELITY_APP_TOKEN", "clave-de-prueba")
     await postCoreSession("login", { email: "ana@example.test", password: "x" })
     expect(sent().get("x-api-key")).toBe("clave-de-prueba")
@@ -38,6 +38,10 @@ describe("la clave de Fidelity y la IP que recibe Core", () => {
 
   it("no inventa una IP cuando falta la cabecera", () => {
     expect(clientIp(new Headers())).toBeUndefined()
-    expect(clientIp(new Headers({ "x-forwarded-for": "192.0.2.1," }))).toBeUndefined()
+    expect(clientIp(new Headers({ "x-forwarded-for": "192.0.2.1" }))).toBeUndefined()
+  })
+
+  it("quita el puerto también de una IPv6", () => {
+    expect(clientIp(new Headers({ "cloudfront-viewer-address": "2001:db8:1:2:3:4:5:6:50068" }))).toBe("2001:db8:1:2:3:4:5:6")
   })
 })
