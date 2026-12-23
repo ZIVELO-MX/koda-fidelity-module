@@ -201,3 +201,68 @@ describe("registro con un correo nuevo o con cuenta", () => {
     log.mockRestore()
   })
 })
+
+describe("alta de cliente desde el QR", () => {
+  function form(extra: Record<string, string> = {}) {
+    const data = new FormData()
+    for (const [key, value] of Object.entries({ email: "Ana@example.com", password: "Clave-Segura1", confirm: "Clave-Segura1", accountType: "CUSTOMER", name: "Ana", next: "/join/card-1", ...extra })) data.set(key, value)
+    return data
+  }
+  const rechazo = () => Object.assign(new Error("rechazada"), { code: "INVALID_CREDENTIALS", status: 401 })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    confirmacion.exigida = false
+    rateLimit.mockResolvedValue(undefined)
+    intentSave.mockResolvedValue({})
+    intentDelete.mockResolvedValue({ count: 1 })
+    memberFind.mockResolvedValue(null)
+    customerFind.mockResolvedValue(null)
+    getUser.mockResolvedValue({ data: { user: { id: "auth-ana", email: "ana@example.com" } } })
+    intentFind.mockResolvedValue({ id: "intent-1", status: "pending", authUserId: null })
+  })
+
+  it("abre la sesión, aplica el alta y vuelve a la tarjeta", async () => {
+    signIn.mockResolvedValueOnce({ created: true }).mockResolvedValueOnce({ session: "s=1" })
+    await signup({}, form())
+    expect(signIn).toHaveBeenNthCalledWith(2, "login", { email: "ana@example.com", password: "Clave-Segura1" })
+    expect(provision).toHaveBeenCalledWith("auth-ana")
+    expect(redirect).toHaveBeenCalledExactlyOnceWith("/join/card-1")
+  })
+
+  it("con un correo que ya tenía otra contraseña deja el mensaje neutral, sin registrar un fallo", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
+    signIn.mockResolvedValueOnce({ created: false }).mockRejectedValueOnce(rechazo())
+    expect(await signup({}, form())).toEqual({ success: true, confirmEmail: false })
+    expect(redirect).not.toHaveBeenCalled()
+    expect(log).not.toHaveBeenCalled()
+    log.mockRestore()
+  })
+
+  it("si Core falla al entrar, la cuenta queda creada y se ofrece iniciar sesión", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
+    signIn.mockResolvedValueOnce({ created: true }).mockRejectedValueOnce(new Error("sin Core"))
+    expect(await signup({}, form())).toEqual({ success: true, confirmEmail: false })
+    expect(log).toHaveBeenCalledWith("[signup] registration failed", expect.objectContaining({ stage: "auto_login" }))
+    log.mockRestore()
+  })
+
+  it("no intenta entrar cuando hay que confirmar el correo", async () => {
+    confirmacion.exigida = true
+    signIn.mockResolvedValueOnce({ created: true })
+    expect(await signup({}, form())).toEqual({ success: true, confirmEmail: true })
+    expect(signIn).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ["el QR de una tarjeta", {}, "signup-qr-ip", 60],
+    ["un negocio", { accountType: "BUSINESS", next: "" }, "signup-ip", 5],
+    ["un cliente sin tarjeta", { next: "/dashboard/my-cards" }, "signup-ip", 5],
+    ["un destino externo", { next: "//evil.com/join/card-1" }, "signup-ip", 5],
+  ])("limita por red el alta de %s", async (_origen, extra, scope, limite) => {
+    signIn.mockResolvedValueOnce({ created: true }).mockResolvedValue({ session: "s=1" })
+    await signup({}, form(extra))
+    expect(rateLimit).toHaveBeenCalledWith(scope, "unknown", limite, 60 * 60 * 1000)
+    expect(signIn).toHaveBeenCalledTimes(scope === "signup-qr-ip" ? 2 : 1)
+  })
+})
