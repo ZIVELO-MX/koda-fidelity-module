@@ -136,6 +136,8 @@ Cliente y **Alta nueva** (`alta.demo@example.com`). Alta nueva vuelve a un
 admin sin negocio en el primer paso del alta cada vez que se elige; el negocio
 que creó se elimina si no tiene otros miembros, en Fidelity y en Core. El negocio
 demo arranca con cuatro tarjetas. **Eventos**, en el panel del administrador
-demo, permite simular cambios de plan y avisos del mes Pro.
+demo, permite simular cambios de plan y avisos del mes Pro, y cargar
+[estadísticas de prueba](sdd/1.3.0-estadisticas-mvp.md#datos-de-prueba-y-cifras-esperadas),
+que reemplazan los clientes y la actividad del negocio demo.
 
 Menu (puerto 3001) usa el mismo Core o simulado.
