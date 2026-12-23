@@ -53,20 +53,20 @@ export default async function ChooseAccountPage({ searchParams }: { searchParams
   return (
     <main className="landing forced-light grid min-h-screen place-items-center bg-background p-6">
       <section className="w-full max-w-md space-y-5">
-        <h1 className="text-2xl font-bold">¿Cómo vas a usar Koda Fidelity?</h1>
+        <h1 className="text-2xl font-bold">¿Cómo usarás Koda Fidelity?</h1>
         <p className="text-muted-foreground">Ya tienes una cuenta Koda. Elige una opción para continuar.</p>
         {result === "unavailable" && (
           <p role="alert">No pudimos preparar tu cuenta. Inténtalo de nuevo o escribe a contacto@zivelo.dev.</p>
         )}
         <div className="space-y-3">
-          <form action={continueAsCustomer}>
-            <Button className="min-h-11 w-full" type="submit">Quiero guardar mis tarjetas</Button>
-          </form>
           {!config.isInviteOnly && (
             <form action={continueAsBusiness}>
-              <Button className="min-h-11 w-full" type="submit" variant="outline">Tengo un negocio</Button>
+              <Button className="min-h-11 w-full" type="submit" variant="outline">Soy un negocio</Button>
             </form>
           )}
+          <form action={continueAsCustomer}>
+            <Button className="min-h-11 w-full" type="submit" variant="outline">Soy un cliente</Button>
+          </form>
         </div>
         <form action={logout}>
           <Button className="min-h-11 px-0" type="submit" variant="link">Cerrar sesión</Button>

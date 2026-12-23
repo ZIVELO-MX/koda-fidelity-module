@@ -22,8 +22,8 @@ describe("elegir el tipo de cuenta", () => {
   it("pregunta a una cuenta Koda que todavía no usa Fidelity", async () => {
     destination.mockResolvedValue({ path: "/onboarding/cuenta", required: false })
     const html = renderToStaticMarkup(await open())
-    expect(html).toContain("Quiero guardar mis tarjetas")
-    expect(html).toContain("Tengo un negocio")
+    expect(html).toContain("Soy un cliente")
+    expect(html).toContain("Soy un negocio")
   })
 
   it.each(["/", "/dashboard/my-cards", "/onboarding"])("no pregunta a quien ya tiene su lugar en %s", async path => {
