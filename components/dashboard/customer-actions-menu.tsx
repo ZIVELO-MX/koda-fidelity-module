@@ -21,7 +21,8 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { MoreHorizontal, Archive, Loader2, Pencil } from "lucide-react"
+import { MoreHorizontal, Archive, Loader2, Pencil, QrCode } from "lucide-react"
+import { CustomerClaimDialog } from "./customer-claim-dialog"
 import { CustomerRowAction } from "./customer-row-action"
 import { toast } from "sonner"
 
@@ -41,6 +42,7 @@ export function CustomerActionsMenu({ customerId, customerName, customerEmail, c
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [saving, setSaving] = useState(false)
+  const [claimOpen, setClaimOpen] = useState(false)
 
   function openEdit() {
     setName(customerName)
@@ -99,15 +101,18 @@ export function CustomerActionsMenu({ customerId, customerName, customerEmail, c
         renderControls={button => (
           <div className="flex flex-wrap items-center justify-end gap-2 xl:flex-nowrap">
             {button}
-            <div className="hidden items-center gap-2 @min-[76rem]:flex">
+            <div className="hidden items-center gap-2 @min-[84rem]:flex">
               <Button type="button" variant="outline" size="sm" className="min-h-10" onClick={openEdit}>
                 <Pencil aria-hidden="true" /> Editar datos
+              </Button>
+              <Button type="button" variant="outline" size="sm" className="min-h-10" onClick={() => setClaimOpen(true)}>
+                <QrCode aria-hidden="true" /> Recuperar
               </Button>
               <Button type="button" variant="outline" size="sm" className="min-h-10" onClick={() => setArchiveOpen(true)}>
                 <Archive aria-hidden="true" /> Archivar
               </Button>
             </div>
-            <div className="@min-[76rem]:hidden">
+            <div className="@min-[84rem]:hidden">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon-lg" aria-label={`Más acciones para ${customerName}`}
@@ -118,6 +123,9 @@ export function CustomerActionsMenu({ customerId, customerName, customerEmail, c
                 <DropdownMenuContent align="end" sideOffset={6} collisionPadding={12} className="w-48 max-w-[calc(100vw-1.5rem)] rounded-xl p-1.5">
                   <DropdownMenuItem className="min-h-11" onSelect={openEdit}>
                     <Pencil aria-hidden="true" /> Editar datos
+                  </DropdownMenuItem>
+                  <DropdownMenuItem className="min-h-11" onSelect={() => setClaimOpen(true)}>
+                    <QrCode aria-hidden="true" /> Recuperar tarjeta
                   </DropdownMenuItem>
                   <DropdownMenuItem className="min-h-11" onSelect={() => setArchiveOpen(true)}>
                     <Archive aria-hidden="true" /> Archivar
@@ -150,6 +158,8 @@ export function CustomerActionsMenu({ customerId, customerName, customerEmail, c
           </form>
         </DialogContent>
       </Dialog>
+
+      <CustomerClaimDialog customerId={customerId} customerName={customerName} open={claimOpen} onOpenChange={setClaimOpen} />
 
       <AlertDialog open={archiveOpen} onOpenChange={setArchiveOpen}>
         <AlertDialogContent>

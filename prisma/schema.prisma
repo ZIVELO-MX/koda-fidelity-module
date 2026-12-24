@@ -465,11 +465,22 @@ model Customer {
   cycles          LoyaltyCycle[]
   currentCycleId  String?
   currentCycle    LoyaltyCycle?            @relation("CurrentCustomerCycle", fields: [currentCycleId], references: [id], onDelete: SetNull)
+  claim           CustomerClaim?
 
   @@unique([cardId, profileId])
   @@index([currentCycleId])
   @@index([cardId, isActive])
   @@index([email])
+}
+
+/// Código vigente para vincular una membresía a otra cuenta. Hay uno por cliente
+/// y se borra al usarse; solo se guarda su hash.
+model CustomerClaim {
+  customerId String   @id
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  tokenHash  String   @unique
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
 }
 
 model CardConfiguration {
