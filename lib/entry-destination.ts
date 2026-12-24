@@ -14,5 +14,7 @@ export async function resolveEntryDestination(
   }
 
   const customer = await prisma.customerProfile.findUnique({ where: { authUserId }, select: { id: true } })
-  return { path: customer ? "/dashboard/my-cards" : "/", required: false }
+  if (customer) return { path: "/dashboard/my-cards", required: false }
+  // Una cuenta Koda que Fidelity no conoce todavía elige cómo va a usarlo.
+  return { path: member ? "/" : "/onboarding/cuenta", required: false }
 }

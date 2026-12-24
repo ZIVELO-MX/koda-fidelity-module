@@ -191,7 +191,7 @@ createServer(async (request, response) => {
       return send(response, 400, { error: "INVALID_SIGNUP" })
     }
     // Como Core, la respuesta no revela si la cuenta existe. Solo el servidor de
-    // Fidelity, con su credencial, recibe `created`.
+    // Fidelity, con su credencial, recibe `created` y `userId`.
     const created = !state.accounts[email]
     const trusted = Boolean(signupToken) && request.headers.authorization === `Bearer ${signupToken}`
     const reply = { ok: true, ...(trusted && { created }) }
@@ -201,9 +201,10 @@ createServer(async (request, response) => {
       return send(response, 202, reply)
     }
     // Sin correo, la verificación se da por hecha.
-    state.accounts[email] = { id: newId("user"), name: body.name.trim(), passwordHash: hash(body.password), membership: null }
+    const userId = newId("user")
+    state.accounts[email] = { id: userId, name: body.name.trim(), passwordHash: hash(body.password), membership: null }
     save()
-    return send(response, 202, reply)
+    return send(response, 202, { ...reply, ...(trusted && { userId }) })
   }
 
   if (request.method === "POST" && pathname === "/v1/session/login") {

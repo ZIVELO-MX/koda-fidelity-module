@@ -48,6 +48,8 @@ Configurar `ACCOUNT_CLOSURE_INTERNAL_SECRET` en el servidor y entregar la creden
 - `schedule` inicia la gracia de 30 días. Repetir la solicitud conserva el cierre y el plazo existentes.
 - `cancel` cancela un cierre programado durante la gracia y restablece el acceso de escritura.
 - `execute` procesa solo el negocio indicado una vez vencida la gracia o reintenta una limpieza fallida. Revisar el resultado `processed` y el registro de ejecución antes de dar por cerrado el caso.
+- La cuenta Koda se comparte con otros productos. Core la borra solo si la persona usa únicamente Fidelity en ese negocio; en otro caso la conserva y la persona sigue entrando con ella. Fidelity borra sus propios datos en los dos casos.
+- Quien vuelve a registrarse empieza un alta nueva. Quien conserva su cuenta entra con ella y elige de nuevo su tipo.
 - Las migraciones son expand-only, las tablas nuevas tienen RLS y el entorno de desarrollo se verifica con `DIRECT_URL` de `.env.development.local`.
 
 El seed de desarrollo valida sus contraseñas y resuelve las identidades Auth antes de modificar

@@ -1,11 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const confirmacion = vi.hoisted(() => ({ exigida: true }))
-const { signIn, getUser, memberFind, customerFind, redirect, intentFind, intentClaim, intentSave, intentDelete, provision } = vi.hoisted(() => ({
+const { signIn, getUser, memberFind, customerFind, redirect, intentFind, intentClaim, intentSave, provision } = vi.hoisted(() => ({
   intentFind: vi.fn(),
   intentClaim: vi.fn(),
   intentSave: vi.fn(),
-  intentDelete: vi.fn(),
   provision: vi.fn(),
   signIn: vi.fn(),
   getUser: vi.fn(),
@@ -21,7 +20,7 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { findUnique: memberFind },
     customerProfile: { findUnique: customerFind },
-    signupIntent: { findUnique: intentFind, updateMany: intentClaim, upsert: intentSave, deleteMany: intentDelete },
+    signupIntent: { findUnique: intentFind, updateMany: intentClaim, upsert: intentSave },
   },
 }))
 vi.mock("@/lib/auth-security", () => ({
@@ -48,7 +47,7 @@ describe("login destination for a QR customer", () => {
 
   it("provisions the signup intent with the session Core just issued", async () => {
     getUser.mockResolvedValue({ data: { user: { id: "auth-new", email: "Nueva@Example.com", email_confirmed_at: "koda-core" } } })
-    intentFind.mockResolvedValue({ id: "intent-1", status: "pending", authUserId: null })
+    intentFind.mockResolvedValue({ id: "intent-1", status: "pending" })
     const formData = new FormData()
     formData.set("email", "nueva@example.com")
     formData.set("password", "correct horse battery staple")
@@ -56,8 +55,7 @@ describe("login destination for a QR customer", () => {
     await login({}, formData)
 
     expect(getUser).toHaveBeenCalledWith("amplifygen3.session_token=nueva")
-    expect(intentFind).toHaveBeenCalledWith({ where: { email: "nueva@example.com" } })
-    expect(intentClaim).toHaveBeenCalledWith({ where: { id: "intent-1", authUserId: null }, data: { authUserId: "auth-new" } })
+    expect(intentFind).toHaveBeenCalledWith({ where: { authUserId: "auth-new" } })
     expect(provision).toHaveBeenCalledWith("auth-new")
   })
 
@@ -66,7 +64,7 @@ describe("login destination for a QR customer", () => {
     ["un cliente", null, { id: "customer-1" }],
   ])("cierra sin aplicar la intención pendiente de %s", async (_tipo, member, customer) => {
     getUser.mockResolvedValue({ data: { user: { id: "auth-1", email: "ya@example.com", email_confirmed_at: "koda-core" } } })
-    intentFind.mockResolvedValue({ id: "intent-1", status: "pending", authUserId: null })
+    intentFind.mockResolvedValue({ id: "intent-1", status: "pending" })
     memberFind.mockResolvedValue(member)
     customerFind.mockResolvedValue(customer)
     const formData = new FormData()
@@ -85,7 +83,7 @@ describe("login destination for a QR customer", () => {
   ])("with an unverified email and confirmation required = %s, provisions %i times", async (exigida, veces) => {
     confirmacion.exigida = exigida
     getUser.mockResolvedValue({ data: { user: { id: "auth-new", email: "nueva@example.com" } } })
-    intentFind.mockResolvedValue({ id: "intent-1", status: "pending", authUserId: null })
+    intentFind.mockResolvedValue({ id: "intent-1", status: "pending" })
     const formData = new FormData()
     formData.set("email", "nueva@example.com")
     formData.set("password", "correct horse battery staple")
@@ -109,6 +107,7 @@ describe("login destination for a QR customer", () => {
     ["negocio", { businessId: "business-1" }, null, "/"],
     ["cliente", null, { id: "customer-1" }, "/dashboard/my-cards"],
     ["alta pendiente", { businessId: null }, null, "/onboarding"],
+    ["cuenta Koda sin tipo en Fidelity", null, null, "/onboarding/cuenta"],
     ["contraseña pendiente", { passwordSetupRequired: true }, null, "/dashboard/update-password"],
   ])("abre el destino para %s", async (_tipo, member, customer, destination) => {
     memberFind.mockResolvedValue(member)
@@ -165,34 +164,35 @@ describe("registro con un correo nuevo o con cuenta", () => {
     vi.clearAllMocks()
     confirmacion.exigida = true
     intentSave.mockResolvedValue({})
-    intentDelete.mockResolvedValue({ count: 1 })
   })
 
-  it("responde lo mismo al navegador en los dos casos y solo descarta la intención propia si la cuenta existía", async () => {
-    signIn.mockResolvedValueOnce({ created: true })
+  it("guarda el tipo solo para el ID que Core acaba de crear y responde lo mismo en los dos casos", async () => {
+    signIn.mockResolvedValueOnce({ newUserId: "auth-ana" })
     const nueva = await signup({}, form())
-    expect(intentDelete).not.toHaveBeenCalled()
+    const alta = { authUserId: "auth-ana", name: null, accountType: "BUSINESS", status: "pending" }
+    // Reemplaza un alta anterior del mismo correo: la dejó una cuenta que ya no existe.
+    expect(intentSave).toHaveBeenCalledExactlyOnceWith({ where: { email: "ana@example.com" }, create: { email: "ana@example.com", ...alta }, update: alta })
 
-    signIn.mockResolvedValueOnce({ created: false })
-    const existente = await signup({}, form())
+    signIn.mockResolvedValueOnce({ newUserId: undefined })
+    expect(await signup({}, form())).toEqual(nueva)
     expect(nueva).toEqual({ success: true, confirmEmail: true })
-    expect(existente).toEqual(nueva)
-    const { create, update } = intentSave.mock.calls[1][0]
-    expect(update).toEqual({})
-    expect(intentDelete).toHaveBeenCalledExactlyOnceWith({ where: { id: create.id, authUserId: null } })
+    expect(intentSave).toHaveBeenCalledOnce()
   })
 
-  it("conserva la intención si Core no sabe si la cuenta es nueva", async () => {
-    signIn.mockResolvedValueOnce({ created: undefined })
-    expect(await signup({}, form())).toEqual({ success: true, confirmEmail: true })
-    expect(intentDelete).not.toHaveBeenCalled()
-  })
-
-  it("no delata la cuenta si falla el descarte", async () => {
+  it("no guarda el tipo si Core falla", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {})
-    signIn.mockResolvedValueOnce({ created: false })
-    intentDelete.mockRejectedValueOnce(new Error("sin base"))
+    signIn.mockRejectedValueOnce(new Error("sin Core"))
+    expect((await signup({}, form())).error).toContain("No pudimos conectar")
+    expect(intentSave).not.toHaveBeenCalled()
+    log.mockRestore()
+  })
+
+  it("si no puede guardar el tipo, la cuenta queda creada y se pregunta al entrar", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
+    signIn.mockResolvedValueOnce({ newUserId: "auth-ana" })
+    intentSave.mockRejectedValueOnce(new Error("sin base"))
     expect(await signup({}, form())).toEqual({ success: true, confirmEmail: true })
+    expect(log).toHaveBeenCalledWith("[signup] registration failed", expect.objectContaining({ stage: "persist_intent" }))
     log.mockRestore()
   })
 })
@@ -209,15 +209,14 @@ describe("alta de cliente desde el QR", () => {
     vi.clearAllMocks()
     confirmacion.exigida = false
     intentSave.mockResolvedValue({})
-    intentDelete.mockResolvedValue({ count: 1 })
     memberFind.mockResolvedValue(null)
     customerFind.mockResolvedValue(null)
     getUser.mockResolvedValue({ data: { user: { id: "auth-ana", email: "ana@example.com" } } })
-    intentFind.mockResolvedValue({ id: "intent-1", status: "pending", authUserId: null })
+    intentFind.mockResolvedValue({ id: "intent-1", status: "pending" })
   })
 
   it("abre la sesión, aplica el alta y vuelve a la tarjeta", async () => {
-    signIn.mockResolvedValueOnce({ created: true }).mockResolvedValueOnce({ session: "s=1" })
+    signIn.mockResolvedValueOnce({ newUserId: "auth-ana" }).mockResolvedValueOnce({ session: "s=1" })
     await signup({}, form())
     expect(signIn).toHaveBeenNthCalledWith(2, "login", { email: "ana@example.com", password: "Clave-Segura1" })
     expect(provision).toHaveBeenCalledWith("auth-ana")
@@ -226,7 +225,7 @@ describe("alta de cliente desde el QR", () => {
 
   it("con un correo que ya tenía otra contraseña deja el mensaje neutral, sin registrar un fallo", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {})
-    signIn.mockResolvedValueOnce({ created: false }).mockRejectedValueOnce(rechazo())
+    signIn.mockResolvedValueOnce({ newUserId: undefined }).mockRejectedValueOnce(rechazo())
     expect(await signup({}, form())).toEqual({ success: true, confirmEmail: false })
     expect(redirect).not.toHaveBeenCalled()
     expect(log).not.toHaveBeenCalled()
@@ -235,7 +234,7 @@ describe("alta de cliente desde el QR", () => {
 
   it("si Core falla al entrar, la cuenta queda creada y se ofrece iniciar sesión", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {})
-    signIn.mockResolvedValueOnce({ created: true }).mockRejectedValueOnce(new Error("sin Core"))
+    signIn.mockResolvedValueOnce({ newUserId: "auth-ana" }).mockRejectedValueOnce(new Error("sin Core"))
     expect(await signup({}, form())).toEqual({ success: true, confirmEmail: false })
     expect(log).toHaveBeenCalledWith("[signup] registration failed", expect.objectContaining({ stage: "auto_login" }))
     log.mockRestore()
@@ -243,7 +242,7 @@ describe("alta de cliente desde el QR", () => {
 
   it("no intenta entrar cuando hay que confirmar el correo", async () => {
     confirmacion.exigida = true
-    signIn.mockResolvedValueOnce({ created: true })
+    signIn.mockResolvedValueOnce({ newUserId: "auth-ana" })
     expect(await signup({}, form())).toEqual({ success: true, confirmEmail: true })
     expect(signIn).toHaveBeenCalledOnce()
   })
@@ -254,7 +253,7 @@ describe("alta de cliente desde el QR", () => {
     ["un cliente sin tarjeta", { next: "/dashboard/my-cards" }, 1],
     ["un destino externo", { next: "//evil.com/join/card-1" }, 1],
   ])("solo entra solo quien viene de una tarjeta: %s", async (_origen, extra, llamadas) => {
-    signIn.mockResolvedValueOnce({ created: true }).mockResolvedValue({ session: "s=1" })
+    signIn.mockResolvedValueOnce({ newUserId: "auth-ana" }).mockResolvedValue({ session: "s=1" })
     await signup({}, form(extra))
     expect(signIn).toHaveBeenCalledTimes(llamadas)
   })
@@ -272,7 +271,6 @@ describe("límite de intentos de Core", () => {
     vi.clearAllMocks()
     confirmacion.exigida = false
     intentSave.mockResolvedValue({})
-    intentDelete.mockResolvedValue({ count: 1 })
   })
 
   it.each([["el acceso", login], ["la recuperación", sendPasswordReset], ["la contraseña nueva", updatePassword]])("pide esperar en %s", async (_paso, action) => {
@@ -284,13 +282,12 @@ describe("límite de intentos de Core", () => {
   it("pide esperar en el registro y no deja un alta pendiente", async () => {
     signIn.mockRejectedValueOnce(limite())
     expect(await signup({}, form())).toEqual(espera)
-    const { create } = intentSave.mock.calls[0][0]
-    expect(intentDelete).toHaveBeenCalledExactlyOnceWith({ where: { id: create.id, authUserId: null } })
+    expect(intentSave).not.toHaveBeenCalled()
   })
 
   it("si se alcanza al entrar tras el QR, la cuenta queda creada", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {})
-    signIn.mockResolvedValueOnce({ created: true }).mockRejectedValueOnce(limite())
+    signIn.mockResolvedValueOnce({ newUserId: "auth-ana" }).mockRejectedValueOnce(limite())
     expect(await signup({}, form({ accountType: "CUSTOMER", name: "Ana", next: "/join/card-1" }))).toEqual({ success: true, confirmEmail: false })
     expect(log).not.toHaveBeenCalled()
     log.mockRestore()
