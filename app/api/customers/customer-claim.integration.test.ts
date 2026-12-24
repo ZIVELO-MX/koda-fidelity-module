@@ -41,7 +41,7 @@ describe.skipIf(process.env.CI !== "true")("código para recuperar una tarjeta e
   afterAll(() => prisma.$disconnect())
 
   function signIn(user: { id: string; email: string } | null) {
-    getUser.mockResolvedValue({ data: { user: user && { ...user, email_confirmed_at: "2026-01-01" } }, error: null })
+    getUser.mockResolvedValue({ data: { user: user && { ...user } }, error: null })
   }
   const context = () => ({ params: Promise.resolve({ id: customerId }) })
   const createCode = () => create(new NextRequest(`http://localhost/api/customers/${customerId}/claim`, { method: "POST" }), context())
@@ -59,8 +59,8 @@ describe.skipIf(process.env.CI !== "true")("código para recuperar una tarjeta e
   it("sirve una sola vez, también con dos cuentas a la vez", async () => {
     const token = await newCode()
     getUser
-      .mockResolvedValueOnce({ data: { user: { ...account, email_confirmed_at: "2026-01-01" } }, error: null })
-      .mockResolvedValueOnce({ data: { user: { id: randomUUID(), email: `${randomUUID()}@test.invalid`, email_confirmed_at: "2026-01-01" } }, error: null })
+      .mockResolvedValueOnce({ data: { user: { ...account } }, error: null })
+      .mockResolvedValueOnce({ data: { user: { id: randomUUID(), email: `${randomUUID()}@test.invalid` } }, error: null })
     const statuses = (await Promise.all([use(token), use(token)])).map(response => response.status).sort()
     expect(statuses).toEqual([200, 404])
     expect((await use(token)).status).toBe(404)

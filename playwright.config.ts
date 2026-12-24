@@ -19,9 +19,18 @@ export default defineConfig({
     baseURL: "http://localhost:3000",
     locale: "es-MX",
   },
-  webServer: {
-    command: "INVITE_ONLY=false ./node_modules/.bin/next start",
-    port: 3000,
-    reuseExistingServer: false,
-  },
+  webServer: [
+    {
+      // Core decide las reglas de acceso, el equipo y las sesiones: aquí responde su simulador.
+      command: "node e2e/core-https.mjs",
+      port: 3143,
+      reuseExistingServer: false,
+    },
+    {
+      command: "INVITE_ONLY=false ./node_modules/.bin/next start",
+      env: { KODA_CORE_URL: "https://localhost:3143", NODE_EXTRA_CA_CERTS: "test-results/core-mock/cert.pem" },
+      port: 3000,
+      reuseExistingServer: false,
+    },
+  ],
 })

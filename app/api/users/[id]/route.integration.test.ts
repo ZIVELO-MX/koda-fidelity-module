@@ -1,102 +1,95 @@
-import { afterAll, afterEach, describe, expect, it, vi } from "vitest"
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { randomUUID } from "node:crypto"
+import type { Role } from "@prisma/client"
+import { NotFoundError } from "@/lib/api-utils"
 import { prisma } from "@/lib/prisma"
 
-const { requireWritableBusinessPrincipal } = vi.hoisted(() => ({ requireWritableBusinessPrincipal: vi.fn() }))
+const { account, core, requireWritableBusinessPrincipal } = vi.hoisted(() => ({
+  account: { id: "" }, core: { setCoreRole: vi.fn(), removeCoreMember: vi.fn() }, requireWritableBusinessPrincipal: vi.fn(),
+}))
 vi.mock("@/lib/api-utils", async () => ({
   ...(await vi.importActual<typeof import("@/lib/api-utils")>("@/lib/api-utils")),
   requireWritableBusinessPrincipal,
 }))
+vi.mock("@/lib/current-auth-user", () => ({ getCurrentAuthUser: async () => ({ data: { user: account }, error: null }) }))
+vi.mock("@/lib/core-team", () => core)
 
 import { DELETE, PUT } from "./route"
 
 const integration = describe.skipIf(process.env.CI !== "true")
 
-integration("DELETE /api/users/:id tenant and role contract", () => {
+integration("/api/users/:id follows Core", () => {
   const businessIds: string[] = []
-  afterEach(async () => { await Promise.all(businessIds.splice(0).map(id => prisma.business.delete({ where: { id } }))) })
+  const userIds: string[] = []
+  beforeEach(() => vi.resetAllMocks())
+  afterEach(async () => {
+    await prisma.business.deleteMany({ where: { id: { in: businessIds.splice(0) } } })
+    await prisma.user.deleteMany({ where: { id: { in: userIds.splice(0) } } })
+  })
   afterAll(async () => prisma.$disconnect())
 
-  it("deletes a member in the current business", async () => {
-    const business = await prisma.business.create({ data: { name: "User API", email: `user-api-${Date.now()}@test.invalid` } })
-    businessIds.push(business.id)
-    const admin = await prisma.user.create({ data: { businessId: business.id, authUserId: randomUUID(), email: business.email, name: "Admin", role: "admin" } })
-    const member = await prisma.user.create({ data: { businessId: business.id, authUserId: randomUUID(), email: `member-${Date.now()}@test.invalid`, name: "Member", role: "sellador" } })
-    requireWritableBusinessPrincipal.mockResolvedValue({ business, user: { id: admin.id, email: admin.email, name: admin.name, role: admin.role, passwordSetupRequired: false } })
-    const response = await DELETE(new Request("http://localhost/api/users/member", { headers: { "x-request-id": "delete-1" } }) as never, { params: Promise.resolve({ id: member.id }) })
-    expect(response.status).toBe(200)
-    expect(await prisma.user.findUnique({ where: { id: member.id } })).toBeNull()
-  })
+  async function business() {
+    const created = await prisma.business.create({ data: { name: "Equipo", email: `${randomUUID()}@test.invalid` } })
+    businessIds.push(created.id)
+    return created
+  }
+  async function person(businessId: string, role: Role) {
+    const created = await prisma.user.create({ data: { businessId, authUserId: randomUUID(), email: `${randomUUID()}@test.invalid`, name: role, role } })
+    userIds.push(created.id)
+    return created
+  }
+  async function team() {
+    const place = await business()
+    const admin = await person(place.id, "admin")
+    const member = await person(place.id, "sellador")
+    account.id = admin.authUserId!
+    requireWritableBusinessPrincipal.mockResolvedValue({ business: place, user: admin })
+    return { place, admin, member }
+  }
+  const params = (id: string) => ({ params: Promise.resolve({ id }) })
+  const remove = (id: string) => DELETE(new Request("http://localhost/api/users/x") as never, params(id))
+  const change = (id: string, role: string) => PUT(new Request("http://localhost/api/users/x", { method: "PUT", body: JSON.stringify({ role }) }) as never, params(id))
 
-  it("keeps the activation request and invitations the member created", async () => {
-    const business = await prisma.business.create({ data: { name: "User folio", email: `user-folio-${Date.now()}@test.invalid` } })
-    businessIds.push(business.id)
-    const admin = await prisma.user.create({ data: { businessId: business.id, authUserId: randomUUID(), email: business.email, name: "Admin", role: "admin" } })
-    const member = await prisma.user.create({ data: { businessId: business.id, authUserId: randomUUID(), email: `member-folio-${Date.now()}@test.invalid`, name: "Member", role: "admin" } })
-    const folio = await prisma.subscriptionRequest.create({ data: { ticketNumber: `KF-TEST-${Date.now()}`, businessId: business.id, requestedByUserId: member.id, plan: "LITE", billingInterval: "ANNUAL" } })
-    const invitacion = await prisma.teamInvitation.create({ data: { email: `invitee-${Date.now()}@test.invalid`, name: "Invitee", role: "sellador", tokenHash: randomUUID(), expiresAt: new Date(Date.now() + 86400000), businessId: business.id, invitedById: member.id } })
-    requireWritableBusinessPrincipal.mockResolvedValue({ business, user: { id: admin.id, email: admin.email, name: admin.name, role: admin.role, passwordSetupRequired: false } })
-    const response = await DELETE(new Request("http://localhost/api/users/member") as never, { params: Promise.resolve({ id: member.id }) })
-    expect(response.status).toBe(200)
+  it("removes the person in Core first and keeps what they did", async () => {
+    const { place, admin, member } = await team()
+    const folio = await prisma.subscriptionRequest.create({ data: { ticketNumber: `KF-${randomUUID()}`, businessId: place.id, requestedByUserId: member.id, plan: "LITE", billingInterval: "ANNUAL" } })
+    expect((await remove(member.authUserId!)).status).toBe(200)
+    expect(core.removeCoreMember).toHaveBeenCalledExactlyOnceWith(place.id, member.authUserId)
+    expect(await prisma.user.findUnique({ where: { id: member.id } })).toMatchObject({ businessId: null })
     expect((await prisma.subscriptionRequest.findUnique({ where: { id: folio.id } }))?.requestedByUserId).toBe(admin.id)
-    expect((await prisma.teamInvitation.findUnique({ where: { id: invitacion.id } }))?.invitedById).toBe(admin.id)
   })
 
-  it("serializes simultaneous admin demotions so one administrator remains", async () => {
-    const suffix = randomUUID()
-    const business = await prisma.business.create({ data: { name: "Concurrent demotion", email: `demotion-${suffix}@test.invalid` } })
-    businessIds.push(business.id)
-    const [firstAdmin, secondAdmin] = await Promise.all([
-      prisma.user.create({ data: { businessId: business.id, authUserId: randomUUID(), email: `first-${suffix}@test.invalid`, name: "First admin", role: "admin" } }),
-      prisma.user.create({ data: { businessId: business.id, authUserId: randomUUID(), email: `second-${suffix}@test.invalid`, name: "Second admin", role: "admin" } }),
-    ])
-    const session = (member: typeof firstAdmin) => ({ business, user: { id: member.id, email: member.email, name: member.name, role: "admin" as const, passwordSetupRequired: false } })
-    requireWritableBusinessPrincipal
-      .mockResolvedValueOnce(session(firstAdmin))
-      .mockResolvedValueOnce(session(secondAdmin))
-
-    const [first, second] = await Promise.all([
-      PUT(new Request(`http://localhost/api/users/${secondAdmin.id}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ role: "sellador" }) }) as never, { params: Promise.resolve({ id: secondAdmin.id }) }),
-      PUT(new Request(`http://localhost/api/users/${firstAdmin.id}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ role: "sellador" }) }) as never, { params: Promise.resolve({ id: firstAdmin.id }) }),
-    ])
-
-    expect([first.status, second.status].sort()).toEqual([200, 409])
-    expect(await prisma.user.count({ where: { businessId: business.id, role: "admin" } })).toBeGreaterThanOrEqual(1)
+  it("changes nothing when Core rejects it", async () => {
+    const { place, member } = await team()
+    core.removeCoreMember.mockRejectedValue(new NotFoundError("No está"))
+    core.setCoreRole.mockRejectedValue(new Error("sin Core"))
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    expect((await remove(member.authUserId!)).status).toBe(404)
+    expect((await change(member.authUserId!, "admin")).status).toBe(500)
+    expect(await prisma.user.findUnique({ where: { id: member.id } })).toMatchObject({ businessId: place.id, role: "sellador" })
   })
 
-  it("serializes simultaneous admin removals so one administrator remains", async () => {
-    const suffix = randomUUID()
-    const business = await prisma.business.create({ data: { name: "Concurrent removal", email: `removal-${suffix}@test.invalid` } })
-    businessIds.push(business.id)
-    const [firstAdmin, secondAdmin] = await Promise.all([
-      prisma.user.create({ data: { businessId: business.id, authUserId: randomUUID(), email: `first-${suffix}@test.invalid`, name: "First admin", role: "admin" } }),
-      prisma.user.create({ data: { businessId: business.id, authUserId: randomUUID(), email: `second-${suffix}@test.invalid`, name: "Second admin", role: "admin" } }),
-    ])
-    const session = (member: typeof firstAdmin) => ({ business, user: { id: member.id, email: member.email, name: member.name, role: "admin" as const, passwordSetupRequired: false } })
-    requireWritableBusinessPrincipal
-      .mockResolvedValueOnce(session(firstAdmin))
-      .mockResolvedValueOnce(session(secondAdmin))
-
-    const [first, second] = await Promise.all([
-      DELETE(new Request(`http://localhost/api/users/${secondAdmin.id}`) as never, { params: Promise.resolve({ id: secondAdmin.id }) }),
-      DELETE(new Request(`http://localhost/api/users/${firstAdmin.id}`) as never, { params: Promise.resolve({ id: firstAdmin.id }) }),
-    ])
-
-    expect([first.status, second.status].sort()).toEqual([200, 409])
-    expect(await prisma.user.count({ where: { businessId: business.id, role: "admin" } })).toBeGreaterThanOrEqual(1)
+  it("nobody changes their own access", async () => {
+    const { admin } = await team()
+    expect((await remove(admin.authUserId!)).status).toBe(403)
+    expect((await change(admin.authUserId!, "sellador")).status).toBe(403)
+    expect(core.setCoreRole).not.toHaveBeenCalled()
+    expect(core.removeCoreMember).not.toHaveBeenCalled()
   })
 
-  it("does not delete a member belonging to another business", async () => {
-    const [first, second] = await Promise.all([
-      prisma.business.create({ data: { name: "User A", email: `user-a-${Date.now()}@test.invalid` } }),
-      prisma.business.create({ data: { name: "User B", email: `user-b-${Date.now()}@test.invalid` } }),
-    ])
-    businessIds.push(first.id, second.id)
-    const admin = await prisma.user.create({ data: { businessId: first.id, authUserId: randomUUID(), email: first.email, name: "Admin", role: "admin" } })
-    const member = await prisma.user.create({ data: { businessId: second.id, authUserId: randomUUID(), email: `member-b-${Date.now()}@test.invalid`, name: "Member", role: "sellador" } })
-    requireWritableBusinessPrincipal.mockResolvedValue({ business: first, user: { id: admin.id, email: admin.email, name: admin.name, role: admin.role, passwordSetupRequired: false } })
-    const response = await DELETE(new Request("http://localhost/api/users/member") as never, { params: Promise.resolve({ id: member.id }) })
-    expect(response.status).toBe(404)
-    expect(await prisma.user.findUnique({ where: { id: member.id } })).not.toBeNull()
+  it("copies the new role", async () => {
+    const { place, member } = await team()
+    expect((await change(member.authUserId!, "admin")).status).toBe(200)
+    expect(core.setCoreRole).toHaveBeenCalledExactlyOnceWith(place.id, member.authUserId, "admin")
+    expect(await prisma.user.findUnique({ where: { id: member.id } })).toMatchObject({ role: "admin" })
+  })
+
+  it("never touches the copy of another business", async () => {
+    await team()
+    const other = await business()
+    const outsider = await person(other.id, "sellador")
+    await remove(outsider.authUserId!)
+    await change(outsider.authUserId!, "admin")
+    expect(await prisma.user.findUnique({ where: { id: outsider.id } })).toMatchObject({ businessId: other.id, role: "sellador" })
   })
 })

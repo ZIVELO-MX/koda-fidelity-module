@@ -51,6 +51,8 @@ Amplify Auth maneja registro con correo y contraseña, login, recuperación de c
 
 La aplicación no autoriza directamente por metadata editable del usuario. El acceso de negocio se resuelve en `lib/api-utils.ts` con `getBusinessFromSession()`, que toma el identificador autenticado de Amplify Auth y busca el `User` interno con su `Business`.
 
+Koda Core guarda quién pertenece a cada negocio y con qué rol. `lib/core-membership.ts` lo copia a `User` en cada petición, antes de leerlo. Un cambio en Core tiene efecto en la siguiente petición, y sin respuesta de Core no hay acceso.
+
 Los roles se aplican con `requireRole()`:
 
 - `admin`: administra marca, configuración, tarjetas, clientes y equipo.
@@ -101,11 +103,11 @@ Un usuario de negocio se registra en `/signup` si `INVITE_ONLY` no lo cierra. El
 
 ### Invitación de colaborador
 
-Un admin ve y administra su equipo en `/dashboard/team`. Invitar colaboradores está aplazado en Amplify: el formulario muestra un aviso de función no disponible.
+Un admin invita desde `/dashboard/team` y comparte un enlace a `/invitacion`. El enlace sirve una vez, vale 7 días y solo lo acepta la cuenta con el correo invitado. Las invitaciones viven en Koda Core.
 
 ### Alta de cliente
 
-El cliente entra a `/join/[cardId]`. Si la tarjeta está activa y no vencida, se crea o consulta `Customer`; en la demo estable la tarjeta se vincula a la identidad de la sesión de Amplify Auth.
+El cliente entra a `/join/[cardId]`. Si la tarjeta está activa y no vencida, se crea o consulta `Customer` vinculado a la cuenta de la sesión. Tener el mismo correo no basta para ver una tarjeta.
 
 ### Sellado y canje
 

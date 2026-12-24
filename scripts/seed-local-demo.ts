@@ -51,7 +51,7 @@ async function main() {
       for (const [role, authUserId] of [["admin", adminId], ["sellador", sellerId]] as const) {
         await tx.user.upsert({
           where: { email: localDemoProfiles[role].email },
-          create: { authUserId, ...localDemoProfiles[role], role, businessId: localDemoBusinessId, passwordSetupRequired: false },
+          create: { authUserId, ...localDemoProfiles[role], role, businessId: localDemoBusinessId },
           update: { authUserId },
         })
       }

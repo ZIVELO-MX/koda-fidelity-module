@@ -3,7 +3,6 @@ import { prisma } from "@/lib/prisma"
 import { cuerpoJson, handleApiError, requestIdFrom, UnauthorizedError, ValidationError, withRequestId } from "@/lib/api-utils"
 import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { redeemCustomerClaim } from "@/lib/customer-claim"
-import { hasUsableCustomerEmail } from "@/lib/customer-session"
 
 /**
  * @openapi
@@ -31,10 +30,10 @@ export async function POST(request: NextRequest) {
   const requestId = requestIdFrom(request)
   try {
     const { data: { user }, error } = await getCurrentAuthUser()
-    if (error || !hasUsableCustomerEmail(user)) throw new UnauthorizedError()
+    if (error || !user?.email) throw new UnauthorizedError()
     const { token } = await cuerpoJson(request)
     if (typeof token !== "string" || !/^[\w-]{43}$/.test(token)) throw new ValidationError("Escanea de nuevo el código del negocio")
-    return withRequestId(NextResponse.json(await redeemCustomerClaim(prisma, token, user)), requestId)
+    return withRequestId(NextResponse.json(await redeemCustomerClaim(prisma, token, { ...user, email: user.email })), requestId)
   } catch (error) {
     return withRequestId(handleApiError(error, requestId), requestId)
   }

@@ -15,7 +15,9 @@ const { signIn, getUser, memberFind, customerFind, redirect, intentFind, intentC
 
 vi.mock("@/lib/core-auth", () => ({ postCoreSession: signIn, getCoreUserForSession: (cookie: string) => getUser(cookie), CoreAuthError: class CoreAuthError extends Error {} }))
 vi.mock("@/lib/signup-provisioning", () => ({ provisionSignup: provision }))
-vi.mock("@/lib/config", () => ({ isAmplifyDemo: () => false, isEmailConfirmationRequired: () => confirmacion.exigida, config: { isInviteOnly: false } }))
+vi.mock("@/lib/config", () => ({ config: { isInviteOnly: false } }))
+vi.mock("@/lib/auth-policy", () => ({ readAuthPolicy: async () => ({ passwordRules: [], emailConfirmationRequired: confirmacion.exigida }) }))
+vi.mock("@/lib/core-membership", () => ({ syncCoreMembership: vi.fn() }))
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { findUnique: memberFind },
@@ -33,6 +35,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }))
 vi.mock("next/navigation", () => ({ redirect }))
 
+import { CoreAuthError } from "@/lib/core-auth"
 import { login, sendPasswordReset, signup, updatePassword } from "./auth"
 
 describe("login destination for a QR customer", () => {
@@ -46,7 +49,7 @@ describe("login destination for a QR customer", () => {
   })
 
   it("provisions the signup intent with the session Core just issued", async () => {
-    getUser.mockResolvedValue({ data: { user: { id: "auth-new", email: "Nueva@Example.com", email_confirmed_at: "koda-core" } } })
+    getUser.mockResolvedValue({ data: { user: { id: "auth-new", email: "Nueva@Example.com" } } })
     intentFind.mockResolvedValue({ id: "intent-1", status: "pending" })
     const formData = new FormData()
     formData.set("email", "nueva@example.com")
@@ -63,7 +66,7 @@ describe("login destination for a QR customer", () => {
     ["alguien del equipo", { businessId: "business-1" }, null],
     ["un cliente", null, { id: "customer-1" }],
   ])("cierra sin aplicar la intención pendiente de %s", async (_tipo, member, customer) => {
-    getUser.mockResolvedValue({ data: { user: { id: "auth-1", email: "ya@example.com", email_confirmed_at: "koda-core" } } })
+    getUser.mockResolvedValue({ data: { user: { id: "auth-1", email: "ya@example.com" } } })
     intentFind.mockResolvedValue({ id: "intent-1", status: "pending" })
     memberFind.mockResolvedValue(member)
     customerFind.mockResolvedValue(customer)
@@ -75,22 +78,6 @@ describe("login destination for a QR customer", () => {
 
     expect(provision).not.toHaveBeenCalled()
     expect(intentClaim).toHaveBeenCalledExactlyOnceWith({ where: { id: "intent-1", status: "pending" }, data: { status: "completed" } })
-  })
-
-  it.each([
-    [false, 1],
-    [true, 0],
-  ])("with an unverified email and confirmation required = %s, provisions %i times", async (exigida, veces) => {
-    confirmacion.exigida = exigida
-    getUser.mockResolvedValue({ data: { user: { id: "auth-new", email: "nueva@example.com" } } })
-    intentFind.mockResolvedValue({ id: "intent-1", status: "pending" })
-    const formData = new FormData()
-    formData.set("email", "nueva@example.com")
-    formData.set("password", "correct horse battery staple")
-
-    await login({}, formData)
-
-    expect(provision).toHaveBeenCalledTimes(veces)
   })
 
   it("returns to the requested card even before a customer profile exists", async () => {
@@ -106,9 +93,10 @@ describe("login destination for a QR customer", () => {
   it.each([
     ["negocio", { businessId: "business-1" }, null, "/"],
     ["cliente", null, { id: "customer-1" }, "/dashboard/my-cards"],
-    ["alta pendiente", { businessId: null }, null, "/onboarding"],
+    ["alta pendiente", { businessId: null, onboardingProgress: { status: "IN_PROGRESS" } }, null, "/onboarding"],
+    ["quien salió de un equipo", { businessId: null }, null, "/onboarding/cuenta"],
+    ["quien salió de un equipo y es cliente", { businessId: null }, { id: "customer-1" }, "/dashboard/my-cards"],
     ["cuenta Koda sin tipo en Fidelity", null, null, "/onboarding/cuenta"],
-    ["contraseña pendiente", { passwordSetupRequired: true }, null, "/dashboard/update-password"],
   ])("abre el destino para %s", async (_tipo, member, customer, destination) => {
     memberFind.mockResolvedValue(member)
     customerFind.mockResolvedValue(customer)
@@ -143,15 +131,11 @@ describe("login destination for a QR customer", () => {
 
 })
 
-describe("signup password rules on the server", () => {
-  it("rejects a weak password sent straight to the action, before contacting Amplify Auth", async () => {
-    vi.clearAllMocks()
-    const form = new FormData()
-    for (const [key, value] of Object.entries({ email: "nuevo@example.com", password: "aaaaaaaa", confirm: "aaaaaaaa", accountType: "BUSINESS" })) form.set(key, value)
-
-    await expect(signup({}, form)).resolves.toEqual({ error: "A la contraseña le falta: una letra mayúscula (a–z)" })
-    expect(signIn).not.toHaveBeenCalled()
-  })
+it("una contraseña que Core rechaza se explica en el registro", async () => {
+  signIn.mockRejectedValueOnce(Object.assign(new CoreAuthError("INVALID_SIGNUP", 400), { code: "INVALID_SIGNUP" }))
+  const data = new FormData()
+  for (const [key, value] of Object.entries({ email: "ana@example.com", password: "corta", confirm: "corta", accountType: "BUSINESS" })) data.set(key, value)
+  expect((await signup({}, data)).error).toContain("cumpla los requisitos")
 })
 
 describe("registro con un correo nuevo o con cuenta", () => {
@@ -250,6 +234,7 @@ describe("alta de cliente desde el QR", () => {
   it.each([
     ["el QR de una tarjeta", {}, 2],
     ["un negocio", { accountType: "BUSINESS", next: "" }, 1],
+    ["una invitación al equipo", { accountType: "TEAM", next: "/invitacion" }, 2],
     ["un cliente sin tarjeta", { next: "/dashboard/my-cards" }, 1],
     ["un destino externo", { next: "//evil.com/join/card-1" }, 1],
   ])("solo entra solo quien viene de una tarjeta: %s", async (_origen, extra, llamadas) => {
@@ -292,4 +277,22 @@ describe("límite de intentos de Core", () => {
     expect(log).not.toHaveBeenCalled()
     log.mockRestore()
   })
+})
+
+it("con la contraseña correcta y el correo sin confirmar, pide confirmarlo", async () => {
+  signIn.mockRejectedValueOnce(Object.assign(new Error("rechazada"), { code: "VERIFY_EMAIL", status: 403 }))
+  const data = new FormData()
+  data.set("email", "ana@example.com")
+  data.set("password", "Clave-Segura1")
+  expect((await login({}, data)).error).toContain("Confirma tu correo")
+})
+
+it("quien se registra por una invitación no recibe un tipo de cuenta", async () => {
+  intentSave.mockClear()
+  confirmacion.exigida = true
+  signIn.mockResolvedValueOnce({ newUserId: "auth-luz" })
+  const data = new FormData()
+  for (const [key, value] of Object.entries({ email: "luz@example.com", password: "Clave-Segura1", confirm: "Clave-Segura1", accountType: "TEAM", name: "Luz", next: "/invitacion" })) data.set(key, value)
+  expect(await signup({}, data)).toEqual({ success: true, confirmEmail: true })
+  expect(intentSave).not.toHaveBeenCalled()
 })

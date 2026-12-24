@@ -12,8 +12,9 @@ const BASE_PROPS = {
   currentUserName: "Admin",
   businessName: "Mi Negocio",
   memberLimit: 3,
+  initialInvitations: [],
   initialUsers: [
-    { id: "admin-1", email: "admin@test.com", name: "Admin", role: "admin" as Role, createdAt: new Date() },
+    { id: "admin-1", email: "admin@test.com", name: "Admin", role: "admin" as Role, hasLoggedIn: true },
   ],
 }
 
@@ -26,14 +27,31 @@ function responder(cuerpo: unknown, status = 200) {
 }
 
 describe("TeamClient, invitar", () => {
-  afterEach(() => cleanup())
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
 
-  it("no ofrece invitar mientras las invitaciones no funcionen en Amplify", () => {
+  it("crea un enlace, lo muestra una vez y deja la invitación en la lista", async () => {
+    const url = "https://app.test/invitacion#codigo"
+    responder({ invitation: { id: "i1", email: "luz@test.com", role: "sellador", expiresAt: "2027-01-05T18:00:00Z" }, url }, 201)
     render(<TeamClient {...BASE_PROPS} />)
 
-    expect(screen.queryAllByRole("button", { name: /invitar/i })).toHaveLength(0)
-    expect(screen.queryByRole("button", { name: /Crear cuenta/i })).toBeNull()
-    expect(screen.getAllByText(/1 \/ 3/).length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole("button", { name: "Invitar" }))
+    fireEvent.change(await screen.findByLabelText("Correo electrónico"), { target: { value: "luz@test.com" } })
+    fireEvent.click(screen.getByRole("button", { name: "Crear enlace" }))
+
+    expect(await screen.findByLabelText("Enlace de invitación")).toHaveValue(url)
+    expect(fetch).toHaveBeenCalledWith("/api/invitations", expect.objectContaining({ body: JSON.stringify({ email: "luz@test.com", role: "sellador" }) }))
+    expect(screen.getByText("luz@test.com")).toBeInTheDocument()
+  })
+
+  it("cancela una invitación pendiente", async () => {
+    responder({ success: true })
+    render(<TeamClient {...BASE_PROPS} initialInvitations={[{ id: "i1", email: "luz@test.com", role: "sellador", expiresAt: "2027-01-05T18:00:00Z" }]} />)
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar la invitación de luz@test.com" }))
+    await waitFor(() => expect(screen.queryByText("luz@test.com")).toBeNull())
+    expect(fetch).toHaveBeenCalledWith("/api/invitations/i1", { method: "DELETE" })
   })
 })
 
@@ -47,7 +65,7 @@ describe("TeamClient, los rechazos se dicen", () => {
     ...BASE_PROPS,
     initialUsers: [
       ...BASE_PROPS.initialUsers,
-      { id: "u2", email: "maria@test.com", name: "María", role: "sellador" as Role, createdAt: new Date() },
+      { id: "u2", email: "maria@test.com", name: "María", role: "sellador" as Role, hasLoggedIn: true },
     ],
   }
 

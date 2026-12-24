@@ -6,23 +6,30 @@ const { findUnique, findMany } = vi.hoisted(() => ({
 }))
 vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique, findMany } } }))
 vi.mock("@/lib/current-auth-user", () => ({ getCurrentAuthUser: async () => ({ data: { user: { id: "auth-admin", email: "admin@test.invalid" } } }) }))
+vi.mock("@/lib/core-team", () => ({ readCoreTeam: async () => ({
+  members: [{ id: "auth-nuevo", role: "member" }, { id: "auth-sel", role: "member" }, { id: "auth-admin", role: "admin" }],
+  invitations: [{ id: "i1", email: "luz@test.invalid", role: "member", expiresAt: "2027-01-01T00:00:00Z" }],
+}) }))
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
 vi.mock("./team-client", () => ({ TeamClient: () => null }))
 
+import type { TeamInvite, TeamMember } from "@/lib/team"
 import TeamPage from "./page"
 
 describe("TeamPage", () => {
-  it("da por entrado a quien ya tiene cuenta de Auth vinculada", async () => {
+  it("muestra el equipo y los roles de Core, y quién no ha entrado a Fidelity", async () => {
     findUnique.mockResolvedValue({ id: "u1", name: "Ana", role: "admin", businessId: "b1", business: { name: "Café" } })
     findMany.mockResolvedValue([
-      { id: "u1", email: "admin@test.invalid", authUserId: "auth-admin", name: "Ana", role: "admin", createdAt: new Date() },
-      { id: "u2", email: "sel@test.invalid", authUserId: "auth-sel", name: "Beto", role: "sellador", createdAt: new Date() },
-      { id: "u3", email: "nuevo@test.invalid", authUserId: null, name: "Caro", role: "sellador", createdAt: new Date() },
+      { authUserId: "auth-admin", email: "admin@test.invalid", name: "Ana" },
+      { authUserId: "auth-sel", email: "sel@test.invalid", name: "Beto" },
     ])
 
     const page = await TeamPage()
 
-    const users = (page as { props: { initialUsers: Array<{ id: string; hasLoggedIn: boolean }> } }).props.initialUsers
-    expect(users.map(({ id, hasLoggedIn }) => [id, hasLoggedIn])).toEqual([["u1", true], ["u2", true], ["u3", false]])
+    const { initialUsers, initialInvitations } = (page as unknown as { props: { initialUsers: TeamMember[]; initialInvitations: TeamInvite[] } }).props
+    expect(initialUsers.map(({ id, role, hasLoggedIn }) => [id, role, hasLoggedIn])).toEqual([
+      ["auth-admin", "admin", true], ["auth-sel", "sellador", true], ["auth-nuevo", "sellador", false],
+    ])
+    expect(initialInvitations[0].role).toBe("sellador")
   })
 })

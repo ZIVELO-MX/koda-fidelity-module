@@ -38,7 +38,6 @@ export default async function DashboardLayout({
   if (!userRecord || !userRecord.business) {
     redirect("/dashboard/forbidden")
   }
-  if (userRecord.passwordSetupRequired) redirect("/dashboard/update-password")
   const businessAwaitingActivation = userRecord.business.subscriptions.length === 0
     && ((userRecord.onboardingProgress && userRecord.onboardingProgress.status !== "ACTIVE") || userRecord.business.onboardingProgresses.length > 0)
   if (businessAwaitingActivation) redirect("/onboarding")

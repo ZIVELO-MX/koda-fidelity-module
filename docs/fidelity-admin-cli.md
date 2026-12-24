@@ -42,7 +42,8 @@ confirmarlo por separado. La CLI no crea un segundo evento al cambiar el plan.
 ## Información consultada
 
 - Un admin sin negocio vinculado: nombre, correo y paso/estado de onboarding.
-- Un admin con negocio: negocio, miembros, invitaciones pendientes, suscripción más
+- Un admin con negocio: negocio, miembros, invitaciones pendientes anteriores a Koda
+  Core (las nuevas solo están en Core), suscripción más
   reciente, acceso efectivo, días completos transcurridos en el plan actual, conteos
   de tarjetas por estado y solicitudes de activación pendientes. Las renovaciones
   consecutivas del mismo plan se cuentan desde la primera activación de esa racha;

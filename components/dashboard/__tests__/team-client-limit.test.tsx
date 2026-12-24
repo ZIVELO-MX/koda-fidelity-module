@@ -2,14 +2,13 @@ import { describe, it, expect, vi, afterEach } from "vitest"
 import { render, screen, cleanup } from "@testing-library/react"
 import { TeamClient } from "../../../app/dashboard/(main)/team/team-client"
 import type { Role } from "@prisma/client"
+import type { TeamMember } from "@/lib/team"
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 vi.mock("@/lib/actions/auth", () => ({ logout: vi.fn() }))
 
-type TeamUser = { id: string; email: string; name: string; role: Role; createdAt: Date }
-
-function makeUser(id: string, role: Role = "sellador"): TeamUser {
-  return { id, email: `${id}@test.com`, name: id, role, createdAt: new Date() }
+function makeUser(id: string, role: Role = "sellador"): TeamMember {
+  return { id, email: `${id}@test.com`, name: id, role, hasLoggedIn: true }
 }
 
 const BASE_PROPS = {
@@ -17,6 +16,7 @@ const BASE_PROPS = {
   currentUserName: "Admin",
   businessName: "Mi Negocio",
   memberLimit: 3,
+  initialInvitations: [],
 }
 
 const hasText = (text: string | RegExp) => screen.queryAllByText(text).length > 0
@@ -25,9 +25,10 @@ const lacksText = (text: string | RegExp) => screen.queryAllByText(text).length 
 describe("TeamClient — member limit UI", () => {
   afterEach(() => cleanup())
 
-  it("hides invite button under limit while invitations are off in Amplify", () => {
-    render(<TeamClient {...BASE_PROPS} initialUsers={[makeUser("admin-1", "admin")]} />)
-    expect(screen.queryAllByRole("button", { name: /invitar/i }).length).toBe(0)
+  it("counts pending invitations toward the limit", () => {
+    const invitations = ["a", "b"].map(id => ({ id, email: `${id}@test.com`, role: "sellador" as Role, expiresAt: "2027-01-05T18:00:00Z" }))
+    render(<TeamClient {...BASE_PROPS} initialInvitations={invitations} initialUsers={[makeUser("admin-1", "admin")]} />)
+    expect(screen.queryByRole("button", { name: "Invitar" })).toBeNull()
   })
 
   it("shows '1 / 3' counter when there is 1 member", () => {

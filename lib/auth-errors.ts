@@ -1,4 +1,4 @@
-export type LoginErrorKind = "invalid_credentials" | "rate_limited" | "infrastructure"
+export type LoginErrorKind = "verify_email" | "invalid_credentials" | "rate_limited" | "infrastructure"
 
 /** Maps provider and server errors to a safe, stable login category. */
 export function classifyLoginError(error: unknown): LoginErrorKind {
@@ -15,13 +15,14 @@ export function classifyLoginError(error: unknown): LoginErrorKind {
     status === 429
   ) return "rate_limited"
 
+  if (code === "verify_email") return "verify_email"
+
   if (
     code === "invalid_credentials" ||
     code === "invalid_login_credentials" ||
     code === "invalid_email_or_password" ||
     message === "invalid login credentials" ||
-    message === "invalid credentials" ||
-    message === "email not confirmed"
+    message === "invalid credentials"
   ) return "invalid_credentials"
 
   return "infrastructure"
