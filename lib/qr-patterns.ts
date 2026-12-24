@@ -13,6 +13,7 @@ export const NOMBRES_DE_TEMA: Record<string, string> = {
   veterinaria: "Veterinaria",
   farmacia: "Farmacia",
   heladeria: "Heladería",
+  navidad: "Navidad",
 }
 
 export const ICONOS_POR_GIRO: Record<string, readonly string[]> = {
@@ -29,6 +30,8 @@ export const ICONOS_POR_GIRO: Record<string, readonly string[]> = {
   veterinaria: ["paw-print", "bone", "heart", "stethoscope"],
   farmacia: ["pill", "cross", "syringe", "thermometer"],
   heladeria: ["ice-cream-cone", "ice-cream-bowl", "cherry", "candy"],
+  // De temporada, no de giro: es Lite para que cualquier negocio la use en diciembre.
+  navidad: ["tree-pine", "snowflake", "gift", "candy-cane"],
 }
 
 export const POSICIONES = [
@@ -56,6 +59,7 @@ export const suggestedColors: Readonly<Partial<Record<string, string>>> = {
   gimnasio: "#4b3b74",
   hamburguesas: "#8a451b",
   heladeria: "#943d71",
+  navidad: "#14532d",
   panaderia: "#8b5519",
   pizzeria: "#8a3826",
   "salon-belleza": "#774382",
