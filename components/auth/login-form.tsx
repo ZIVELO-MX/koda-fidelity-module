@@ -121,7 +121,7 @@ export function LoginForm({ isInviteOnly = false }: { isInviteOnly?: boolean } =
             <Mail className="h-10 w-10 text-primary" />
           </div>
           <p className="text-sm text-muted-foreground">
-            El enlace sirve una sola vez. Si no llega en unos minutos, revisa el correo no deseado.
+            El enlace vale 15 minutos y sirve una sola vez. Si no llega en unos minutos, revisa el correo no deseado.
           </p>
         </CardContent>
         <CardFooter className="flex-col gap-2 text-sm text-muted-foreground">

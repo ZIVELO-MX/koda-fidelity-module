@@ -21,6 +21,15 @@ test.describe("Cambio de contraseña", () => {
     await expect(page.getByLabel(/apodo/i)).toHaveCount(0)
   })
 
+  test("el dato del enlace sale de la dirección y no hace falta para guardar", async ({ page }) => {
+    await page.goto(RECUPERACION)
+    await expect(page).toHaveURL(/\/dashboard\/update-password\?reason=recovery$/)
+    await expect(page.locator('input[name="recoveryToken"]')).toHaveValue("e2e")
+
+    await page.reload()
+    await expect(page.getByRole("heading", { name: "Abre otra vez el enlace" })).toBeVisible()
+  })
+
   test("las reglas se ven mientras se escribe, no al ser rechazado", async ({ page }) => {
     await page.goto(RECUPERACION)
 
