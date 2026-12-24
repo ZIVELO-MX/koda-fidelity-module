@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [dev, main, "1.3.0"]
+    branches: [dev, main, "1.3.0", claude/version-security-fixes]
   pull_request:
-    branches: [dev, benrod/1.2.0, rulaxx/1.2.0, main, "1.3.0"]
+    branches: [dev, benrod/1.2.0, rulaxx/1.2.0, main, "1.3.0", claude/version-security-fixes]
 
 jobs:
   verify:
