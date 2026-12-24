@@ -1,8 +1,13 @@
 "use client"
 
 import { useState, useCallback } from "react"
-import { Scanner } from "@yudiel/react-qr-scanner"
+import { Scanner, setZXingModuleOverrides } from "@yudiel/react-qr-scanner"
 import type { IDetectedBarcode, IScannerError } from "@yudiel/react-qr-scanner"
+
+// Por defecto la librería descarga su WebAssembly de jsDelivr en cada escáner.
+setZXingModuleOverrides({
+  locateFile: (path: string, prefix: string) => (path.endsWith(".wasm") ? "/zxing_reader.wasm" : prefix + path),
+})
 
 interface QRScannerProps {
   onScan: (customerId: string) => void

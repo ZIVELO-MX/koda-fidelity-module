@@ -11,6 +11,14 @@ import { siteConfig } from "@/lib/site-config"
 
 const sessionCookieNames = ["__Host-amplifygen3.session_token", "__Secure-amplifygen3.session_token", "amplifygen3.session_token"]
 
+/**
+ * El único nombre de cookie que se acepta como sesión: Core desplegado emite el
+ * de `__Host-` y Core local, por HTTP, el que no lleva prefijo.
+ */
+function sessionCookieName() {
+  return process.env.KODA_CORE_URL?.startsWith("http://") ? "amplifygen3.session_token" : "__Host-amplifygen3.session_token"
+}
+
 function core() {
   const origin = coreOrigin(process.env.KODA_CORE_URL)
   if (!origin) throw new Error("Koda Core no está configurado")
@@ -25,12 +33,9 @@ function productOrigin() {
 /** La cookie de sesión de Koda tal como llegó, o undefined si falta o es ambigua. */
 export function sessionCookieFrom(raw: string | null | undefined) {
   if (!raw) return undefined
-  const pairs = raw.split(";").map(pair => pair.trim())
-  for (const name of sessionCookieNames) {
-    const matches = pairs.filter(pair => pair.startsWith(`${name}=`))
-    if (matches.length > 1) return undefined
-    if (matches.length === 1 && matches[0].length > name.length + 1) return matches[0]
-  }
+  const name = sessionCookieName()
+  const matches = raw.split(";").map(pair => pair.trim()).filter(pair => pair.startsWith(`${name}=`))
+  return matches.length === 1 && matches[0].length > name.length + 1 ? matches[0] : undefined
 }
 
 export async function getKodaSessionCookie() {
@@ -131,6 +136,8 @@ export async function postCoreSession(path: "login" | "logout" | "signup" | "pas
     const name = pair.slice(0, index)
     if (!sessionCookieNames.includes(name)) continue
     const value = decodeURIComponent(pair.slice(index + 1))
+    // Las otras variantes solo se pasan para borrarlas.
+    if (value && name !== sessionCookieName()) continue
     const attribute = (key: string) => attributes.find(item => item.toLowerCase().startsWith(`${key}=`))?.split("=")[1]
     const seconds = attribute("max-age")
     const sameSite = attribute("samesite")?.toLowerCase()
