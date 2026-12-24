@@ -17,8 +17,8 @@ export async function resetLocalOnboardingAccount(db: PrismaClient, authUserId: 
     // Por correo: el subject de Core cambia si se recrea su directorio local.
     const user = await tx.user.upsert({
       where: { email },
-      create: { authUserId, email, name, role: "admin", passwordSetupRequired: false },
-      update: { authUserId, name, role: "admin", businessId: null, passwordSetupRequired: false },
+      create: { authUserId, email, name, role: "admin" },
+      update: { authUserId, name, role: "admin", businessId: null },
     })
     await tx.onboardingProgress.deleteMany({ where: { userId: user.id } })
     await tx.onboardingProgress.create({ data: { userId: user.id, status: "IN_PROGRESS" } })

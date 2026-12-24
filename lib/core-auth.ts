@@ -48,13 +48,10 @@ export type CoreUser = {
   name?: string
   /** undefined si Core todavía no informa el estado del correo. */
   emailVerified?: boolean
-  // Vacío solo cuando Core dice que el correo está sin verificar. En production
-  // el directorio da sesión también a esas cuentas.
-  email_confirmed_at?: string
+  /** Los negocios de la cuenta según Core. Hoy es uno como máximo. */
+  businesses: { id: string; role: string }[]
 }
 type UserResult = { data: { user: CoreUser | null }; error: Error | null }
-
-const coreVerified = "koda-core"
 
 async function readUser(cookie: string | undefined): Promise<UserResult> {
   if (!cookie) return { data: { user: null }, error: null }
@@ -64,10 +61,9 @@ async function readUser(cookie: string | undefined): Promise<UserResult> {
     })
     if (response.status === 401) return { data: { user: null }, error: null }
     if (!response.ok) throw new Error(`Koda Core respondió ${response.status}`)
-    const { user } = coreMe.parse(await response.json())
+    const { user, businesses } = coreMe.parse(await response.json())
     return {
-      data: { user: { id: user.id, email: user.email ?? undefined, name: user.name ?? undefined, emailVerified: user.emailVerified,
-        email_confirmed_at: user.emailVerified === false ? undefined : coreVerified } },
+      data: { user: { id: user.id, email: user.email ?? undefined, name: user.name ?? undefined, emailVerified: user.emailVerified, businesses } },
       error: null,
     }
   } catch (error) {

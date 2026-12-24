@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [dev, main, "1.3.0"]
+    branches: [dev, main, "1.3.0", claude/version-security-fixes]
   pull_request:
-    branches: [dev, benrod/1.2.0, rulaxx/1.2.0, main, "1.3.0"]
+    branches: [dev, benrod/1.2.0, rulaxx/1.2.0, main, "1.3.0", claude/version-security-fixes]
 
 jobs:
   verify:
@@ -85,6 +85,8 @@ jobs:
       DIRECT_URL: postgresql://postgres:postgres@localhost:5432/fidelity_browser_ci
       NEXT_PUBLIC_BASE_URL: http://localhost:3000
       INVITE_ONLY: "false"
+      # El simulador que inicia Playwright. Como en Amplify, debe existir al compilar.
+      KODA_CORE_URL: https://localhost:3143
     steps:
       - uses: actions/checkout@v5
 
@@ -118,6 +120,7 @@ jobs:
         run: >-
           pnpm exec playwright test
           e2e/auth-ui.spec.ts
+          e2e/equipo.spec.ts
           e2e/update-password.spec.ts
 
       # Los verificadores de área táctil estaban escritos y no los ejecutaba

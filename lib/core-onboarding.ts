@@ -20,7 +20,7 @@ export async function linkCoreOnboarding(db: PrismaClient, account: Account, pro
       where: { authUserId: account.id },
       include: { onboardingProgress: true },
     })
-    if (existing?.passwordSetupRequired || (existing && existing.role !== "admin")) {
+    if (existing && existing.role !== "admin") {
       throw new ForbiddenError("La cuenta no puede configurar un negocio")
     }
     if (profile && existing?.businessId === profile.id) return

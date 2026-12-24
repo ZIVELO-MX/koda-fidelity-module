@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma"
 import { getCurrentAuthUser } from "@/lib/current-auth-user"
 import { redirect } from "next/navigation"
+import { readTeam, teamMemberLimit } from "@/lib/team"
 import { TeamClient } from "./team-client"
 
 // El sufijo lo pone la plantilla de app/layout.tsx.
@@ -12,29 +13,21 @@ export default async function TeamPage() {
 
   const userRecord = await prisma.user.findUnique({
     where: { authUserId: user.id },
-    select: { id: true, name: true, role: true, businessId: true, business: { select: { name: true } } },
+    select: { name: true, role: true, businessId: true, business: { select: { name: true } } },
   })
 
   if (!userRecord || !userRecord.businessId || !userRecord.business || userRecord.role !== "admin") redirect("/")
 
-  const dbUsers = await prisma.user.findMany({
-    where: { businessId: userRecord.businessId },
-    orderBy: { createdAt: "asc" },
-    select: { id: true, email: true, authUserId: true, name: true, role: true, createdAt: true },
-  })
-
-  // Un miembro con cuenta de Auth vinculada ya entró; sin ella sigue invitado.
-  const users = dbUsers.map(({ authUserId, ...u }) => ({ ...u, hasLoggedIn: Boolean(authUserId) }))
-
-  const memberLimit = parseInt(process.env.TEAM_MEMBER_LIMIT ?? "3", 10)
+  const { users, invitations } = await readTeam(userRecord.businessId)
 
   return (
     <TeamClient
-      currentUserId={userRecord.id}
+      currentUserId={user.id}
       currentUserName={userRecord.name}
       businessName={userRecord.business.name}
       initialUsers={users}
-      memberLimit={memberLimit}
+      initialInvitations={invitations}
+      memberLimit={teamMemberLimit()}
     />
   )
 }

@@ -17,7 +17,8 @@
         "auth": {
           "appName": "Koda",
           // La verificación es opcional: cada persona la pide en Configuración.
-          "emailAndPassword": { "enabled": true, "requireEmailVerification": false },
+          // El enlace de recuperación vale 15 minutos.
+          "emailAndPassword": { "enabled": true, "requireEmailVerification": false, "resetPasswordTokenExpiresIn": 900 },
           // Menu es otra app de Amplify: sin esta entrada, el directorio rechaza
           // sus enlaces de recuperación y de alta. Los dominios de Fidelity ya
           // son de confianza.

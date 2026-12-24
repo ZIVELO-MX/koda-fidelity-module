@@ -1,7 +1,9 @@
 import { Suspense } from "react"
+import { connection } from "next/server"
 import Image from "next/image"
 import Link from "next/link"
 import { CheckCircle2 } from "lucide-react"
+import { readAuthPolicy } from "@/lib/auth-policy"
 import { config } from "@/lib/config"
 import { SignupForm } from "@/components/auth/signup-form"
 import { LoyaltyCardPreview } from "@/components/loyalty-card-preview"
@@ -13,7 +15,9 @@ const brandingFeatures = [
   "Ves quién vuelve y qué premios se canjean, al día",
 ]
 
-export default function SignupPage() {
+export default async function SignupPage() {
+  await connection()
+  const { passwordRules } = await readAuthPolicy()
   return (
     <div className="landing min-h-screen bg-background max-lg:bg-canvas forced-light">
       <div className="grid lg:grid-cols-2 min-h-screen">
@@ -77,7 +81,7 @@ export default function SignupPage() {
             </Link>
           </div>
           <Suspense fallback={<div className="w-full max-w-md" aria-busy="true">Cargando registro…</div>}>
-            <SignupForm isInviteOnly={config.isInviteOnly} />
+            <SignupForm passwordRules={passwordRules} isInviteOnly={config.isInviteOnly} />
           </Suspense>
         </div>
 

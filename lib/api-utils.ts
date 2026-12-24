@@ -123,7 +123,6 @@ export type SessionBusiness = {
     email: string
     name: string
     role: Role
-    passwordSetupRequired: boolean
   }
 }
 
@@ -151,7 +150,6 @@ export async function getBusinessFromSession(): Promise<SessionBusiness> {
       email: userRecord.email,
       name: userRecord.name,
       role: userRecord.role,
-      passwordSetupRequired: userRecord.passwordSetupRequired,
     },
   }
 }

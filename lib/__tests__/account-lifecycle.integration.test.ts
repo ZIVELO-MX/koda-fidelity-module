@@ -46,15 +46,12 @@ integration("account lifecycle PostgreSQL integration", () => {
     expect(writes.find((result) => result.status === "rejected")?.reason).toBeInstanceOf(ConflictError)
   })
 
-  it("links a previously unclaimed card profile to its newly verified customer account", async () => {
+  it("does not give an unclaimed card profile to an account with the same email", async () => {
     const email = `signup-customer-${randomUUID()}@test.invalid`
     const profile = await prisma.customerProfile.create({ data: { emailNormalized: email, name: "QR customer" } })
     profileId = profile.id
-    const authUserId = randomUUID()
-
-    const linked = await createCustomerProfile(prisma, { authUserId, email: email.toUpperCase(), name: "Verified customer" })
-
-    expect(linked).toMatchObject({ id: profile.id, authUserId, emailNormalized: email, name: "Verified customer" })
+    await expect(createCustomerProfile(prisma, { authUserId: randomUUID(), email: email.toUpperCase(), name: "Customer" })).rejects.toThrow("otra identidad")
+    expect((await prisma.customerProfile.findUniqueOrThrow({ where: { id: profile.id } })).authUserId).toBeNull()
   })
 
   it.each([

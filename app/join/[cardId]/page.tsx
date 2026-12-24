@@ -12,7 +12,7 @@ import { CODIGO_TARJETA_PROPIA, mensajeDeAlta, type MotivoAlta } from "@/lib/alt
 import { getBrowserSession } from "@/lib/browser-session"
 import { formatExpiryDate } from "@/lib/card-utils"
 
-type Step = "loading" | "error" | "form" | "ready" | "verify-email"
+type Step = "loading" | "error" | "form" | "ready"
 
 interface JoinCustomer {
   id: string
@@ -109,12 +109,6 @@ export default function JoinCardPage() {
 
       const email = session.user.email
       const name = session.user.user_metadata?.name || email.split("@")[0]
-      if (card.requiresEmailConfirmation && !session.user.email_confirmed_at) {
-        setEmail(email)
-        setStep("verify-email")
-        return
-      }
-
       const lookupUrl = `/api/join?${new URLSearchParams({ email, cardId })}`
       const initialLookup = await fetch(lookupUrl, { signal })
       if (!initialLookup.ok) {
@@ -252,24 +246,6 @@ export default function JoinCardPage() {
           <p className="text-muted-foreground">{mensaje.detalle}</p>
           <Button asChild variant="outline" className="min-h-11">
             <Link href={actionHref} onClick={motivo === "sin-conexion" ? event => { event.preventDefault(); window.location.reload() } : undefined}>{mensaje.accion.texto}</Link>
-          </Button>
-        </div>
-      </div>
-    )
-  }
-
-  if (step === "verify-email") {
-    return (
-      <div className="min-h-screen bg-background forced-light flex flex-col items-center justify-center p-4">
-        <div className="w-full max-w-sm space-y-4 text-center">
-          <h1 className="text-2xl font-bold text-foreground">Confirma tu correo</h1>
-          <p className="text-muted-foreground">
-            Abre el enlace de confirmación que enviamos a {email}. Después volverás a esta tarjeta y podrás unirte.
-          </p>
-          <Button asChild variant="outline" className="min-h-11">
-            <Link href={`/login?next=${encodeURIComponent(`/join/${cardId}`)}&email=${encodeURIComponent(email)}`}>
-              Ir a iniciar sesión
-            </Link>
           </Button>
         </div>
       </div>

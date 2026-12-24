@@ -157,6 +157,7 @@ model User {
   createdAt             DateTime            @default(now())
   updatedAt             DateTime            @updatedAt
   authUserId            String?             @unique
+  /// Sin uso. La columna se conserva para poder volver a la versión anterior.
   passwordSetupRequired Boolean             @default(false)
   planChangeNoticeSeenAt DateTime            @default(now())
   /// Último resumen mensual (AAAA-MM) que el administrador abrió desde la campana.
@@ -374,6 +375,7 @@ model SignupIntent {
   updatedAt  DateTime @updatedAt
 }
 
+/// Invitaciones anteriores a Koda Core. Las nuevas viven en Core.
 model TeamInvitation {
   id          String    @id @default(cuid())
   email       String
@@ -395,19 +397,6 @@ model TeamInvitation {
   @@index([email, status])
 }
 
-model AuthRateLimit {
-  id          String   @id @default(cuid())
-  scope       String
-  subjectHash String
-  windowStart DateTime
-  count       Int      @default(1)
-  expiresAt   DateTime
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  @@unique([scope, subjectHash, windowStart])
-  @@index([expiresAt])
-}
 
 model LoyaltyCard {
   id                  String               @id @default(cuid())
@@ -465,11 +454,22 @@ model Customer {
   cycles          LoyaltyCycle[]
   currentCycleId  String?
   currentCycle    LoyaltyCycle?            @relation("CurrentCustomerCycle", fields: [currentCycleId], references: [id], onDelete: SetNull)
+  claim           CustomerClaim?
 
   @@unique([cardId, profileId])
   @@index([currentCycleId])
   @@index([cardId, isActive])
   @@index([email])
+}
+
+/// Código vigente para vincular una membresía a otra cuenta. Hay uno por cliente
+/// y se borra al usarse; solo se guarda su hash.
+model CustomerClaim {
+  customerId String   @id
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  tokenHash  String   @unique
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
 }
 
 model CardConfiguration {
