@@ -128,6 +128,7 @@ export async function PATCH(
         },
       })
       if (result.count !== 1) throw new ConflictError("Los datos del cliente cambiaron. Recarga e inténtalo de nuevo.")
+      if (emailChanged) await tx.customerClaim.deleteMany({ where: { customerId: id } })
     })
 
     return withRequestId(NextResponse.json({ success: true }), requestId)
