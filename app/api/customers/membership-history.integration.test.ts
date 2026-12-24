@@ -43,7 +43,7 @@ describe.skipIf(process.env.CI !== "true")("membership history in PostgreSQL", (
   afterAll(() => prisma.$disconnect())
 
   function signIn(email: string) {
-    getUser.mockResolvedValue({ data: { user: { email, email_confirmed_at: "2026-01-01" } }, error: null })
+    getUser.mockResolvedValue({ data: { user: { email } }, error: null })
   }
 
   function lookup(email: string) {

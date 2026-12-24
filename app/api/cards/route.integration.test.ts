@@ -218,7 +218,7 @@ integration("Cards API CRUD contract", () => {
     await activateManualSubscription(prisma, { businessId: business.id, plan: "PRO", idempotencyKey: `cards-swap-fixture:${suffix}` })
     const principal = {
       business,
-      user: { id: `admin-${suffix}`, email: business.email, name: "Swap admin", role: "admin" as const, passwordSetupRequired: false },
+      user: { id: `admin-${suffix}`, email: business.email, name: "Swap admin", role: "admin" as const },
     }
     getBusinessFromSession.mockResolvedValue(principal)
     requireWritableBusinessPrincipal.mockResolvedValue(principal)

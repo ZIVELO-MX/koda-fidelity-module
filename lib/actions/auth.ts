@@ -1,7 +1,8 @@
 "use server"
 
-import { config, isEmailConfirmationRequired } from "@/lib/config"
-import { hasUsableCustomerEmail } from "@/lib/customer-session"
+import { config } from "@/lib/config"
+import { readAuthPolicy } from "@/lib/auth-policy"
+import { syncCoreMembership } from "@/lib/core-membership"
 import { CoreAuthError, getCoreUserForSession, postCoreSession } from "@/lib/core-auth"
 import { siteConfig } from "@/lib/site-config"
 import { prisma } from "@/lib/prisma"
@@ -13,8 +14,7 @@ import { provisionSignup } from "@/lib/signup-provisioning"
 import { cookies } from "next/headers"
 import { randomUUID } from "node:crypto"
 import { classifyLoginError } from "@/lib/auth-errors"
-import { esAltaDesdeQr } from "@/lib/alta-estados"
-import { reglaQueFalta } from "@/lib/reglas-de-contrasena"
+import { esAltaDeEquipo, esAltaDesdeQr } from "@/lib/alta-estados"
 import { safeNextPath } from "@/lib/api-utils"
 
 export type AuthResult = {
@@ -47,6 +47,9 @@ export async function login(_prev: AuthResult, formData: FormData): Promise<Auth
     if (kind === "rate_limited") {
       return { error: DEMASIADOS_INTENTOS }
     }
+    if (kind === "verify_email") {
+      return { error: "Confirma tu correo con el enlace que te enviamos y vuelve a entrar." }
+    }
 
     console.error("[login] Unexpected authentication failure", {
       requestId,
@@ -65,9 +68,10 @@ async function destinoDeSesion(session: string, requestedPath: string) {
   // La sesión recién emitida todavía no viene en la petición: se consulta con ella.
   const { data: { user } } = await getCoreUserForSession(session)
   if (user?.email) {
+    await syncCoreMembership(user)
     // La intención pertenece al ID de cuenta que Core creó en ese registro.
     const intent = await prisma.signupIntent.findUnique({ where: { authUserId: user.id } })
-    if (intent?.status === "pending" && hasUsableCustomerEmail(user)) {
+    if (intent?.status === "pending") {
       // Quien ya es del equipo o cliente no está dándose de alta: aplicar la
       // intención lo mandaría al onboarding o le crearía un perfil de cliente.
       const [member, customer] = await Promise.all([
@@ -92,8 +96,7 @@ export async function updatePassword(_prev: AuthResult, formData: FormData): Pro
   const password = formData.get("password") as string
   const confirm = formData.get("confirm") as string
 
-  const missingRule = reglaQueFalta(password ?? "")
-  if (missingRule) return { error: `A la contraseña le falta: ${missingRule.toLowerCase()}` }
+  if (!password) return { error: "Escribe tu contraseña nueva" }
   if (password !== confirm) return { error: "Las contraseñas no coinciden" }
 
   const token = formData.get("recoveryToken")
@@ -102,7 +105,7 @@ export async function updatePassword(_prev: AuthResult, formData: FormData): Pro
     await postCoreSession("password-reset", { token, newPassword: password })
   } catch (error) {
     if (classifyLoginError(error) === "rate_limited") return { error: DEMASIADOS_INTENTOS }
-    return { error: "El enlace no se pudo usar. Solicita uno nuevo." }
+    return { error: "El enlace no se pudo usar o la contraseña no cumple los requisitos. Si se repite, solicita un enlace nuevo." }
   }
   redirect("/login")
 }
@@ -118,13 +121,11 @@ export async function signup(_prev: AuthResult, formData: FormData): Promise<Aut
   const accountType = formData.get("accountType")
   const next = String(formData.get("next") ?? "")
   const name = (formData.get("name") as string | null)?.trim() || null
+  const deEquipo = esAltaDeEquipo(accountType, next)
 
-  if (!email || !email.includes("@") || !password || !["BUSINESS", "CUSTOMER"].includes(String(accountType))) return { error: "Completa todos los campos con información válida" }
+  if (!email || !email.includes("@") || !password || !(deEquipo || ["BUSINESS", "CUSTOMER"].includes(String(accountType)))) return { error: "Completa todos los campos con información válida" }
   if (!confirm || password !== confirm) return { error: "Las contraseñas no coinciden" }
-  // El formulario ya lo exige, pero una petición directa a la acción no pasa por él.
-  const missingRule = reglaQueFalta(password)
-  if (missingRule) return { error: `A la contraseña le falta: ${missingRule.toLowerCase()}` }
-  if (accountType === "CUSTOMER" && (!name || name.length > 120)) return { error: "Ingresa tu nombre (máximo 120 caracteres)" }
+  if (accountType !== "BUSINESS" && (!name || name.length > 120)) return { error: "Ingresa tu nombre (máximo 120 caracteres)" }
 
   const requestId = randomUUID()
   const normalizedEmail = normalizeEmail(email)
@@ -136,7 +137,7 @@ export async function signup(_prev: AuthResult, formData: FormData): Promise<Aut
     // Solo una cuenta que creó esta solicitud recibe su tipo. Si Core no lo
     // confirma o la escritura falla, Fidelity lo pregunta al entrar. La respuesta
     // al navegador es la misma en todos los casos.
-    if (newUserId) {
+    if (newUserId && !deEquipo) {
       const intent = { authUserId: newUserId, name, accountType: accountType as "BUSINESS" | "CUSTOMER", status: "pending" }
       await prisma.signupIntent.upsert({ where: { email: normalizedEmail }, create: { email: normalizedEmail, ...intent }, update: intent })
         .catch(error => logSignupFailure("persist_intent", requestId, error))
@@ -145,18 +146,22 @@ export async function signup(_prev: AuthResult, formData: FormData): Promise<Aut
     if (error instanceof CoreAuthError && error.code === "SIGNUP_DISABLED") {
       return { error: "El registro está apagado en este Core local. Usa Demos → Alta nueva." }
     }
+    if (error instanceof CoreAuthError && error.code === "INVALID_SIGNUP") {
+      return { error: "Revisa tu correo y que la contraseña cumpla los requisitos." }
+    }
     if (classifyLoginError(error) === "rate_limited") return { error: DEMASIADOS_INTENTOS }
     logSignupFailure("signup_exception", requestId, error)
     return { error: `No pudimos conectar con el servicio de registro. Inténtalo de nuevo. Código de referencia: ${requestId}` }
   }
-  if (desdeQr && !isEmailConfirmationRequired()) {
+  const { emailConfirmationRequired } = await readAuthPolicy()
+  if ((desdeQr || deEquipo) && !emailConfirmationRequired) {
     const path = await entrarTrasElAlta(normalizedEmail, password, next, requestId)
     if (path) {
       revalidatePath("/")
       redirect(path)
     }
   }
-  return { success: true, confirmEmail: isEmailConfirmationRequired() }
+  return { success: true, confirmEmail: emailConfirmationRequired }
 }
 
 /**
@@ -170,7 +175,7 @@ async function entrarTrasElAlta(email: string, password: string, next: string, r
     const { session } = await postCoreSession("login", { email, password })
     return session ? await destinoDeSesion(session, next) : null
   } catch (error) {
-    if (!["rate_limited", "invalid_credentials"].includes(classifyLoginError(error))) {
+    if (!["rate_limited", "invalid_credentials", "verify_email"].includes(classifyLoginError(error))) {
       logSignupFailure("auto_login", requestId, error)
     }
     return null

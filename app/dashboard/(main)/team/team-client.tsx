@@ -35,22 +35,15 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
 import type { Role } from "@prisma/client"
-
-type TeamUser = {
-  id: string
-  email: string
-  name: string
-  role: Role
-  createdAt: Date
-  hasLoggedIn?: boolean
-}
-
+import type { TeamInvite, TeamMember } from "@/lib/team"
+import { InviteMember } from "./invite-member"
 
 interface TeamClientProps {
   currentUserId: string
   currentUserName: string
   businessName: string
-  initialUsers: TeamUser[]
+  initialUsers: TeamMember[]
+  initialInvitations: TeamInvite[]
   memberLimit: number
 }
 
@@ -119,15 +112,17 @@ function ComparacionDeRoles() {
   )
 }
 
-export function TeamClient({ currentUserId, currentUserName, businessName, initialUsers, memberLimit }: TeamClientProps) {
+export function TeamClient({ currentUserId, currentUserName, businessName, initialUsers, initialInvitations, memberLimit }: TeamClientProps) {
   const router = useRouter()
-  const [users, setUsers] = useState<TeamUser[]>(initialUsers)
+  const [users, setUsers] = useState<TeamMember[]>(initialUsers)
 
   // Comparacion de permisos, a peticion
   const [permisosOpen, setPermisosOpen] = useState(false)
 
   // Remove modal state
-  const [removeTarget, setRemoveTarget] = useState<TeamUser | null>(null)
+  const [removeTarget, setRemoveTarget] = useState<TeamMember | null>(null)
+  const [invitations, setInvitations] = useState(initialInvitations)
+  const [cancelId, setCancelId] = useState<string | null>(null)
   const [removeLoading, setRemoveLoading] = useState(false)
 
   // Role change state
@@ -135,7 +130,7 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
   const [equipoError, setEquipoError] = useState<string | null>(null)
   const [removeError, setRemoveError] = useState<string | null>(null)
 
-  const isAtLimit = users.length >= memberLimit
+  const isAtLimit = users.length + invitations.length >= memberLimit
 
   /**
    * El servidor rechaza por permisos y protege al último administrador. Antes
@@ -169,6 +164,21 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
       setEquipoError("Error de red. El rol no cambió.")
     } finally {
       setRoleChangeId(null)
+    }
+  }
+
+  const handleCancel = async (id: string) => {
+    setCancelId(id)
+    setEquipoError(null)
+    try {
+      const res = await fetch(`/api/invitations/${id}`, { method: "DELETE" })
+      if (!res.ok) return setEquipoError(await motivoDelRechazo(res, "No fue posible cancelar la invitación."))
+      setInvitations(prev => prev.filter(item => item.id !== id))
+      router.refresh()
+    } catch {
+      setEquipoError("Error de red. La invitación sigue activa.")
+    } finally {
+      setCancelId(null)
     }
   }
 
@@ -209,8 +219,12 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
       <DashboardPageHeader title="Equipo" description={users.length === 1
               ? `1 / ${memberLimit}, solo tú tienes acceso al negocio`
               : `${users.length} / ${memberLimit} personas con acceso`}>
-        {/* Invitar colaborador vuelve cuando las invitaciones funcionen en Amplify. */}
-        {isAtLimit && (
+        {!isAtLimit ? (
+          <InviteMember rejection={motivoDelRechazo} onInvited={invitation => {
+            setInvitations(prev => [...prev.filter(item => item.email !== invitation.email), invitation])
+            router.refresh()
+          }} />
+        ) : (
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground border border-border rounded-lg px-3 py-2">
             <Lock className="h-3.5 w-3.5" />
             Límite alcanzado
@@ -333,6 +347,28 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
         )}
       </div>
 
+      {invitations.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-sm font-semibold text-foreground">Invitaciones pendientes</h2>
+          <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+            {invitations.map(invitation => (
+              <li key={invitation.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm text-foreground">{invitation.email}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {ROLE_CONFIG[invitation.role].label}, vence el {new Date(invitation.expiresAt).toLocaleDateString("es-MX", { day: "numeric", month: "long", timeZone: "America/Mexico_City" })}
+                  </p>
+                </div>
+                <Button variant="ghost" className="min-h-11" disabled={cancelId === invitation.id}
+                  onClick={() => handleCancel(invitation.id)} aria-label={`Cancelar la invitación de ${invitation.email}`}>
+                  {cancelId === invitation.id ? <Loader2 className="h-4 w-4 animate-spin" /> : "Cancelar"}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* La comparacion completa, solo cuando se pide */}
       <Button
         variant="outline"
@@ -362,8 +398,7 @@ export function TeamClient({ currentUserId, currentUserName, businessName, initi
             <AlertDialogTitle>Eliminar colaborador</AlertDialogTitle>
             <AlertDialogDescription>
               ¿Eliminar a <strong>{removeTarget?.name}</strong> del equipo?
-              Perderá acceso inmediatamente y no podrá iniciar sesión.
-              Esta acción no se puede deshacer.
+              Perderá acceso al negocio de inmediato. Su cuenta Koda se conserva.
             </AlertDialogDescription>
           </AlertDialogHeader>
           {removeError && <p role="alert" className="text-sm text-destructive">{removeError}</p>}

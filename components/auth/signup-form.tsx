@@ -10,13 +10,13 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Check, Eye, EyeOff, Lock, Mail, Store, UserRound } from "lucide-react"
 import { PasswordRequirements } from "@/components/auth/password-requirements"
-import { esAltaDesdeQr } from "@/lib/alta-estados"
-import { cumpleLasReglas } from "@/lib/reglas-de-contrasena"
+import { esAltaDeEquipo, esAltaDesdeQr } from "@/lib/alta-estados"
+import { cumpleLasReglas, type ReglaDeContrasena } from "@/lib/reglas-de-contrasena"
 import { cn } from "@/lib/utils"
 
 const initialState: AuthResult = {}
 
-export function SignupForm({ isInviteOnly }: { isInviteOnly: boolean }) {
+export function SignupForm({ isInviteOnly, passwordRules }: { isInviteOnly: boolean; passwordRules: ReglaDeContrasena[] }) {
   const [state, formAction, pending] = useActionState(signup, initialState)
   const searchParams = useSearchParams()
   const [password, setPassword] = useState("")
@@ -27,7 +27,7 @@ export function SignupForm({ isInviteOnly }: { isInviteOnly: boolean }) {
   const soloCliente = searchParams.get("accountType") === "CUSTOMER"
   const [accountType, setAccountType] = useState<"BUSINESS" | "CUSTOMER" | null>(soloCliente ? "CUSTOMER" : null)
 
-  const allRequirementsMet = password.length > 0 && cumpleLasReglas(password)
+  const allRequirementsMet = password.length > 0 && cumpleLasReglas(passwordRules, password)
   const passwordsMatch = confirm.length > 0 && password === confirm
   const passwordsDoNotMatch = confirm.length > 0 && password !== confirm
   const loginParams = new URLSearchParams()
@@ -40,6 +40,8 @@ export function SignupForm({ isInviteOnly }: { isInviteOnly: boolean }) {
 
   // Quien escaneó el QR ya dio su nombre y correo: solo le falta la contraseña.
   const desdeQr = esAltaDesdeQr(searchParams.get("accountType"), nextPath)
+  // Quien viene de una invitación tampoco elige: el negocio ya le dio su rol.
+  const deEquipo = esAltaDeEquipo(searchParams.get("accountType"), nextPath)
   const [name, setName] = useState(searchParams.get("name") ?? "")
   const [editarDatos, setEditarDatos] = useState(!name.trim() || !email.includes("@"))
   const [showPassword, setShowPassword] = useState(false)
@@ -111,14 +113,14 @@ export function SignupForm({ isInviteOnly }: { isInviteOnly: boolean }) {
     )
   }
 
-  if (desdeQr) {
+  if (desdeQr || deEquipo) {
     return (
       <Card className="w-full max-w-md auth-card-enter rounded-[14px] border-border/60 shadow-[0_12px_32px_rgba(28,27,23,0.12),0_2px_4px_rgba(28,27,23,0.04)]">
         <CardHeader className="text-center">
           <CardTitle asChild>
             <h1 className="text-2xl">Crea tu contraseña</h1>
           </CardTitle>
-          <CardDescription>Con ella guardas tu tarjeta y tus sellos.</CardDescription>
+          <CardDescription>{deEquipo ? "Usa el correo que invitó el negocio." : "Con ella guardas tu tarjeta y tus sellos."}</CardDescription>
         </CardHeader>
         <CardContent>
           <form action={formAction} className="space-y-4">
@@ -127,7 +129,7 @@ export function SignupForm({ isInviteOnly }: { isInviteOnly: boolean }) {
                 {state.error}
               </div>
             )}
-            <input type="hidden" name="accountType" value="CUSTOMER" />
+            <input type="hidden" name="accountType" value={deEquipo ? "TEAM" : "CUSTOMER"} />
             <input type="hidden" name="next" value={nextPath ?? ""} />
             <input type="hidden" name="confirm" value={password} />
 
@@ -178,11 +180,11 @@ export function SignupForm({ isInviteOnly }: { isInviteOnly: boolean }) {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              <PasswordRequirements password={password} />
+              <PasswordRequirements rules={passwordRules} password={password} />
             </div>
 
             <Button type="submit" className="min-h-11 w-full" disabled={pending || !allRequirementsMet}>
-              {pending ? "Preparando tu tarjeta..." : "Obtener mi tarjeta"}
+              {deEquipo ? (pending ? "Creando cuenta..." : "Crear cuenta") : pending ? "Preparando tu tarjeta..." : "Obtener mi tarjeta"}
             </Button>
           </form>
         </CardContent>
@@ -255,7 +257,7 @@ export function SignupForm({ isInviteOnly }: { isInviteOnly: boolean }) {
             />
             <div className={cn("pw-req-container", password.length > 0 && "is-open")}>
               <div className="pw-req-inner pt-1">
-                <PasswordRequirements password={password} />
+                <PasswordRequirements rules={passwordRules} password={password} />
               </div>
             </div>
           </div>

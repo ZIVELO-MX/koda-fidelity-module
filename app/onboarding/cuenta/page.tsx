@@ -5,7 +5,6 @@ import { createCustomerProfile } from "@/lib/account-lifecycle"
 import { logout } from "@/lib/actions/auth"
 import { config } from "@/lib/config"
 import { getCurrentAuthUser } from "@/lib/current-auth-user"
-import { hasUsableCustomerEmail } from "@/lib/customer-session"
 import { resolveEntryDestination } from "@/lib/entry-destination"
 import { prisma } from "@/lib/prisma"
 
@@ -22,14 +21,13 @@ async function newAccount() {
   if (!user?.email) redirect("/login")
   const { path } = await resolveEntryDestination(user.id)
   if (path !== route) redirect(path)
-  return user
+  return { ...user, email: user.email }
 }
 
 async function continueAsCustomer() {
   "use server"
 
   const user = await newAccount()
-  if (!hasUsableCustomerEmail(user)) redirect(`${route}?result=unavailable`)
   try {
     await createCustomerProfile(prisma, { authUserId: user.id, email: user.email, name: user.name?.trim().slice(0, 120) || user.email.split("@")[0] })
   } catch (error) {

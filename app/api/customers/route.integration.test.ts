@@ -22,7 +22,7 @@ integration("GET /api/customers C1 contract", () => {
     businessIds.push(business.id)
     const card = await prisma.loyaltyCard.create({ data: { businessId: business.id, name: "Card", reward: "Coffee" } })
     await prisma.customer.create({ data: { cardId: card.id, name: "Visible Customer" } })
-    getBusinessFromSession.mockResolvedValue({ business, user: { id: "u", email: business.email, name: "Admin", role: "admin", passwordSetupRequired: false } })
+    getBusinessFromSession.mockResolvedValue({ business, user: { id: "u", email: business.email, name: "Admin", role: "admin" } })
 
     const page = await GET(new Request("http://localhost/api/customers?page=1&limit=1") as never)
     expect(page.status).toBe(200)
@@ -44,7 +44,7 @@ integration("GET /api/customers C1 contract", () => {
       { cardId: otherCard.id, name: "Cliente de prueba", stamps: 10 },
     ] })
     const [business] = businesses
-    getBusinessFromSession.mockResolvedValue({ business, user: { id: "u", email: business.email, name: "Sellador", role: "sellador", passwordSetupRequired: false } })
+    getBusinessFromSession.mockResolvedValue({ business, user: { id: "u", email: business.email, name: "Sellador", role: "sellador" } })
 
     const search = await GET(new Request("http://localhost/api/customers?q=prueba&readyToRedeem=true") as never)
     expect(search.status).toBe(200)
@@ -62,7 +62,7 @@ integration("GET /api/customers C1 contract", () => {
       { name: "Vencida", expiresAt: new Date("2020-01-01T00:00:00Z") },
     ].map(data => prisma.loyaltyCard.create({ data: { businessId: business.id, reward: "Coffee", ...data } })))
     await prisma.customer.createMany({ data: cards.map(card => ({ cardId: card.id, name: `Cliente ${card.name}` })) })
-    getBusinessFromSession.mockResolvedValue({ business, user: { id: "u", email: business.email, name: "Sellador", role: "sellador", passwordSetupRequired: false } })
+    getBusinessFromSession.mockResolvedValue({ business, user: { id: "u", email: business.email, name: "Sellador", role: "sellador" } })
 
     const search = await GET(new Request("http://localhost/api/customers?q=cliente&limit=10") as never)
     const motivos = Object.fromEntries((await search.json()).items.map((item: { cardName: string; operationUnavailable: string | null }) => [item.cardName, item.operationUnavailable]))
@@ -77,7 +77,7 @@ integration("GET /api/customers C1 contract", () => {
   it("returns a contract error for invalid pagination", async () => {
     const business = await prisma.business.create({ data: { name: "Customer API Invalid", email: `customer-api-invalid-${Date.now()}@test.invalid` } })
     businessIds.push(business.id)
-    getBusinessFromSession.mockResolvedValue({ business, user: { id: "u", email: business.email, name: "Admin", role: "admin", passwordSetupRequired: false } })
+    getBusinessFromSession.mockResolvedValue({ business, user: { id: "u", email: business.email, name: "Admin", role: "admin" } })
     const response = await GET(new Request("http://localhost/api/customers?page=0") as never)
     expect(response.status).toBe(400)
     expect(await response.json()).toMatchObject({ code: "KF-REQUEST-001" })

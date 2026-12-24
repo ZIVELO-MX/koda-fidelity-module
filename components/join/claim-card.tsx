@@ -6,24 +6,11 @@ import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { RUTA_RECUPERAR_TARJETA } from "@/lib/alta-estados"
 import { getBrowserSession } from "@/lib/browser-session"
+import { clearCode, readCode, takeCode } from "@/lib/codigo-del-enlace"
 
-const STORAGE_KEY = "koda-recuperar-tarjeta"
 const NEXT = encodeURIComponent(RUTA_RECUPERAR_TARJETA)
 
 type Step = "loading" | "no-code" | "signed-out" | "confirm" | "done" | "offline"
-
-/**
- * El código llega después de «#» y pasa a la memoria de esta pestaña: así
- * sobrevive al inicio de sesión sin quedar en la dirección ni en el historial.
- */
-function takeCode() {
-  const code = window.location.hash.slice(1)
-  if (code) {
-    sessionStorage.setItem(STORAGE_KEY, code)
-    window.history.replaceState(null, "", RUTA_RECUPERAR_TARJETA)
-  }
-  return sessionStorage.getItem(STORAGE_KEY)
-}
 
 export function ClaimCard() {
   const [step, setStep] = useState<Step>("loading")
@@ -34,7 +21,7 @@ export function ClaimCard() {
   useEffect(() => {
     let active = true
     const init = async () => {
-      if (!takeCode()) return setStep("no-code")
+      if (!takeCode(RUTA_RECUPERAR_TARJETA)) return setStep("no-code")
       const session = await getBrowserSession()
       if (!active) return
       setEmail(session?.user.email ?? "")
@@ -51,10 +38,10 @@ export function ClaimCard() {
       const response = await fetch("/api/my-cards/claim", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: sessionStorage.getItem(STORAGE_KEY) }),
+        body: JSON.stringify({ token: readCode(RUTA_RECUPERAR_TARJETA) }),
       })
       if (response.ok) {
-        sessionStorage.removeItem(STORAGE_KEY)
+        clearCode(RUTA_RECUPERAR_TARJETA)
         setStep("done")
         return
       }

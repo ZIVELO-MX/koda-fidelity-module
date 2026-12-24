@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react"
 
 vi.mock("next/navigation", () => ({ useParams: () => ({ cardId: "card-1" }), useRouter: () => ({ push: vi.fn() }) }))
 vi.mock("@/lib/browser-session", () => ({
-  getBrowserSession: async () => ({ user: { email: "duena@test.invalid", email_confirmed_at: "2026-12-01T00:00:00Z" } }),
+  getBrowserSession: async () => ({ user: { email: "duena@test.invalid" } }),
 }))
 
 import JoinCardPage from "./page"

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { authPolicy } from "@/local/koda-core-mock/team.mjs"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 
 const params = vi.hoisted(() => ({ current: new URLSearchParams() }))
@@ -9,10 +10,12 @@ vi.mock("@/lib/actions/auth", () => ({ signup: vi.fn() }))
 import { signup } from "@/lib/actions/auth"
 import { SignupForm } from "../signup-form"
 
+const { passwordRules } = authPolicy
+
 /** Llena el primer paso y pasa al de «¿Cómo usarás Koda Fidelity?». */
 function irAlPasoDos(query: string) {
   params.current = new URLSearchParams(query)
-  render(<SignupForm isInviteOnly={false} />)
+  render(<SignupForm isInviteOnly={false} passwordRules={passwordRules} />)
   fireEvent.change(screen.getByLabelText("Correo electrónico"), { target: { value: "ana@test.invalid" } })
   fireEvent.change(screen.getByLabelText("Contraseña"), { target: { value: "Clave-Segura1" } })
   fireEvent.change(screen.getByLabelText("Confirmar contraseña"), { target: { value: "Clave-Segura1" } })
@@ -25,7 +28,7 @@ describe("Tipo de cuenta en el registro", () => {
   it("el alta que viene del QR pide solo la contraseña, una vez y sin elegir tipo de cuenta", async () => {
     vi.mocked(signup).mockResolvedValue({ success: true, confirmEmail: false })
     params.current = new URLSearchParams("accountType=CUSTOMER&next=/join/card-1&name=Ana&email=ana@test.invalid")
-    render(<SignupForm isInviteOnly={false} />)
+    render(<SignupForm isInviteOnly={false} passwordRules={passwordRules} />)
 
     expect(screen.getByText("ana@test.invalid")).toBeInTheDocument()
     expect(screen.queryByLabelText("Confirmar contraseña")).not.toBeInTheDocument()
@@ -43,14 +46,14 @@ describe("Tipo de cuenta en el registro", () => {
 
   it.each(["&email=ana@test.invalid", "&name=Ana"])("pide los datos que falten en el enlace del QR (%s)", (datos) => {
     params.current = new URLSearchParams(`accountType=CUSTOMER&next=/join/card-1${datos}`)
-    render(<SignupForm isInviteOnly={false} />)
+    render(<SignupForm isInviteOnly={false} passwordRules={passwordRules} />)
     expect(screen.getByLabelText("Tu nombre")).toBeInTheDocument()
     expect(screen.getByLabelText("Correo electrónico")).toBeInTheDocument()
   })
 
   it("deja corregir el correo antes de crear la cuenta", () => {
     params.current = new URLSearchParams("accountType=CUSTOMER&next=/join/card-1&name=Ana&email=ana@test.invalid")
-    render(<SignupForm isInviteOnly={false} />)
+    render(<SignupForm isInviteOnly={false} passwordRules={passwordRules} />)
     fireEvent.click(screen.getByRole("button", { name: "Cambiar" }))
     expect(screen.getByLabelText("Correo electrónico")).toHaveValue("ana@test.invalid")
   })

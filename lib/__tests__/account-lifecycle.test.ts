@@ -8,15 +8,12 @@ describe("account lifecycle", () => {
     expect(normalizeProfileEmail("  BEN@Example.COM ")).toBe("ben@example.com")
   })
 
-  it("claims a card profile that has no auth identity yet", async () => {
+  it("never takes over a card profile that another identity did not claim", async () => {
     const profile = { id: "profile-1", authUserId: null, emailNormalized: "customer@example.com", name: "QR customer", avatarPath: null }
-    const update = vi.fn().mockResolvedValue({ ...profile, authUserId: "auth-1", name: "Customer" })
+    const update = vi.fn()
     const db = { customerProfile: { findUnique: vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce(profile), update, create: vi.fn() } } as never
-
-    const linked = await createCustomerProfile(db, { authUserId: "auth-1", email: "CUSTOMER@example.com", name: "Customer" })
-
-    expect(update).toHaveBeenCalledWith({ where: { id: "profile-1" }, data: { authUserId: "auth-1", name: "Customer", avatarPath: null } })
-    expect(linked.authUserId).toBe("auth-1")
+    await expect(createCustomerProfile(db, { authUserId: "auth-1", email: "CUSTOMER@example.com", name: "Customer" })).rejects.toThrow("otra identidad")
+    expect(update).not.toHaveBeenCalled()
   })
 
   it("uses calendar periods and clamps month ends", () => {

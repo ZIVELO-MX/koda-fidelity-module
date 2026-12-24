@@ -43,9 +43,9 @@ export default async function ConnectKodaPage({
 
   const local = await prisma.user.findUnique({
     where: { authUserId: user.id },
-    select: { businessId: true, passwordSetupRequired: true },
+    select: { businessId: true },
   })
-  if (local?.businessId || local?.passwordSetupRequired) redirect((await resolveEntryDestination(user.id)).path)
+  if (local?.businessId) redirect((await resolveEntryDestination(user.id)).path)
   if (await prisma.customerProfile.findUnique({ where: { authUserId: user.id }, select: { id: true } })) {
     redirect("/dashboard/my-cards")
   }

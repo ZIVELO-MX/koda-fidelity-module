@@ -59,6 +59,14 @@ export function mensajeDeAlta(motivo: MotivoAlta) {
 /** Pantalla del QR con el que un negocio devuelve su tarjeta a un cliente. */
 export const RUTA_RECUPERAR_TARJETA = "/recuperar-tarjeta"
 
+/** Pantalla del enlace con el que un negocio suma a alguien a su equipo. */
+export const RUTA_INVITACION = "/invitacion"
+
+/** El alta de quien aceptará una invitación: Core le da su negocio y su rol. */
+export function esAltaDeEquipo(accountType: unknown, next: string | null | undefined) {
+  return accountType === "TEAM" && next === RUTA_INVITACION
+}
+
 /** El alta de cliente que viene de un QR: vuelve a su pantalla con la sesión abierta. */
 export function esAltaDesdeQr(accountType: unknown, next: string | null | undefined) {
   return accountType === "CUSTOMER" && (next === RUTA_RECUPERAR_TARJETA || /^\/join\/[A-Za-z0-9_-]+$/.test(next ?? ""))
