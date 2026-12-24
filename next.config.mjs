@@ -30,6 +30,9 @@ const nextConfig = {
     ]
     return [
       { source: "/:path*", headers: cabecerasDeSeguridad },
+      // Su dirección trae un dato de un solo uso: las demás peticiones de la
+      // página envían solo el origen.
+      { source: "/dashboard/update-password", headers: [{ key: "Referrer-Policy", value: "strict-origin" }] },
       ...privateEndpoints.map(endpoint => ({
         source: `/api/${endpoint}/:path*`,
         headers: [{ key: "Cache-Control", value: "private, no-store" }],

@@ -82,7 +82,7 @@ function adoptCoreSubjects() {
 async function startCoreMock() {
   if (await coreMode()) return
   spawnSync("docker", ["rm", "--force", mockContainer], { stdio: "ignore" })
-  run("docker", ["run", "--detach", "--name", mockContainer, "--publish", "127.0.0.1:3100:3100",
+  run("docker", ["run", "--detach", "--name", mockContainer, "--publish", "127.0.0.1:3100:3100", "--env", "HOST=0.0.0.0",
     "--env", `KODA_LOCAL_DEMO_PASSWORD=${process.env.FID_LOCAL_DEMO_PASSWORD}`,
     "--env", `KODA_DEMO_SUBJECTS=${readFileSync(subjectsFile, "utf8")}`,
     "--env", `KODA_FIDELITY_SIGNUP_TOKEN=${env.KODA_FIDELITY_SIGNUP_TOKEN}`,
